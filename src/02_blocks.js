@@ -130,11 +130,14 @@ paint('hatSide', px => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x+
 
 // little isometric pictures of items for the hotbar
 const iconCache = {};
-function icon(id) {
-  if (iconCache[id]) return iconCache[id];
+const itemTile = (id, lvl) => lvl > 0 && ITEMS[id].tileC ? ITEMS[id].tileC : ITEMS[id].tile;      // a tool's picture depends on its level
+function icon(id, lvl) {
+  const key = id + '_' + (lvl > 0 ? lvl : 0);
+  if (iconCache[key]) return iconCache[key];
   const c = document.createElement('canvas'); c.width = c.height = 48; const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
   const draw = (n, a, b, cc, dd, e, f, shade) => { const [tx, ty] = T[n]; x.setTransform(a, b, cc, dd, e, f); x.drawImage(atlas, tx * 16, ty * 16, 16, 16, 0, 0, 16, 16); if (shade) { x.fillStyle = 'rgba(0,0,0,' + shade + ')'; x.fillRect(0, 0, 16, 16); } };
-  if (id >= 100 || BD[id].cross) draw(id >= 100 ? ITEMS[id].tile : BD[id].tiles[0], 2.6, 0, 0, 2.6, 3, 3, 0);
+  const flat = id >= 100 ? itemTile(id, lvl) : BD[id].cross ? BD[id].tiles[0] : BD[id].icon;       // flat pictures: items, plants, torch, fence
+  if (flat) draw(flat, 2.6, 0, 0, 2.6, 3, 3, 0);
   else { const t = BD[id].tiles, k = 1 / 16; draw(t[0], 20 * k, 10 * k, -20 * k, 10 * k, 24, 4, 0); draw(t[2], 20 * k, 10 * k, 0, 22 * k, 4, 14, .18); draw(t[2], 20 * k, -10 * k, 0, 22 * k, 24, 24, .34); }
-  return iconCache[id] = c.toDataURL();
+  return iconCache[key] = c.toDataURL();
 }

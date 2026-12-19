@@ -9,7 +9,9 @@ const isVeg = id => id >= VEG0 && id < VEG0 + CROPS.length;
 const isFarm = b => b === B.FARM_DRY || b === B.FARM_WET;
 const xyzOf = i => { const y = i % WY, xz = (i - y) / WY, z = xz % WZ; return [(xz - z) / WZ, y, z]; };
 function hint(msg) { const now = performance.now(); if (msg === lastHint && now - lastHintT < 2500) return; lastHint = msg; lastHintT = now; toast(msg, 3.2); }
-function slotLabel(s) { return itemName(s.id) + (s.w != null ? ' (' + s.w + '/' + CAN_MAX + ' water)' : s.n > 1 ? ' \u00d7' + s.n : ''); }
+const canMax = s => CAN_MAX * (1 + ((s && s.lvl) | 0));                       // 20 splashes, 40 for a copper can
+const itemLabel = s => s.lvl > 0 ? LEVEL_NAMES[s.lvl] + ' ' + itemName(s.id).toLowerCase() : itemName(s.id);   // "Copper hoe"
+function slotLabel(s) { return itemLabel(s) + (s.w != null ? ' (' + s.w + '/' + canMax(s) + ' water)' : s.n > 1 ? ' \u00d7' + s.n : ''); }
 
 // ---- crops
 const cropReady = c => c.d >= CROPS[c.t].days;
@@ -40,34 +42,41 @@ function skyOpen(x, y, z) { for (let yy = y + 1; yy < WY; yy++) if (BD[world[idx
 function setSoil(x, y, z, b) { world[idx(x, y, z)] = b; markDirty(x, z); }
 function usedTool() { P.punch = .25; renderHotbar(); }
 function useFarmItem(it, tg) {                                // returns true if the held item was a farming item
-  if (it.id === HOE) { hoeUse(tg); return true; }
+  if (it.id === HOE) { hoeUse(tg, it); return true; }
   if (it.id === CAN) { canUse(it, tg); return true; }
   if (isSeed(it.id)) { plantSeed(it, tg); return true; }
   return false;
 }
-function hoeUse(tg) {
-  const g = groundOf(tg); if (!g) return; const [x, y, z] = g, b = get(x, y, z);
-  if (isFarm(b)) { hint('Already tilled. Plant seeds on it, then water them.'); return; }
-  if (b !== B.GRASS && b !== B.DIRT) { hint('The hoe works on grass and dirt.'); return; }
+function tillOne(x, y, z) {                                   // tills one block. Returns true, or the reason it can't
+  const b = get(x, y, z);
+  if (isFarm(b)) return 'Already tilled. Plant seeds on it, then water them.';
+  if (b !== B.GRASS && b !== B.DIRT) return 'The hoe works on grass and dirt.';
   const up = get(x, y + 1, z);
-  if (up !== B.AIR && up !== B.TALLGRASS && up !== B.FLOWER) { hint('Clear the space above first.'); return; }
+  if (up !== B.AIR && up !== B.TALLGRASS && up !== B.FLOWER) return 'Clear the space above first.';
   if (up !== B.AIR) { setBlock(x, y + 1, z, B.AIR); spawnParticles(x, y + 1, z, B.LEAVES, 4); if (up === B.TALLGRASS && Math.random() < .12) giveOrDrop(SEED0 + (Math.random() * CROPS.length | 0), 1, x + .5, y + 1.5, z + .5); }
   setSoil(x, y, z, S.rain && skyOpen(x, y, z) ? B.FARM_WET : B.FARM_DRY);
-  spawnParticles(x, y, z, B.DIRT, 8); digSound(B.DIRT, true); usedTool();
+  spawnParticles(x, y, z, B.DIRT, 8); return true;
+}
+function hoeUse(tg, it) {                                     // a copper hoe tills a 3 x 3 patch, a standard one tills a single block
+  const g = groundOf(tg); if (!g) return; const r = it && it.lvl > 0 ? 1 : 0; let done = 0, why = '';
+  for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) { const res = tillOne(g[0] + dx, g[1], g[2] + dz); if (res === true) done++; else if (!dx && !dz) why = res; }
+  if (done) { digSound(B.DIRT, true); usedTool(); } else if (why) hint(why);
 }
 function waterInSight(tg) {                                   // is Jose looking at the surface of some water?
   const lim = tg ? tg.t + .3 : 5;
   for (let t = .3; t < lim; t += .15) if (get(Math.floor(S.eye[0] + S.dir[0] * t), Math.floor(S.eye[1] + S.dir[1] * t), Math.floor(S.eye[2] + S.dir[2] * t)) === B.WATER) return true;
   return false;
 }
-function canUse(it, tg) {
-  if (it.w == null) it.w = CAN_MAX;
-  if (waterInSight(tg)) { if (it.w >= CAN_MAX) hint('The can is already full.'); else { it.w = CAN_MAX; noise(.3, 1500, .14, 2); toast('Watering can filled.', 1.6); usedTool(); } return; }
-  const g = groundOf(tg); if (!g) return; const [x, y, z] = g, b = get(x, y, z);
-  if (b === B.FARM_WET) { hint('That soil is already watered.'); return; }
-  if (b !== B.FARM_DRY) { hint(it.w > 0 ? 'Water goes on tilled soil. Use the hoe on grass or dirt first.' : 'The can is empty. Aim at the pond and use it to fill up.'); return; }
-  if (it.w <= 0) { hint('The can is empty. Aim at the pond and use it to fill up.'); return; }
-  it.w--; setSoil(x, y, z, B.FARM_WET); spawnParticles(x, y, z, B.WATER, 6); noise(.14, 1800, .12, 2); usedTool(); showName(slotLabel(it));
+function canUse(it, tg) {                                     // a copper can holds 40 splashes and waters a 3 x 3 patch (one splash for each dry block)
+  const mx = canMax(it); if (it.w == null) it.w = mx;
+  if (waterInSight(tg)) { if (it.w >= mx) hint('The can is already full.'); else { it.w = mx; noise(.3, 1500, .14, 2); toast('Watering can filled.', 1.6); usedTool(); } return; }
+  const g = groundOf(tg); if (!g) return; const [x, y, z] = g, b = get(x, y, z), r = it.lvl > 0 ? 1 : 0;
+  if (it.w <= 0 && b === B.FARM_DRY) { hint('The can is empty. Aim at the pond and use it to fill up.'); return; }
+  let done = 0;
+  for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) { if (it.w <= 0) break; const a = x + dx, c = z + dz;
+    if (get(a, y, c) === B.FARM_DRY) { it.w--; done++; setSoil(a, y, c, B.FARM_WET); spawnParticles(a, y, c, B.WATER, 6); } }
+  if (!done) { if (b === B.FARM_WET) hint('That soil is already watered.'); else hint(it.w > 0 ? 'Water goes on tilled soil. Use the hoe on grass or dirt first.' : 'The can is empty. Aim at the pond and use it to fill up.'); return; }
+  noise(.14, 1800, .12, 2); usedTool(); showName(slotLabel(it));
   if (it.w === 0) toast('The can is empty. Fill it at the pond.', 3);
 }
 function plantSeed(it, tg) {
@@ -138,6 +147,8 @@ function aimText() {
   if (tg.b === B.FARM_DRY) return 'Dry soil';
   if (tg.b === B.FARM_WET) return 'Watered soil';
   if (tg.b === B.BED) return 'Bed: use it to sleep after 6 pm';
+  if (tg.b === B.WORKBENCH) return 'Workbench: use it to craft';
+  if (tg.b === B.CHEST) return 'Chest: use it to open';
   return '';
 }
 function rainHere(cam) {                                      // rain shows unless Jose is roofed in (under a tree edge it keeps falling round him)

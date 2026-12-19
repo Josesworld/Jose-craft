@@ -7,6 +7,9 @@ function watchGrow(x, y, z) { if (!inb(x, y, z)) return; const i = idx(x, y, z),
 function setBlock(x, y, z, id) {
   if (!inb(x, y, z)) return; const i = idx(x, y, z); const old = world[i]; if (old === id) return; world[i] = id;
   if (old === B.CROP) crops.delete(i);                                                      // a plant that is replaced is gone
+  if (id === B.TORCH) { torches.add(i); lightFlood(x, y, z); markLightBox(x, y, z); }       // a new torch lights up its surroundings
+  else if (old === B.TORCH) { torches.delete(i); relightAround(x, y, z); }                  // a torch that goes takes its light with it
+  else if (torches.size && BD[old].opaque !== BD[id].opaque && nearTorch(x, y, z)) lightQ.push([x, y, z]);   // a wall that appears or goes changes the light
   if (y > 0 && BD[id].solid && isFarm(world[i - 1])) world[i - 1] = B.DIRT;                 // building on tilled soil packs it back to dirt
   for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) { const a = x + dx, c = z + dz; if (a >= 0 && c >= 0 && a < WX && c < WZ) markDirty(a, c); }
   for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) watchGrow(x + dx, y + dy, z + dz);
@@ -66,7 +69,7 @@ function waterTick(dt) {
     if (bud > 1) { waterQ.push([x, y - 1, z, bud - 1]); for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) waterQ.push([x + dx, y, z + dz, bud - 1]); }
   }
 }
-function spawnItem(id, n, x, y, z) { ents.push({ id, n, x, y, z, vx: (Math.random() - .5) * 2, vy: 3, vz: (Math.random() - .5) * 2, age: 0, spin: Math.random() * 6 }); }
+function spawnItem(id, n, x, y, z, ex) { ents.push({ id, n, x, y, z, ex: ex || null, vx: (Math.random() - .5) * 2, vy: 3, vz: (Math.random() - .5) * 2, age: 0, spin: Math.random() * 6 }); }
 const solidAt = (x, y, z) => BD[get(Math.floor(x), Math.floor(y), Math.floor(z))].solid;
 function entTick(dt) {
   for (let i = ents.length - 1; i >= 0; i--) { const e = ents[i]; e.age += dt; e.vy -= 18 * dt;
@@ -76,7 +79,7 @@ function entTick(dt) {
     if (get(Math.floor(e.x), Math.floor(e.y), Math.floor(e.z)) === B.WATER) e.vy = Math.max(e.vy, .6);
     if (e.y < -5 || e.age > 600) { ents.splice(i, 1); continue; }
     const dx = P.x - e.x, dy = P.y + .9 - e.y, dz = P.z - e.z, d = Math.hypot(dx, dy, dz) || 1;
-    if (e.age > .6 && d < 1.6) { const left = addItem(e.id, e.n); if (left < e.n) { pickupSound(); popSlot(e.id); } if (!left) { ents.splice(i, 1); continue; } e.n = left; }
+    if (e.age > .6 && d < 1.6) { const left = addItem(e.id, e.n, e.ex); if (left < e.n) { pickupSound(); popSlot(e.id); } if (!left) { ents.splice(i, 1); continue; } e.n = left; }
     else if (e.age > .6 && d < 3) { e.vx += dx / d * 12 * dt; e.vz += dz / d * 12 * dt; }
   }
 }
@@ -87,12 +90,20 @@ function partTick(dt) { for (let i = parts.length - 1; i >= 0; i--) { const p = 
 const PW = .3, PH = 1.8, PXS = 1.8 / 32;
 const P = { x: 64.5, y: 23, z: 62.5, vx: 0, vy: 0, vz: 0, yaw: Math.PI, pitch: -.15, onGround: false, inWater: false, bodyYaw: Math.PI, walkPhase: 0, walkAmt: 0, punch: 0 };
 function hits(x, y, z) { const x0 = Math.floor(x - PW), x1 = Math.floor(x + PW - 1e-4), y0 = Math.floor(y), y1 = Math.floor(y + PH - 1e-4), z0 = Math.floor(z - PW), z1 = Math.floor(z + PW - 1e-4);
-  for (let a = x0; a <= x1; a++) for (let b = y0; b <= y1; b++) for (let c = z0; c <= z1; c++) if (BD[get(a, b, c)].solid) return true; return false; }
+  for (let a = x0; a <= x1; a++) for (let b = y0; b <= y1; b++) for (let c = z0; c <= z1; c++) {
+    if (BD[get(a, b, c)].solid) return true;
+    if (y < b + .5 && get(a, b - 1, c) === B.FENCE) return true; }       // a fence is a block and a half high: too tall to hop over
+  return false; }
 function moveAxis(ax, d) {
   if (!d) return; const p = [P.x, P.y, P.z]; p[ax] += d; if (!hits(p[0], p[1], p[2])) { P.x = p[0]; P.y = p[1]; P.z = p[2]; return; }
   if (ax === 0) { P.x = d > 0 ? Math.floor(P.x + PW + d) - PW - 1e-3 : Math.floor(P.x - PW + d) + 1 + PW + 1e-3; P.vx = 0; }
   else if (ax === 2) { P.z = d > 0 ? Math.floor(P.z + PW + d) - PW - 1e-3 : Math.floor(P.z - PW + d) + 1 + PW + 1e-3; P.vz = 0; }
-  else { if (d > 0) P.y = Math.floor(P.y + PH + d) - PH - 1e-3; else { P.y = Math.floor(P.y + d) + 1; P.onGround = true; } P.vy = 0; }
+  else { if (d > 0) P.y = Math.floor(P.y + PH + d) - PH - 1e-3; else { P.y = Math.floor(P.y + d) + (onFencePost(P.y + d) ? .5 : 1); for (let g = 0; g < 3 && hits(P.x, P.y, P.z); g++) P.y += .5; P.onGround = true; } P.vy = 0; }
+}
+function onFencePost(ny) {                                // landing on a fence: its top is half a block above the block it stands in
+  const fy = Math.floor(ny); if (ny >= fy + .5) return false; let fence = false;
+  for (let a = Math.floor(P.x - PW); a <= Math.floor(P.x + PW - 1e-4); a++) for (let c = Math.floor(P.z - PW); c <= Math.floor(P.z + PW - 1e-4); c++) { if (BD[get(a, fy, c)].solid) return false; if (get(a, fy - 1, c) === B.FENCE) fence = true; }
+  return fence;
 }
 const input = { keys: new Set(), mouseDig: false, digBtn: false, jumpBtn: false, stick: [0, 0], pad: [0, 0], padJump: false, padDig: false, padSprint: false, useHeld: false, padUse: false };
 function updatePlayer(dt) {
@@ -110,7 +121,7 @@ function updatePlayer(dt) {
   if (inW) { P.vy -= 9 * dt; P.vy *= Math.exp(-2.5 * dt); if (jump) P.vy = Math.min(P.vy + 24 * dt, 3.6); }
   else { P.vy = Math.max(P.vy - 25 * dt, -40); if (jump && P.onGround) { P.vy = 8.4; P.onGround = false; } }
   if (opts.autojump && P.onGround && !inW && len > .3) { const l = Math.hypot(wx, wz) || 1, px = P.x + wx / l * .55, pz = P.z + wz / l * .55;
-    if (solidAt(px, P.y + .5, pz) && !solidAt(px, P.y + 1.5, pz) && !solidAt(px, P.y + 2.5, pz) && !solidAt(P.x, P.y + 2.5, P.z)) P.vy = 8.4; }
+    if (solidAt(px, P.y + .5, pz) && get(Math.floor(px), Math.floor(P.y + .5), Math.floor(pz)) !== B.FENCE && !solidAt(px, P.y + 1.5, pz) && !solidAt(px, P.y + 2.5, pz) && !solidAt(P.x, P.y + 2.5, P.z)) P.vy = 8.4; }
   P.onGround = false;
   const steps = Math.max(1, Math.ceil(Math.max(Math.abs(P.vx), Math.abs(P.vy), Math.abs(P.vz)) * dt / .4)), s = dt / steps;
   for (let i = 0; i < steps; i++) { moveAxis(0, P.vx * s); moveAxis(1, P.vy * s); moveAxis(2, P.vz * s); }
@@ -148,17 +159,18 @@ function updateDig(dt) {
   if (!want || !tg) { dig.on = false; dig.p = 0; return; }
   if (!dig.on || dig.x !== tg.x || dig.y !== tg.y || dig.z !== tg.z) { dig.on = true; dig.x = tg.x; dig.y = tg.y; dig.z = tg.z; dig.p = 0; dig.warned = false; }
   const hd = tg.b === B.CROP ? cropHard(tg.x, tg.y, tg.z) : BD[tg.b].hard; if (hd < 0) { if (!dig.warned) { toast("That's bedrock. It won't budge."); dig.warned = true; } return; }
-  dig.p += dt / Math.max(hd, .05); dig.snd -= dt; if (dig.snd <= 0) { digSound(tg.b, false); dig.snd = .22; }
+  dig.p += dt * toolMult(tg.b) / Math.max(hd, .05); dig.snd -= dt; if (dig.snd <= 0) { digSound(tg.b, false); dig.snd = .22; }
   if (dig.p >= 1) { breakBlock(tg.x, tg.y, tg.z); dig.on = false; dig.p = 0; S.target = null; }
 }
 function giveOrDrop(id, n, x, y, z) { const left = addItem(id, n); if (left > 0) { spawnItem(id, left, x, y, z); toast('Your bag is full.'); } else popSlot(id); }
 function breakBlock(x, y, z) {
   const b = get(x, y, z), d = BD[b]; if (b === B.CROP) { digCrop(x, y, z); return; }
+  if (b === B.CHEST) dropChest(x, y, z);                                                   // whatever was inside spills out
   setBlock(x, y, z, B.AIR); spawnParticles(x, y, z, b); digSound(b, true);
   let drop = d.drop; if (b === B.LEAVES && Math.random() < .2) drop = B.SAPLING;
   if (b === B.TALLGRASS && Math.random() < .12) drop = SEED0 + (Math.random() * CROPS.length | 0);     // long grass sometimes hides a seed
   if (drop) giveOrDrop(drop, 1, x + .5, y + .5, z + .5);
-  const up = get(x, y + 1, z); if (up === B.CROP) uprootCrop(x, y + 1, z); else if (BD[up].cross) { setBlock(x, y + 1, z, B.AIR); if (BD[up].drop) giveOrDrop(BD[up].drop, 1, x + .5, y + 1.5, z + .5); }
+  const up = get(x, y + 1, z); if (up === B.CROP) uprootCrop(x, y + 1, z); else if (up === B.TORCH) { setBlock(x, y + 1, z, B.AIR); giveOrDrop(B.TORCH, 1, x + .5, y + 1.5, z + .5); } else if (BD[up].cross) { setBlock(x, y + 1, z, B.AIR); if (BD[up].drop) giveOrDrop(BD[up].drop, 1, x + .5, y + 1.5, z + .5); }
   if (b === B.LOG) scheduleLeafCheck(x, y, z);
   if (b === B.MUD && !S.toldMud) { S.toldMud = true; toast('Mud! Put it on dry ground away from water and watch it turn into grass.', 5); }
 }
@@ -167,15 +179,18 @@ function placeBlock() {
   if (S.sleepT > 0) return;
   const tg = S.target, it = inv[sel];
   if (tg && tg.b === B.BED && !(it && it.id === B.BED)) { trySleep(); return; }
+  if (tg && tg.b === B.WORKBENCH && !(it && it.id === B.WORKBENCH)) { openCraft(true); return; }
+  if (tg && tg.b === B.CHEST && !(it && it.id === B.CHEST)) { openChest(tg.x, tg.y, tg.z); return; }
   if (it && useFarmItem(it, tg)) return;
   if (!tg) return;
   if (!it) { toast('Pick something from your hotbar to place.'); return; }
-  if (!placeable(it.id)) { toast(isVeg(it.id) ? 'Keep your ' + itemName(it.id).toLowerCase() + ' to sell later (selling comes in stage 4).' : itemName(it.id) + " can't be placed. You'll make tools with it later."); return; }
+  if (!placeable(it.id)) { toast(isVeg(it.id) ? 'Keep your ' + itemName(it.id).toLowerCase() + ' to sell later (selling comes in stage 4).' : TOOLKIND[it.id] ? 'Hold Dig to use the ' + itemName(it.id).toLowerCase() + ' on ' + (TOOLKIND[it.id] === 'axe' ? 'wood' : TOOLKIND[it.id] === 'pick' ? 'stone and ore' : 'dirt, grass, sand and mud') + '.' : itemName(it.id) + " can't be placed. It's for crafting."); return; }
   let x = tg.x + tg.nx, y = tg.y + tg.ny, z = tg.z + tg.nz;
   if (tg.b === B.TALLGRASS) { x = tg.x; y = tg.y; z = tg.z; }
   if (!inb(x, y, z)) return; const cur = get(x, y, z); if (cur !== B.AIR && cur !== B.WATER && cur !== B.TALLGRASS) return;
   const id = it.id;
   if (BD[id].cross) { const below = get(x, y - 1, z); if (cur === B.WATER || ![B.GRASS, B.DIRT, B.MUD, B.SPROUT].includes(below)) { toast('Plant it on grass, dirt or mud.'); return; } }
-  else if (x + 1 > P.x - PW && x < P.x + PW && y + 1 > P.y && y < P.y + PH && z + 1 > P.z - PW && z < P.z + PW) return;
+  else if (id === B.TORCH) { if (cur === B.WATER || !BD[get(x, y - 1, z)].solid) { toast('Torches stand on solid ground. Aim at the ground or at the side of a block.'); return; } }
+  else if (BD[id].solid && x + 1 > P.x - PW && x < P.x + PW && y + 1 > P.y && y < P.y + PH && z + 1 > P.z - PW && z < P.z + PW) return;
   setBlock(x, y, z, id); it.n--; if (it.n <= 0) inv[sel] = null; renderHotbar(); placeSound(id); P.punch = .25;
 }

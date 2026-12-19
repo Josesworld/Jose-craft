@@ -39,7 +39,7 @@ function render(tt) {
   const vis = [];
   for (const c of chunks) { const x0 = c.cx * CS, z0 = c.cz * CS; if (Math.hypot(x0 + 8 - cam[0], z0 + 8 - cam[2]) > ffar + 24) continue; if (!boxVisible(fr, x0, 0, z0, x0 + CS, WY, z0 + CS)) continue; vis.push(c); drawVB(c.o); }
   drawVB(seaVB);
-  for (const e of ents) { const m = M4(); mT(m, e.x, e.y + Math.sin(tt * 2 + e.spin) * .06, e.z); mRY(m, tt * 1.5 + e.spin); mS(m, .26, .26, .26); drawM(itemMesh(e.id), m); }
+  for (const e of ents) { const m = M4(); mT(m, e.x, e.y + Math.sin(tt * 2 + e.spin) * .06, e.z); mRY(m, tt * 1.5 + e.spin); mS(m, .26, .26, .26); drawM(itemMesh(e.id, e.ex && e.ex.lvl), m); }
   for (const p of parts) { const m = M4(); mT(m, p.x, p.y, p.z); mS(m, .11, .11, .11); drawM(partMesh(p.b), m); }
   if (S.mode === 'title' || (opts.third && S.camDist > .8)) drawJose(tt);
   // what Jose is pointing at
@@ -64,7 +64,7 @@ function drawJose(tt) {
   const part = (vb, x, y, z, rx) => { const m = new Float32Array(base); mT(m, x, y, z); if (rx) mRX(m, rx); drawM(vb, m); return m; };
   part(MESH.leg, -2, 12, 0, sw); part(MESH.leg, 2, 12, 0, -sw); drawM(MESH.body, base);
   part(MESH.arm, 6, 22, 0, sw); const ra = part(MESH.arm, -6, 22, 0, armR);
-  const it = inv[sel]; if (it && S.mode !== 'title') { const m = new Float32Array(ra); mT(m, 0, -9.5, 2.8); mRY(m, .6); mS(m, 4, 4, 4); drawM(itemMesh(it.id), m); }
+  const it = inv[sel]; if (it && S.mode !== 'title') { const m = new Float32Array(ra); mT(m, 0, -9.5, 2.8); mRY(m, .6); mS(m, 4, 4, 4); drawM(itemMesh(it.id, it.lvl), m); }
   const hm = new Float32Array(base); mT(hm, 0, 24, 0); mRY(hm, clamp(angDiff(P.yaw, P.bodyYaw), -1, 1)); mRX(hm, clamp(-P.pitch * .7, -.6, .6));
   drawM(MESH.head, hm); drawM(MESH.brim, hm); drawM(MESH.crown, hm);
 }

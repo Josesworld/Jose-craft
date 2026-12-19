@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#131416">
 <title>Jose's Hideout 3D</title>
-<meta name="claude:search" content="A blocky 3D farming and building game in the style of Minecraft. You play Jose, a bearded farmer in a straw hat, on a small island with a log cabin, a pond, trees and a mountain. Dig for wood, stone, coal and mud, place blocks to build, turn mud into grass, then till soil, plant seeds, water them and sleep while the crops grow. Works with keyboard and mouse, touch or a gamepad.">
+<meta name="claude:search" content="A blocky 3D farming and building game in the style of Minecraft. You play Jose, a bearded farmer in a straw hat, on a small island with a log cabin, a pond, trees and a mountain. Dig for wood, stone, coal and mud, place blocks to build, turn mud into grass, then till soil, plant seeds, water them and sleep while the crops grow. Craft a workbench, tools, chests, fences and torches. Works with keyboard and mouse, touch or a gamepad.">
 <style>
 :root{--soil:#131416;--loam:#1f2226;--ridge:#353a41;--straw:#efa33b;--leaf:#5cb975;--chalk:#ece6da;--dim:#a8a297;
 --display:"Avenir Next Condensed","Roboto Condensed","Arial Narrow",sans-serif-condensed,"Helvetica Neue",sans-serif;
@@ -77,6 +77,20 @@ body.touch[data-mode=play] #touch{display:block}
 #bagGrid{display:grid;grid-template-columns:repeat(9,var(--slot));gap:4px;justify-content:center}
 #bagGrid .slot.hot{margin-top:10px;border-color:rgba(239,163,59,.45)}
 #bagGrid .slot.hot.sel{border-color:var(--straw)}
+#ovCraft .panel{width:min(96vw,540px)}
+#recList{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.rec{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:6px 10px;border-radius:9px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14)}
+.rec img{width:42px;height:42px;image-rendering:pixelated;flex:none}
+.rec b{display:block;font:700 17px var(--display);letter-spacing:.02em}
+.rec small{display:block;color:var(--dim);font-size:13px;line-height:1.35}
+.rec small .ok{color:var(--leaf)}.rec small .miss{color:#e8806f}.rec small em{color:var(--straw);font-style:normal}
+.rec.no{opacity:.6}
+.rec:hover{filter:brightness(1.15)}
+#ovChest .panel{width:auto;max-width:98vw}
+#chGrid,#chBag{display:grid;grid-template-columns:repeat(9,var(--slot));gap:4px;justify-content:center}
+#chBag .slot.hot{margin-top:10px;border-color:rgba(239,163,59,.45)}
+#chBag .slot.hot.sel{border-color:var(--straw)}
+#ovChest h3{margin:12px 0 6px}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:4px 0}
 .keys b{color:var(--chalk);white-space:nowrap}.keys span{color:var(--dim)}
 </style>
@@ -103,7 +117,7 @@ body.touch[data-mode=play] #touch{display:block}
 </div>
 <div class="ov open" id="ovTitle"><div class="panel">
   <h1>Jose's Hideout <span>3D</span></h1>
-  <p class="sub">Stage 2: farming</p>
+  <p class="sub">Stage 3: tools and crafting</p>
   <button class="btn main" id="bPlay" type="button">Play</button>
   <button class="btn" id="bNew" type="button" hidden>New world</button>
   <button class="btn" id="bHow" type="button">How to play</button>
@@ -123,7 +137,21 @@ body.touch[data-mode=play] #touch{display:block}
   <h2>Bag</h2>
   <div id="bagGrid"></div>
   <p class="small" id="bagInfo"></p>
-  <button class="btn main" id="bagClose" type="button">Close</button>
+  <div class="row"><button class="btn" id="bagCraft" type="button">Crafting</button><button class="btn main" id="bagClose" type="button">Close</button></div>
+</div></div>
+<div class="ov" id="ovCraft"><div class="panel">
+  <h2 id="craftTitle">Crafting</h2>
+  <p class="small" id="craftSub"></p>
+  <div id="recList"></div>
+  <button class="btn main" id="craftClose" type="button">Close</button>
+</div></div>
+<div class="ov" id="ovChest"><div class="panel">
+  <h2>Chest</h2>
+  <div id="chGrid"></div>
+  <h3>Your bag</h3>
+  <div id="chBag"></div>
+  <p class="small" id="chInfo"></p>
+  <button class="btn main" id="chClose" type="button">Close</button>
 </div></div>
 <div class="ov" id="ovHelp"><div class="panel">
   <h2>How to play</h2>
@@ -131,7 +159,7 @@ body.touch[data-mode=play] #touch{display:block}
     <li><b>Wood:</b> hold Dig on a tree trunk to collect logs. Leaves sometimes drop saplings. Plant one on grass and a new tree grows.</li>
     <li><b>Mud grows grass:</b> dig mud from the edge of the pond. Put it anywhere dry with open sky above. It sprouts, then turns into grass. Mud touching water stays mud.</li>
     <li><b>Dirt</b> only turns back into grass when it's next to grass.</li>
-    <li><b>Stone:</b> boulders, the mountain, and everywhere a few blocks down. Coal and copper hide in the stone, ready for tools in stage 3.</li>
+    <li><b>Stone:</b> boulders, the mountain, and everywhere a few blocks down. Coal and copper hide in the stone: coal for torches, copper for better tools.</li>
     <li><b>Water</b> fills any hole you dig next to it, so you can dig channels from the pond.</li>
     <li>A full day lasts 12 minutes. Nothing attacks you.</li>
   </ul>
@@ -144,8 +172,17 @@ body.touch[data-mode=play] #touch{display:block}
     <li><b>Sleep:</b> after 6 pm press Use on the bed in your cabin to skip the night and wake up at 7 am. You can also place a bed anywhere.</li>
     <li><b>Harvest:</b> dig a ripe crop. Cucumbers, tomatoes and corn keep growing and give more. Digging a young plant takes a long hold, and gives its seed back.</li>
   </ul>
+  <h3>Tools and crafting</h3>
+  <ul>
+    <li><b>Craft:</b> open the crafting screen (C, or Bag then Crafting). By hand: logs make planks, planks make sticks and a workbench, coal and a stick make torches.</li>
+    <li><b>Workbench:</b> place it and press Use on it. It makes axes, pickaxes, shovels, chests and fences. Crafting also works when you stand within a few steps of one.</li>
+    <li><b>Tools dig faster:</b> an axe on wood, a pickaxe on stone and ore, a shovel on dirt, grass, sand and mud. Hold the tool and hold Dig.</li>
+    <li><b>Copper:</b> dig copper ore deep in the stone. At the workbench melt 2 ore and 1 coal into a copper bar. Bars upgrade a hoe, can, axe, pickaxe or shovel. A copper hoe tills and a copper can waters a 3 x 3 patch, and the can holds 40.</li>
+    <li><b>Chest:</b> press Use on it to store things. Dig it up and everything inside drops out.</li>
+    <li><b>Torch:</b> stands on solid ground and lights up the night around it. Fences are one and a half blocks high, so Jose can't hop over them.</li>
+  </ul>
   <h3>Keyboard and mouse</h3>
-  <div class="keys"><b>W A S D / arrows</b><span>Walk</span><b>Mouse</b><span>Look around</span><b>Space</b><span>Jump, swim up</span><b>Shift</b><span>Run</span><b>Hold left button</b><span>Dig</span><b>Right button or F</b><span>Use: place, till, plant, water, sleep</span><b>1 to 9, wheel</b><span>Pick a hotbar slot</span><b>E</b><span>Bag</span><b>V</b><span>Camera: behind Jose or his eyes</span><b>Esc</b><span>Pause menu</span></div>
+  <div class="keys"><b>W A S D / arrows</b><span>Walk</span><b>Mouse</b><span>Look around</span><b>Space</b><span>Jump, swim up</span><b>Shift</b><span>Run</span><b>Hold left button</b><span>Dig</span><b>Right button or F</b><span>Use: place, till, plant, water, sleep, open a workbench or chest</span><b>1 to 9, wheel</b><span>Pick a hotbar slot</span><b>E</b><span>Bag</span><b>C</b><span>Crafting</span><b>V</b><span>Camera: behind Jose or his eyes</span><b>Esc</b><span>Pause menu</span></div>
   <h3>Touch</h3>
   <div class="keys"><b>Left thumb</b><span>Walk (drag anywhere on the left)</span><b>Right thumb</b><span>Drag to look</span><b>Dig</b><span>Hold to dig</span><b>Use</b><span>Tap to place, till, plant, water or sleep (hold for the hoe and can)</span><b>Hotbar</b><span>Tap a slot</span><b>Bag, View, &#9776;</b><span>Top right</span></div>
   <h3>Gamepad</h3>
@@ -286,13 +323,16 @@ paint('hatSide', px => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x+
 
 // little isometric pictures of items for the hotbar
 const iconCache = {};
-function icon(id) {
-  if (iconCache[id]) return iconCache[id];
+const itemTile = (id, lvl) => lvl > 0 && ITEMS[id].tileC ? ITEMS[id].tileC : ITEMS[id].tile;      // a tool's picture depends on its level
+function icon(id, lvl) {
+  const key = id + '_' + (lvl > 0 ? lvl : 0);
+  if (iconCache[key]) return iconCache[key];
   const c = document.createElement('canvas'); c.width = c.height = 48; const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
   const draw = (n, a, b, cc, dd, e, f, shade) => { const [tx, ty] = T[n]; x.setTransform(a, b, cc, dd, e, f); x.drawImage(atlas, tx * 16, ty * 16, 16, 16, 0, 0, 16, 16); if (shade) { x.fillStyle = 'rgba(0,0,0,' + shade + ')'; x.fillRect(0, 0, 16, 16); } };
-  if (id >= 100 || BD[id].cross) draw(id >= 100 ? ITEMS[id].tile : BD[id].tiles[0], 2.6, 0, 0, 2.6, 3, 3, 0);
+  const flat = id >= 100 ? itemTile(id, lvl) : BD[id].cross ? BD[id].tiles[0] : BD[id].icon;       // flat pictures: items, plants, torch, fence
+  if (flat) draw(flat, 2.6, 0, 0, 2.6, 3, 3, 0);
   else { const t = BD[id].tiles, k = 1 / 16; draw(t[0], 20 * k, 10 * k, -20 * k, 10 * k, 24, 4, 0); draw(t[2], 20 * k, 10 * k, 0, 22 * k, 4, 14, .18); draw(t[2], 20 * k, -10 * k, 0, 22 * k, 24, 24, .34); }
-  return iconCache[id] = c.toDataURL();
+  return iconCache[key] = c.toDataURL();
 }
 
 // ------------------------------------------------------------------ stage 2: farming data and pictures
@@ -444,11 +484,132 @@ paint('bedSide', (px, r) => {
     px(x, y, c); }
 });
 
+// ------------------------------------------------------------------ stage 3: tools, crafting, chests and torches (data and pictures)
+// New blocks, items, recipes and all their little pictures. The rules are in 05c_craft.js, the screens in 07b_craft_ui.js.
+Object.assign(B, { WORKBENCH: 22, FENCE: 23, TORCH: 24, CHEST: 25 });
+const STICK = 102, BAR = 103, AXE = 112, PICK = 113, SHOVEL = 114;
+const LEVEL_NAMES = ['Standard', 'Copper'];      // tool levels; silver and gold wait for silver and gold ore
+const TOOL_SPEED = [2.5, 4];                      // digging speed with the matching tool, by level (bare hands are 1)
+
+def(B.WORKBENCH, 'Workbench', ['benchTop', 'planks', 'benchSide'], { hard: 1.4, sound: 'wood' });
+def(B.FENCE, 'Fence', 'planks', { opaque: false, hard: 1, sound: 'wood', shape: 'fence', icon: 'fenceIcon' });
+def(B.TORCH, 'Torch', 'torch', { solid: false, opaque: false, hard: .05, sound: 'wood', shape: 'torch', icon: 'torchIcon' });
+def(B.CHEST, 'Chest', ['chestTop', 'chestTop', 'chestSide'], { hard: 1.4, sound: 'wood' });
+// which tool digs which block faster
+[B.LOG, B.PLANKS, B.BED, B.WORKBENCH, B.FENCE, B.CHEST].forEach(id => BD[id].tool = 'axe');
+[B.STONE, B.COAL_ORE, B.COPPER_ORE].forEach(id => BD[id].tool = 'pick');
+[B.GRASS, B.DIRT, B.SAND, B.MUD, B.SPROUT, B.FARM_DRY, B.FARM_WET].forEach(id => BD[id].tool = 'shovel');
+const TOOLKIND = { [AXE]: 'axe', [PICK]: 'pick', [SHOVEL]: 'shovel' };
+
+ITEMS[STICK] = { name: 'Stick', tile: 'stick' };
+ITEMS[BAR] = { name: 'Copper bar', tile: 'bar' };
+ITEMS[AXE] = { name: 'Axe', tile: 'axe', tileC: 'axeC', max: 1 };
+ITEMS[PICK] = { name: 'Pickaxe', tile: 'pick', tileC: 'pickC', max: 1 };
+ITEMS[SHOVEL] = { name: 'Shovel', tile: 'shovel', tileC: 'shovelC', max: 1 };
+ITEMS[HOE].tileC = 'hoeC'; ITEMS[CAN].tileC = 'canC';     // the copper picture of a tool (level 1)
+const isTool = id => id === HOE || id === CAN || id === AXE || id === PICK || id === SHOVEL;
+
+// ---- recipes. `out` is [item, how many]; `up` upgrades a standard tool to copper. `bench: true` needs a workbench.
+const RECIPES = [
+  { out: [B.PLANKS, 4], cost: [[B.LOG, 1]] },
+  { out: [STICK, 4], cost: [[B.PLANKS, 2]] },
+  { out: [B.WORKBENCH, 1], cost: [[B.PLANKS, 4]] },
+  { out: [B.TORCH, 4], cost: [[COAL, 1], [STICK, 1]] },
+  { out: [B.CHEST, 1], cost: [[B.PLANKS, 8]], bench: true },
+  { out: [B.FENCE, 3], cost: [[B.PLANKS, 2], [STICK, 4]], bench: true },
+  { out: [AXE, 1], cost: [[B.PLANKS, 3], [STICK, 2]], bench: true },
+  { out: [PICK, 1], cost: [[B.PLANKS, 3], [STICK, 2]], bench: true },
+  { out: [SHOVEL, 1], cost: [[B.PLANKS, 1], [STICK, 2]], bench: true },
+  { out: [BAR, 1], cost: [[B.COPPER_ORE, 2], [COAL, 1]], bench: true },
+  { up: HOE, cost: [[BAR, 2]], bench: true },
+  { up: CAN, cost: [[BAR, 3]], bench: true },
+  { up: AXE, cost: [[BAR, 3]], bench: true },
+  { up: PICK, cost: [[BAR, 3]], bench: true },
+  { up: SHOVEL, cost: [[BAR, 2]], bench: true }];
+
+// ---- tile positions: atlas rows 8 and 9
+['benchTop', 'benchSide', 'chestTop', 'chestSide', 'torch', 'flame', 'torchIcon', 'fenceIcon', 'stick', 'bar', 'axe', 'pick', 'shovel', 'hoeC', 'canC', 'axeC',
+  'pickC', 'shovelC'].forEach((n, i) => T[n] = [i % 16, 8 + (i >> 4)]);
+
+// ---- blocks
+paint('benchTop', (px, r) => {
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) px(x, y, (x === 0 || y === 0 || x === 15 || y === 15) ? '#6b4420' : y % 4 === 3 ? '#7a5a30' : pick(r, ['#c09a62', '#b88f58', '#c8a46c']));
+  dline(px, 2, 4, 9, 4, '#b4bcc6'); for (let x = 2; x <= 9; x++) px(x, 5, '#7e8792'); px(10, 4, '#6b4420'); px(11, 4, '#6b4420'); px(10, 5, '#4a3020'); px(11, 5, '#4a3020');   // a saw
+  dline(px, 3, 11, 11, 11, '#6b4420'); dline(px, 3, 12, 11, 12, '#8a5a2b'); for (let y = 9; y <= 13; y++) for (let x = 11; x <= 13; x++) px(x, y, x === 13 ? '#7e8792' : '#b4bcc6');    // a hammer
+});
+paint('benchSide', (px, r) => {
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) px(x, y, y < 4 ? pick(r, ['#c09a62', '#b88f58']) : y === 4 ? '#5b3a1a' : (y % 4 === 3 ? '#7a5a30' : pick(r, ['#a8804a', '#9a7340', '#b08850'])));
+  for (let x = 0; x < 16; x++) { px(x, 0, '#6b4420'); }
+  for (let y = 5; y < 16; y++) { px(0, y, '#6b4420'); px(15, y, '#6b4420'); }
+  dline(px, 4, 6, 4, 12, '#b4bcc6'); dline(px, 5, 6, 5, 12, '#7e8792'); px(4, 13, '#6b4420'); px(5, 13, '#6b4420');     // a saw hanging
+  px(10, 6, '#8a8a92'); px(11, 6, '#8a8a92'); px(12, 6, '#8a8a92'); dline(px, 11, 7, 11, 13, '#6b4420');            // a hammer hanging
+});
+paint('chestTop', (px, r) => {
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const edge = x === 0 || y === 0 || x === 15 || y === 15; px(x, y, edge ? '#4a2c12' : (x === 2 || x === 3 || x === 12 || x === 13) ? '#6e6e78' : pick(r, ['#9a6a38', '#8e6032', '#a2743e'])); }
+});
+paint('chestSide', (px, r) => {
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    let c = pick(r, y < 6 ? ['#9a6a38', '#8e6032', '#a2743e'] : ['#8a5a2b', '#80522a', '#946232']);
+    if (x === 2 || x === 3 || x === 12 || x === 13) c = x === 2 || x === 12 ? '#8c8c96' : '#6e6e78';
+    if (y === 6) c = '#3b2410'; if (x === 0 || x === 15 || y === 0 || y === 15) c = '#4a2c12';
+    px(x, y, c); }
+  for (let y = 5; y <= 9; y++) for (let x = 7; x <= 8; x++) px(x, y, y === 9 ? '#a8841f' : '#e8c24a'); px(7, 7, '#2a1c10'); px(8, 7, '#2a1c10');       // gold latch
+});
+paint('torch', (px, r) => { for (let y = 4; y < 16; y++) { px(7, y, y % 3 ? '#8a5a2b' : '#a06c38'); px(8, y, y % 3 ? '#6b4420' : '#7d5330'); } });
+paint('flame', (px, r) => speckle(px, r, ['#ffd23a', '#ffb02e', '#fff2a0', '#ff9a1f']));
+// flat pictures of the torch and the fence, for the hotbar and for items lying on the ground
+paint('torchIcon', (px, r) => {
+  for (let y = 6; y <= 14; y++) { px(7, y, '#8a5a2b'); px(8, y, '#6b4420'); }
+  for (const [x, y] of [[7, 1], [6, 2], [7, 2], [8, 2], [5, 3], [6, 3], [7, 3], [8, 3], [9, 3], [6, 4], [7, 4], [8, 4], [9, 4], [7, 5], [8, 5]]) px(x, y, '#ff9a1f');
+  for (const [x, y] of [[7, 2], [7, 3], [8, 3], [7, 4], [8, 4], [7, 5]]) px(x, y, '#ffd23a'); px(7, 4, '#fff2a0'); px(7, 3, '#fff2a0');
+});
+paint('fenceIcon', (px, r) => {
+  for (let y = 3; y <= 14; y++) for (const x of [2, 3, 12, 13]) px(x, y, x % 2 ? '#8a5a2b' : '#b08850');
+  for (let x = 4; x <= 11; x++) for (const y of [5, 6, 10, 11]) px(x, y, y % 5 === 0 ? '#b08850' : '#8a5a2b');
+});
+
+// ---- items
+paint('stick', px => { for (let k = 0; k < 11; k++) { px(2 + k, 14 - k, '#8a5a2b'); px(3 + k, 14 - k, '#6b4420'); } });
+paint('bar', (px, r) => {
+  for (let y = 5; y <= 10; y++) for (let x = 2; x <= 13; x++) px(x, y, y === 5 ? '#f0b080' : y === 10 ? '#8a4a22' : x >= 12 ? '#a85a2c' : pick(r, ['#d07a3e', '#c8743a', '#d8854a']));
+  px(3, 6, '#f6c8a0'); px(4, 6, '#f6c8a0'); px(13, 5, '#a85a2c'); px(13, 10, '#6a3818');
+});
+const HEAD_STD = ['#d8dee6', '#b4bcc6', '#7e8792'], HEAD_CU = ['#f0b080', '#d07a3e', '#8a4a22'];
+const toolHandle = px => { for (let k = 0; k < 10; k++) { px(2 + k, 14 - k, '#8a5a2b'); px(3 + k, 14 - k, '#6b4420'); } };
+function paintHoe(name, H) { paint(name, px => { toolHandle(px);
+  for (const [x, y] of [[8, 3], [9, 2], [10, 2], [11, 2], [12, 2], [12, 3], [12, 4], [12, 5], [11, 3]]) px(x, y, H[1]);
+  for (const [x, y] of [[8, 4], [12, 6], [11, 4], [10, 3]]) px(x, y, H[2]); px(9, 3, H[0]); px(10, 2, H[0]); }); }
+function paintAxe(name, H) { paint(name, px => { toolHandle(px);
+  const rows = { 1: [11, 13], 2: [10, 14], 3: [9, 14], 4: [9, 14], 5: [10, 14], 6: [11, 13] };
+  for (const y in rows) for (let x = rows[y][0]; x <= rows[y][1]; x++) px(x, +y, x >= 14 ? H[0] : x <= 10 ? H[2] : H[1]);
+  px(12, 2, H[0]); px(12, 3, H[0]); });
+}
+function paintPick(name, H) { paint(name, px => { dline(px, 4, 14, 8, 3, '#8a5a2b'); dline(px, 5, 14, 9, 3, '#6b4420');
+  for (const [x, y] of [[3, 5], [3, 4], [4, 3], [5, 2], [6, 1], [7, 1], [8, 1], [9, 1], [10, 1], [11, 2], [12, 3], [13, 4], [13, 5]]) px(x, y, H[1]);
+  for (const [x, y] of [[4, 5], [4, 4], [5, 3], [6, 2], [7, 2], [8, 2], [9, 2], [10, 2], [11, 3], [12, 4], [12, 5]]) px(x, y, H[2]);
+  for (const [x, y] of [[6, 1], [7, 1], [8, 1], [9, 1]]) px(x, y, H[0]); }); }
+function paintShovel(name, H) { paint(name, px => { dline(px, 2, 14, 9, 7, '#8a5a2b'); dline(px, 3, 14, 10, 7, '#6b4420');
+  ddisc(px, 11.5, 4.5, 2.8, 3.8, (x, y) => x <= 10 ? H[2] : x >= 13 ? H[0] : H[1]);
+  px(9, 7, '#6b4420'); px(10, 8, '#6b4420'); px(8, 8, '#8a5a2b'); px(9, 9, '#8a5a2b'); }); }
+function paintCan(name, P) { paint(name, px => {
+  for (let y = 6; y < 14; y++) for (let x = 3; x < 11; x++) px(x, y, x < 5 ? P[0] : x > 8 ? P[2] : P[1]);
+  for (let x = 3; x < 11; x++) { px(x, 5, P[3]); px(x, 14, P[4]); }
+  dline(px, 11, 10, 14, 5, P[1]); dline(px, 11, 11, 14, 6, P[2]);
+  for (const [x, y] of [[13, 4], [14, 4], [15, 4], [15, 5], [14, 3]]) px(x, y, P[4]);
+  for (let y = 6; y < 12; y++) px(2, y, '#6b4420'); px(3, 5, '#6b4420'); px(3, 12, '#6b4420'); px(1, 7, '#6b4420'); px(1, 10, '#6b4420');
+  px(15, 8, '#6a9cf0'); px(14, 10, '#6a9cf0'); px(15, 12, '#6a9cf0'); }); }
+paintAxe('axe', HEAD_STD); paintAxe('axeC', HEAD_CU); paintPick('pick', HEAD_STD); paintPick('pickC', HEAD_CU);
+paintShovel('shovel', HEAD_STD); paintShovel('shovelC', HEAD_CU); paintHoe('hoeC', HEAD_CU);
+paintCan('canC', ['#e0955a', '#c8743a', '#a05828', '#f0b080', '#7a3e1c']);
+
 // ------------------------------------------------------------------ world: 128 x 128 island, 64 high
 const WX = 128, WZ = 128, WY = 64, SEA = 18, CS = 16, NCX = WX / CS, NCZ = WZ / CS;
 let world = new Uint8Array(WX * WY * WZ);
 const idx = (x, y, z) => (x * WZ + z) * WY + y;
 const inb = (x, y, z) => x >= 0 && z >= 0 && y >= 0 && x < WX && z < WZ && y < WY;
+// torch light: one byte per block, 0 (dark) to LMAX (the torch itself). The rules are in 05c_craft.js.
+const LMAX = 12, light = new Uint8Array(WX * WY * WZ), torches = new Set();
+const lightAt = (x, y, z) => inb(x, y, z) ? light[(x * WZ + z) * WY + y] : 0;
 function get(x, y, z) { if (y < 0) return B.BEDROCK; if (y >= WY) return B.AIR; if (x < 0 || z < 0 || x >= WX || z >= WZ) return y <= SEA ? B.OUT : B.AIR; return world[(x * WZ + z) * WY + y]; }
 const S = { mode: 'title', time: 420, seed: 1, spawn: [64.5, 23, 62.5], started: false, eye: [0, 0, 0], dir: [0, 0, 1], cam: [0, 0, 0], look: [0, 0, 1], camDist: 4, camWet: false, target: null, dpr: 1, back: 'title', rain: false, lastDay: 0, sleepT: 0, sleepDone: false };
 const opts = { third: true, autojump: true, sound: true, sens: 1, far: 'far' };
@@ -522,10 +683,11 @@ function generate(seed) {
 
 // ------------------------------------------------------------------ inventory
 let inv = new Array(27).fill(null), sel = 0;
-function addItem(id, n) {
+// `ex` is for tools: { lvl, w } (tool level, water in the can). A tool never stacks with another.
+function addItem(id, n, ex) {
   const mx = id >= 100 && ITEMS[id].max || 99;      // tools don't stack
   for (let i = 0; i < 27 && n > 0; i++) { const s = inv[i]; if (s && s.id === id && s.n < mx) { const k = Math.min(mx - s.n, n); s.n += k; n -= k; } }
-  for (let i = 0; i < 27 && n > 0; i++) if (!inv[i]) { const k = Math.min(mx, n); inv[i] = { id, n: k }; n -= k; }
+  for (let i = 0; i < 27 && n > 0; i++) if (!inv[i]) { const k = Math.min(mx, n); inv[i] = Object.assign({ id, n: k }, ex || {}); n -= k; }
   renderHotbar(); if (S.mode === 'bag') renderBag(); return n;
 }
 
@@ -533,17 +695,18 @@ function addItem(id, n) {
 const cv = $('gl');
 const gl = cv.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'high-performance' }) || cv.getContext('experimental-webgl');
 if (!gl) { document.body.innerHTML = '<p style="padding:2em;font-size:18px">Sorry, this browser can\'t show 3D graphics (WebGL is switched off or not supported).</p>'; throw new Error('no webgl'); }
-const VS = 'attribute vec3 aP;attribute vec2 aT;attribute float aS;uniform mat4 uPV,uM;uniform vec3 uCam;uniform float uPt;varying vec2 vT;varying float vS;varying float vD;' +
-  'void main(){vec4 w=uM*vec4(aP,1.0);gl_Position=uPV*w;vT=aT;vS=aS;vD=distance(w.xyz,uCam);gl_PointSize=uPt;}';
-const FS = 'precision mediump float;uniform sampler2D uTex;uniform vec3 uFog,uTint;uniform float uNear,uFar,uFogOn,uAlpha,uCut,uLight;varying vec2 vT;varying float vS;varying float vD;' +
-  'void main(){vec4 t=texture2D(uTex,vT);if(t.a<uCut)discard;vec3 c=t.rgb*vS*uLight*uTint;float f=clamp((vD-uNear)/(uFar-uNear),0.0,1.0)*uFogOn;gl_FragColor=vec4(mix(c,uFog,f),t.a*uAlpha);}';
+// aL is torch light (0 to 1) on a vertex. It adds a warm glow that the time of day can't dim: the brighter of sun and torch wins.
+const VS = 'attribute vec3 aP;attribute vec2 aT;attribute float aS;attribute float aL;uniform mat4 uPV,uM;uniform vec3 uCam;uniform float uPt;varying vec2 vT;varying float vS;varying float vL;varying float vD;' +
+  'void main(){vec4 w=uM*vec4(aP,1.0);gl_Position=uPV*w;vT=aT;vS=aS;vL=aL;vD=distance(w.xyz,uCam);gl_PointSize=uPt;}';
+const FS = 'precision mediump float;uniform sampler2D uTex;uniform vec3 uFog,uTint;uniform float uNear,uFar,uFogOn,uAlpha,uCut,uLight;varying vec2 vT;varying float vS;varying float vL;varying float vD;' +
+  'void main(){vec4 t=texture2D(uTex,vT);if(t.a<uCut)discard;vec3 c=t.rgb*max(vS*uLight*uTint,vec3(1.0,.8,.5)*(.4+.6*vS)*vL);float f=clamp((vD-uNear)/(uFar-uNear),0.0,1.0)*uFogOn;gl_FragColor=vec4(mix(c,uFog,f),t.a*uAlpha);}';
 function shader(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
 const prog = gl.createProgram(); gl.attachShader(prog, shader(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FS));
-gl.bindAttribLocation(prog, 0, 'aP'); gl.bindAttribLocation(prog, 1, 'aT'); gl.bindAttribLocation(prog, 2, 'aS'); gl.linkProgram(prog);
+gl.bindAttribLocation(prog, 0, 'aP'); gl.bindAttribLocation(prog, 1, 'aT'); gl.bindAttribLocation(prog, 2, 'aS'); gl.bindAttribLocation(prog, 3, 'aL'); gl.linkProgram(prog);
 if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
 gl.useProgram(prog);
 const L = {}; ['uPV', 'uM', 'uCam', 'uPt', 'uTex', 'uFog', 'uTint', 'uNear', 'uFar', 'uFogOn', 'uAlpha', 'uCut', 'uLight'].forEach(n => L[n] = gl.getUniformLocation(prog, n));
-gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1); gl.enableVertexAttribArray(2);
+gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1); gl.enableVertexAttribArray(2); gl.enableVertexAttribArray(3);
 const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
 gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
 gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas);
@@ -552,15 +715,20 @@ gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texPara
 gl.uniform1i(L.uTex, 0);
 gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
-function upload(arr, old) {
+// Every vertex is 7 numbers: x y z, picture u v, shade, torch light. Chunk meshes are built with all 7 (st = 7);
+// the small meshes (Jose, items, sky) are built with 6 and get a torch light of 0 added here.
+function upload(arr, old, st) {
   if (old && old.buf) gl.deleteBuffer(old.buf);
   if (!arr.length) return { buf: null, count: 0 };
-  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW);
-  return { buf, count: arr.length / 6 };
+  let f;
+  if (st === 7) f = new Float32Array(arr);
+  else { const n = arr.length / 6; f = new Float32Array(n * 7); for (let i = 0; i < n; i++) for (let k = 0; k < 6; k++) f[i * 7 + k] = arr[i * 6 + k]; }
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, f, gl.STATIC_DRAW);
+  return { buf, count: f.length / 7 };
 }
 function drawVB(vb, mode) {
   if (!vb || !vb.buf) return; gl.bindBuffer(gl.ARRAY_BUFFER, vb.buf);
-  gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 24, 12); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 24, 20);
+  gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 28, 12); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 28, 20); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 28, 24);
   gl.drawArrays(mode == null ? gl.TRIANGLES : mode, 0, vb.count);
 }
 // ------------------------------------------------------------------ matrices (column-major)
@@ -591,33 +759,57 @@ FACES.forEach(F => { const ax = [0, 1, 2].filter(a => F.n[a] === 0); F.ao = F.c.
 const AOS = [.5, .68, .84, 1];
 const occ = (x, y, z) => { const b = get(x, y, z); return BD[b].opaque ? 1 : 0; };
 function uvOf(tile) { return [tile[0] * TU + EPS, (tile[0] + 1) * TU - EPS, tile[1] * TU + EPS, (tile[1] + 1) * TU - EPS]; }
-function emitFace(a, x, y, z, F, tile, water, low, dk) {
-  const [u0, u1, v0, v1] = uvOf(tile), U = [u0, u1, u1, u0], V = [v1, v1, v0, v0], ao = [3, 3, 3, 3];
+const lightCurve = l => l > 0 ? Math.pow(l / LMAX, 1.3) : 0;      // torch light level to 0..1 for the shader
+function emitFace(a, x, y, z, F, tile, water, low, dk, lit) {
+  const [u0, u1, v0, v1] = uvOf(tile), U = [u0, u1, u1, u0], V = [v1, v1, v0, v0], ao = [3, 3, 3, 3], lv = [0, 0, 0, 0];
   if (!water) for (let i = 0; i < 4; i++) { const [o, p, q] = F.ao[i], s1 = occ(x + o[0], y + o[1], z + o[2]), s2 = occ(x + p[0], y + p[1], z + p[2]), cr = occ(x + q[0], y + q[1], z + q[2]); ao[i] = (s1 && s2) ? 0 : 3 - (s1 + s2 + cr); }
+  if (lit) {                                   // smooth torch light: average the open cells round each corner (closed cells count as the cell in front of the face)
+    const ln = lightAt(x + F.n[0], y + F.n[1], z + F.n[2]);
+    for (let i = 0; i < 4; i++) { let s = ln; if (F.ao) { for (const o of F.ao[i]) s += BD[get(x + o[0], y + o[1], z + o[2])].opaque ? ln : lightAt(x + o[0], y + o[1], z + o[2]); } else s = ln * 4;   // the water's underside has no corner data
+      lv[i] = lightCurve(s / 4); } }
   const ord = (ao[0] + ao[2] > ao[1] + ao[3]) ? [0, 1, 3, 1, 2, 3] : [0, 1, 2, 0, 2, 3];
-  for (const i of ord) { const c = F.c[i]; a.push(x + c[0], y + c[1] - (low && c[1] ? .12 : 0), z + c[2], U[i], V[i], F.s * AOS[ao[i]] * dk); }
+  for (const i of ord) { const c = F.c[i]; a.push(x + c[0], y + c[1] - (low && c[1] ? .12 : 0), z + c[2], U[i], V[i], F.s * AOS[ao[i]] * dk, lv[i]); }
 }
-function emitCross(a, x, y, z, tile) {
-  const [u0, u1, v0, v1] = uvOf(tile);
+function emitCross(a, x, y, z, tile, lit) {
+  const [u0, u1, v0, v1] = uvOf(tile), lv = lit ? lightCurve(lightAt(x, y, z)) : 0;
   for (const [p0, q0, p1, q1] of [[.15, .15, .85, .85], [.85, .15, .15, .85]]) {
     const v = [[x + p0, y, z + q0, u0, v1], [x + p1, y, z + q1, u1, v1], [x + p1, y + 1, z + q1, u1, v0], [x + p0, y + 1, z + q0, u0, v0]];
-    for (const i of [0, 1, 2, 0, 2, 3]) a.push(...v[i], .95); for (const i of [0, 2, 1, 0, 3, 2]) a.push(...v[i], .8);
+    for (const i of [0, 1, 2, 0, 2, 3]) a.push(...v[i], .95, lv); for (const i of [0, 2, 1, 0, 3, 2]) a.push(...v[i], .8, lv);
   }
+}
+// a smaller box inside a block (for the fence and the torch). Box corners are inside the block, 0 to 1. The picture is cut out of the tile where the box sits.
+function emitBox(a, x, y, z, b0, b1, tile, lv, dk) {
+  const [u0, u1, v0, v1] = uvOf(tile), du = u1 - u0, dv = v1 - v0;
+  for (let f = 0; f < 6; f++) { const F = FACES[f], c0 = F.c[0], c1 = F.c[1], c2 = F.c[2];
+    const ua = c0[0] !== c1[0] ? 0 : c0[1] !== c1[1] ? 1 : 2, va = c1[0] !== c2[0] ? 0 : c1[1] !== c2[1] ? 1 : 2;
+    for (const i of [0, 1, 2, 0, 2, 3]) { const c = F.c[i], p = [b0[0] + (b1[0] - b0[0]) * c[0], b0[1] + (b1[1] - b0[1]) * c[1], b0[2] + (b1[2] - b0[2]) * c[2]];
+      a.push(x + p[0], y + p[1], z + p[2], u0 + (c0[ua] ? 1 - p[ua] : p[ua]) * du, v1 - (c1[va] ? 1 - p[va] : p[va]) * dv, F.s * dk, lv); } }
+}
+const fenceJoins = b => b === B.FENCE || (BD[b].solid && BD[b].opaque);
+function emitShape(a, x, y, z, b, dk, lit) {
+  const lv = lit ? lightCurve(lightAt(x, y, z)) : 0;
+  if (b === B.TORCH) { emitBox(a, x, y, z, [.4375, 0, .4375], [.5625, .6, .5625], T.torch, 1, 1); emitBox(a, x, y, z, [.4375, .6, .4375], [.5625, .75, .5625], T.flame, 1, 1); return; }
+  emitBox(a, x, y, z, [.375, 0, .375], [.625, 1, .625], T.planks, lv, dk);                                    // fence post
+  for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { if (!fenceJoins(get(x + dx, y, z + dz))) continue;      // rails reach out to a neighbouring fence or wall
+    for (const [r0, r1] of [[.28, .44], [.66, .82]]) {
+      const lo = [dx > 0 ? .625 : dx < 0 ? 0 : .4375, r0, dz > 0 ? .625 : dz < 0 ? 0 : .4375], hi = [dx > 0 ? 1 : dx < 0 ? .375 : .5625, r1, dz > 0 ? 1 : dz < 0 ? .375 : .5625];
+      emitBox(a, x, y, z, lo, hi, T.planks, lv, dk); } }
 }
 const chunks = []; for (let cx = 0; cx < NCX; cx++) for (let cz = 0; cz < NCZ; cz++) chunks.push({ cx, cz, o: null, w: null, dirty: true });
 const chunkAt = (x, z) => chunks[(x >> 4) * NCZ + (z >> 4)];
 function buildChunk(ch) {
-  const o = [], w = [], x0 = ch.cx * CS, z0 = ch.cz * CS;
+  const o = [], w = [], x0 = ch.cx * CS, z0 = ch.cz * CS, lit = torches.size > 0;     // lit: skip all torch light maths while there are no torches
   for (let x = x0; x < x0 + CS; x++) for (let z = z0; z < z0 + CS; z++) { const base = (x * WZ + z) * WY;
     for (let y = 0; y < WY; y++) { const b = world[base + y]; if (!b) continue; const d = BD[b];
-      if (d.cross) { emitCross(o, x, y, z, T[b === B.CROP ? cropTileAt(base + y) : d.tiles[0]]); continue; }
+      if (d.cross) { emitCross(o, x, y, z, T[b === B.CROP ? cropTileAt(base + y) : d.tiles[0]], lit); continue; }
       const wat = b === B.WATER, low = wat && get(x, y + 1, z) !== B.WATER, dk = y < SEA ? clamp(1 - (SEA - y) * .07, .32, 1) : 1;
+      if (d.shape) { emitShape(o, x, y, z, b, dk, lit); continue; }
       for (let f = 0; f < 6; f++) { const F = FACES[f], nb = get(x + F.n[0], y + F.n[1], z + F.n[2]);
         if (BD[nb].opaque || (wat && nb === B.WATER)) continue;
         const tile = T[d.tiles[F.top ? 0 : F.bot ? 1 : 2]];
-        if (wat) { emitFace(w, x, y, z, F, tile, true, low, 1); if (F.top) emitFace(w, x, y, z, UNDER, tile, true, low, 1); }
-        else emitFace(o, x, y, z, F, tile, false, false, dk); } } }
-  ch.o = upload(o, ch.o); ch.w = upload(w, ch.w); ch.dirty = false;
+        if (wat) { emitFace(w, x, y, z, F, tile, true, low, 1, lit); if (F.top) emitFace(w, x, y, z, UNDER, tile, true, low, 1, lit); }
+        else emitFace(o, x, y, z, F, tile, false, false, dk, lit); } } }
+  ch.o = upload(o, ch.o, 7); ch.w = upload(w, ch.w, 7); ch.dirty = false;
 }
 function markDirty(x, z) { const c = chunkAt(x, z); if (c) c.dirty = true; }
 function rebuildDirty(max) { let n = 0; for (const c of chunks) if (c.dirty) { buildChunk(c); if (++n >= max) break; } }
@@ -641,10 +833,12 @@ const MESH = {
 function cardArr(tn) { const [u0, u1, v0, v1] = uvOf(T[tn]), v = [[-.5, -.5, 0, u0, v1], [.5, -.5, 0, u1, v1], [.5, .5, 0, u1, v0], [-.5, .5, 0, u0, v0]], a = [];
   for (const i of [0, 1, 2, 0, 2, 3]) a.push(...v[i], 1); for (const i of [0, 2, 1, 0, 3, 2]) a.push(...v[i], .8); return a; }
 const itemVB = {}, partVB = {};
-function itemMesh(id) { if (itemVB[id]) return itemVB[id]; let a;
-  if (id >= 100 || BD[id].cross) a = cardArr(id >= 100 ? ITEMS[id].tile : BD[id].tiles[0]);
+function itemMesh(id, lvl) { const key = id + '_' + (lvl > 0 ? lvl : 0); if (itemVB[key]) return itemVB[key]; let a;
+  if (id >= 100) a = cardArr(itemTile(id, lvl));
+  else if (BD[id].cross) a = cardArr(BD[id].tiles[0]);
+  else if (BD[id].icon) a = cardArr(BD[id].icon);
   else { const t = BD[id].tiles; a = boxArr([], -.5, -.5, -.5, .5, .5, .5, [t[2], t[2], t[0], t[1], t[2], t[2]]); }
-  return itemVB[id] = upload(a); }
+  return itemVB[key] = upload(a); }
 function partMesh(id) { if (partVB[id]) return partVB[id]; const t = BD[id].tiles || ['white', 'white', 'white']; return partVB[id] = upload(boxArr([], -.5, -.5, -.5, .5, .5, .5, t[2], [.3, .35, .3])); }
 const sunVB = upload(cardArr('sun')), moonVB = upload(cardArr('moon'));
 const starVB = (() => { const a = [], r = mulberry32(99), [u0, u1, v0, v1] = uvOf(T.white), u = (u0 + u1) / 2, v = (v0 + v1) / 2;
@@ -668,6 +862,9 @@ function watchGrow(x, y, z) { if (!inb(x, y, z)) return; const i = idx(x, y, z),
 function setBlock(x, y, z, id) {
   if (!inb(x, y, z)) return; const i = idx(x, y, z); const old = world[i]; if (old === id) return; world[i] = id;
   if (old === B.CROP) crops.delete(i);                                                      // a plant that is replaced is gone
+  if (id === B.TORCH) { torches.add(i); lightFlood(x, y, z); markLightBox(x, y, z); }       // a new torch lights up its surroundings
+  else if (old === B.TORCH) { torches.delete(i); relightAround(x, y, z); }                  // a torch that goes takes its light with it
+  else if (torches.size && BD[old].opaque !== BD[id].opaque && nearTorch(x, y, z)) lightQ.push([x, y, z]);   // a wall that appears or goes changes the light
   if (y > 0 && BD[id].solid && isFarm(world[i - 1])) world[i - 1] = B.DIRT;                 // building on tilled soil packs it back to dirt
   for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) { const a = x + dx, c = z + dz; if (a >= 0 && c >= 0 && a < WX && c < WZ) markDirty(a, c); }
   for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) watchGrow(x + dx, y + dy, z + dz);
@@ -727,7 +924,7 @@ function waterTick(dt) {
     if (bud > 1) { waterQ.push([x, y - 1, z, bud - 1]); for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) waterQ.push([x + dx, y, z + dz, bud - 1]); }
   }
 }
-function spawnItem(id, n, x, y, z) { ents.push({ id, n, x, y, z, vx: (Math.random() - .5) * 2, vy: 3, vz: (Math.random() - .5) * 2, age: 0, spin: Math.random() * 6 }); }
+function spawnItem(id, n, x, y, z, ex) { ents.push({ id, n, x, y, z, ex: ex || null, vx: (Math.random() - .5) * 2, vy: 3, vz: (Math.random() - .5) * 2, age: 0, spin: Math.random() * 6 }); }
 const solidAt = (x, y, z) => BD[get(Math.floor(x), Math.floor(y), Math.floor(z))].solid;
 function entTick(dt) {
   for (let i = ents.length - 1; i >= 0; i--) { const e = ents[i]; e.age += dt; e.vy -= 18 * dt;
@@ -737,7 +934,7 @@ function entTick(dt) {
     if (get(Math.floor(e.x), Math.floor(e.y), Math.floor(e.z)) === B.WATER) e.vy = Math.max(e.vy, .6);
     if (e.y < -5 || e.age > 600) { ents.splice(i, 1); continue; }
     const dx = P.x - e.x, dy = P.y + .9 - e.y, dz = P.z - e.z, d = Math.hypot(dx, dy, dz) || 1;
-    if (e.age > .6 && d < 1.6) { const left = addItem(e.id, e.n); if (left < e.n) { pickupSound(); popSlot(e.id); } if (!left) { ents.splice(i, 1); continue; } e.n = left; }
+    if (e.age > .6 && d < 1.6) { const left = addItem(e.id, e.n, e.ex); if (left < e.n) { pickupSound(); popSlot(e.id); } if (!left) { ents.splice(i, 1); continue; } e.n = left; }
     else if (e.age > .6 && d < 3) { e.vx += dx / d * 12 * dt; e.vz += dz / d * 12 * dt; }
   }
 }
@@ -748,12 +945,20 @@ function partTick(dt) { for (let i = parts.length - 1; i >= 0; i--) { const p = 
 const PW = .3, PH = 1.8, PXS = 1.8 / 32;
 const P = { x: 64.5, y: 23, z: 62.5, vx: 0, vy: 0, vz: 0, yaw: Math.PI, pitch: -.15, onGround: false, inWater: false, bodyYaw: Math.PI, walkPhase: 0, walkAmt: 0, punch: 0 };
 function hits(x, y, z) { const x0 = Math.floor(x - PW), x1 = Math.floor(x + PW - 1e-4), y0 = Math.floor(y), y1 = Math.floor(y + PH - 1e-4), z0 = Math.floor(z - PW), z1 = Math.floor(z + PW - 1e-4);
-  for (let a = x0; a <= x1; a++) for (let b = y0; b <= y1; b++) for (let c = z0; c <= z1; c++) if (BD[get(a, b, c)].solid) return true; return false; }
+  for (let a = x0; a <= x1; a++) for (let b = y0; b <= y1; b++) for (let c = z0; c <= z1; c++) {
+    if (BD[get(a, b, c)].solid) return true;
+    if (y < b + .5 && get(a, b - 1, c) === B.FENCE) return true; }       // a fence is a block and a half high: too tall to hop over
+  return false; }
 function moveAxis(ax, d) {
   if (!d) return; const p = [P.x, P.y, P.z]; p[ax] += d; if (!hits(p[0], p[1], p[2])) { P.x = p[0]; P.y = p[1]; P.z = p[2]; return; }
   if (ax === 0) { P.x = d > 0 ? Math.floor(P.x + PW + d) - PW - 1e-3 : Math.floor(P.x - PW + d) + 1 + PW + 1e-3; P.vx = 0; }
   else if (ax === 2) { P.z = d > 0 ? Math.floor(P.z + PW + d) - PW - 1e-3 : Math.floor(P.z - PW + d) + 1 + PW + 1e-3; P.vz = 0; }
-  else { if (d > 0) P.y = Math.floor(P.y + PH + d) - PH - 1e-3; else { P.y = Math.floor(P.y + d) + 1; P.onGround = true; } P.vy = 0; }
+  else { if (d > 0) P.y = Math.floor(P.y + PH + d) - PH - 1e-3; else { P.y = Math.floor(P.y + d) + (onFencePost(P.y + d) ? .5 : 1); for (let g = 0; g < 3 && hits(P.x, P.y, P.z); g++) P.y += .5; P.onGround = true; } P.vy = 0; }
+}
+function onFencePost(ny) {                                // landing on a fence: its top is half a block above the block it stands in
+  const fy = Math.floor(ny); if (ny >= fy + .5) return false; let fence = false;
+  for (let a = Math.floor(P.x - PW); a <= Math.floor(P.x + PW - 1e-4); a++) for (let c = Math.floor(P.z - PW); c <= Math.floor(P.z + PW - 1e-4); c++) { if (BD[get(a, fy, c)].solid) return false; if (get(a, fy - 1, c) === B.FENCE) fence = true; }
+  return fence;
 }
 const input = { keys: new Set(), mouseDig: false, digBtn: false, jumpBtn: false, stick: [0, 0], pad: [0, 0], padJump: false, padDig: false, padSprint: false, useHeld: false, padUse: false };
 function updatePlayer(dt) {
@@ -771,7 +976,7 @@ function updatePlayer(dt) {
   if (inW) { P.vy -= 9 * dt; P.vy *= Math.exp(-2.5 * dt); if (jump) P.vy = Math.min(P.vy + 24 * dt, 3.6); }
   else { P.vy = Math.max(P.vy - 25 * dt, -40); if (jump && P.onGround) { P.vy = 8.4; P.onGround = false; } }
   if (opts.autojump && P.onGround && !inW && len > .3) { const l = Math.hypot(wx, wz) || 1, px = P.x + wx / l * .55, pz = P.z + wz / l * .55;
-    if (solidAt(px, P.y + .5, pz) && !solidAt(px, P.y + 1.5, pz) && !solidAt(px, P.y + 2.5, pz) && !solidAt(P.x, P.y + 2.5, P.z)) P.vy = 8.4; }
+    if (solidAt(px, P.y + .5, pz) && get(Math.floor(px), Math.floor(P.y + .5), Math.floor(pz)) !== B.FENCE && !solidAt(px, P.y + 1.5, pz) && !solidAt(px, P.y + 2.5, pz) && !solidAt(P.x, P.y + 2.5, P.z)) P.vy = 8.4; }
   P.onGround = false;
   const steps = Math.max(1, Math.ceil(Math.max(Math.abs(P.vx), Math.abs(P.vy), Math.abs(P.vz)) * dt / .4)), s = dt / steps;
   for (let i = 0; i < steps; i++) { moveAxis(0, P.vx * s); moveAxis(1, P.vy * s); moveAxis(2, P.vz * s); }
@@ -809,17 +1014,18 @@ function updateDig(dt) {
   if (!want || !tg) { dig.on = false; dig.p = 0; return; }
   if (!dig.on || dig.x !== tg.x || dig.y !== tg.y || dig.z !== tg.z) { dig.on = true; dig.x = tg.x; dig.y = tg.y; dig.z = tg.z; dig.p = 0; dig.warned = false; }
   const hd = tg.b === B.CROP ? cropHard(tg.x, tg.y, tg.z) : BD[tg.b].hard; if (hd < 0) { if (!dig.warned) { toast("That's bedrock. It won't budge."); dig.warned = true; } return; }
-  dig.p += dt / Math.max(hd, .05); dig.snd -= dt; if (dig.snd <= 0) { digSound(tg.b, false); dig.snd = .22; }
+  dig.p += dt * toolMult(tg.b) / Math.max(hd, .05); dig.snd -= dt; if (dig.snd <= 0) { digSound(tg.b, false); dig.snd = .22; }
   if (dig.p >= 1) { breakBlock(tg.x, tg.y, tg.z); dig.on = false; dig.p = 0; S.target = null; }
 }
 function giveOrDrop(id, n, x, y, z) { const left = addItem(id, n); if (left > 0) { spawnItem(id, left, x, y, z); toast('Your bag is full.'); } else popSlot(id); }
 function breakBlock(x, y, z) {
   const b = get(x, y, z), d = BD[b]; if (b === B.CROP) { digCrop(x, y, z); return; }
+  if (b === B.CHEST) dropChest(x, y, z);                                                   // whatever was inside spills out
   setBlock(x, y, z, B.AIR); spawnParticles(x, y, z, b); digSound(b, true);
   let drop = d.drop; if (b === B.LEAVES && Math.random() < .2) drop = B.SAPLING;
   if (b === B.TALLGRASS && Math.random() < .12) drop = SEED0 + (Math.random() * CROPS.length | 0);     // long grass sometimes hides a seed
   if (drop) giveOrDrop(drop, 1, x + .5, y + .5, z + .5);
-  const up = get(x, y + 1, z); if (up === B.CROP) uprootCrop(x, y + 1, z); else if (BD[up].cross) { setBlock(x, y + 1, z, B.AIR); if (BD[up].drop) giveOrDrop(BD[up].drop, 1, x + .5, y + 1.5, z + .5); }
+  const up = get(x, y + 1, z); if (up === B.CROP) uprootCrop(x, y + 1, z); else if (up === B.TORCH) { setBlock(x, y + 1, z, B.AIR); giveOrDrop(B.TORCH, 1, x + .5, y + 1.5, z + .5); } else if (BD[up].cross) { setBlock(x, y + 1, z, B.AIR); if (BD[up].drop) giveOrDrop(BD[up].drop, 1, x + .5, y + 1.5, z + .5); }
   if (b === B.LOG) scheduleLeafCheck(x, y, z);
   if (b === B.MUD && !S.toldMud) { S.toldMud = true; toast('Mud! Put it on dry ground away from water and watch it turn into grass.', 5); }
 }
@@ -828,16 +1034,19 @@ function placeBlock() {
   if (S.sleepT > 0) return;
   const tg = S.target, it = inv[sel];
   if (tg && tg.b === B.BED && !(it && it.id === B.BED)) { trySleep(); return; }
+  if (tg && tg.b === B.WORKBENCH && !(it && it.id === B.WORKBENCH)) { openCraft(true); return; }
+  if (tg && tg.b === B.CHEST && !(it && it.id === B.CHEST)) { openChest(tg.x, tg.y, tg.z); return; }
   if (it && useFarmItem(it, tg)) return;
   if (!tg) return;
   if (!it) { toast('Pick something from your hotbar to place.'); return; }
-  if (!placeable(it.id)) { toast(isVeg(it.id) ? 'Keep your ' + itemName(it.id).toLowerCase() + ' to sell later (selling comes in stage 4).' : itemName(it.id) + " can't be placed. You'll make tools with it later."); return; }
+  if (!placeable(it.id)) { toast(isVeg(it.id) ? 'Keep your ' + itemName(it.id).toLowerCase() + ' to sell later (selling comes in stage 4).' : TOOLKIND[it.id] ? 'Hold Dig to use the ' + itemName(it.id).toLowerCase() + ' on ' + (TOOLKIND[it.id] === 'axe' ? 'wood' : TOOLKIND[it.id] === 'pick' ? 'stone and ore' : 'dirt, grass, sand and mud') + '.' : itemName(it.id) + " can't be placed. It's for crafting."); return; }
   let x = tg.x + tg.nx, y = tg.y + tg.ny, z = tg.z + tg.nz;
   if (tg.b === B.TALLGRASS) { x = tg.x; y = tg.y; z = tg.z; }
   if (!inb(x, y, z)) return; const cur = get(x, y, z); if (cur !== B.AIR && cur !== B.WATER && cur !== B.TALLGRASS) return;
   const id = it.id;
   if (BD[id].cross) { const below = get(x, y - 1, z); if (cur === B.WATER || ![B.GRASS, B.DIRT, B.MUD, B.SPROUT].includes(below)) { toast('Plant it on grass, dirt or mud.'); return; } }
-  else if (x + 1 > P.x - PW && x < P.x + PW && y + 1 > P.y && y < P.y + PH && z + 1 > P.z - PW && z < P.z + PW) return;
+  else if (id === B.TORCH) { if (cur === B.WATER || !BD[get(x, y - 1, z)].solid) { toast('Torches stand on solid ground. Aim at the ground or at the side of a block.'); return; } }
+  else if (BD[id].solid && x + 1 > P.x - PW && x < P.x + PW && y + 1 > P.y && y < P.y + PH && z + 1 > P.z - PW && z < P.z + PW) return;
   setBlock(x, y, z, id); it.n--; if (it.n <= 0) inv[sel] = null; renderHotbar(); placeSound(id); P.punch = .25;
 }
 
@@ -851,7 +1060,9 @@ const isVeg = id => id >= VEG0 && id < VEG0 + CROPS.length;
 const isFarm = b => b === B.FARM_DRY || b === B.FARM_WET;
 const xyzOf = i => { const y = i % WY, xz = (i - y) / WY, z = xz % WZ; return [(xz - z) / WZ, y, z]; };
 function hint(msg) { const now = performance.now(); if (msg === lastHint && now - lastHintT < 2500) return; lastHint = msg; lastHintT = now; toast(msg, 3.2); }
-function slotLabel(s) { return itemName(s.id) + (s.w != null ? ' (' + s.w + '/' + CAN_MAX + ' water)' : s.n > 1 ? ' \u00d7' + s.n : ''); }
+const canMax = s => CAN_MAX * (1 + ((s && s.lvl) | 0));                       // 20 splashes, 40 for a copper can
+const itemLabel = s => s.lvl > 0 ? LEVEL_NAMES[s.lvl] + ' ' + itemName(s.id).toLowerCase() : itemName(s.id);   // "Copper hoe"
+function slotLabel(s) { return itemLabel(s) + (s.w != null ? ' (' + s.w + '/' + canMax(s) + ' water)' : s.n > 1 ? ' \u00d7' + s.n : ''); }
 
 // ---- crops
 const cropReady = c => c.d >= CROPS[c.t].days;
@@ -882,34 +1093,41 @@ function skyOpen(x, y, z) { for (let yy = y + 1; yy < WY; yy++) if (BD[world[idx
 function setSoil(x, y, z, b) { world[idx(x, y, z)] = b; markDirty(x, z); }
 function usedTool() { P.punch = .25; renderHotbar(); }
 function useFarmItem(it, tg) {                                // returns true if the held item was a farming item
-  if (it.id === HOE) { hoeUse(tg); return true; }
+  if (it.id === HOE) { hoeUse(tg, it); return true; }
   if (it.id === CAN) { canUse(it, tg); return true; }
   if (isSeed(it.id)) { plantSeed(it, tg); return true; }
   return false;
 }
-function hoeUse(tg) {
-  const g = groundOf(tg); if (!g) return; const [x, y, z] = g, b = get(x, y, z);
-  if (isFarm(b)) { hint('Already tilled. Plant seeds on it, then water them.'); return; }
-  if (b !== B.GRASS && b !== B.DIRT) { hint('The hoe works on grass and dirt.'); return; }
+function tillOne(x, y, z) {                                   // tills one block. Returns true, or the reason it can't
+  const b = get(x, y, z);
+  if (isFarm(b)) return 'Already tilled. Plant seeds on it, then water them.';
+  if (b !== B.GRASS && b !== B.DIRT) return 'The hoe works on grass and dirt.';
   const up = get(x, y + 1, z);
-  if (up !== B.AIR && up !== B.TALLGRASS && up !== B.FLOWER) { hint('Clear the space above first.'); return; }
+  if (up !== B.AIR && up !== B.TALLGRASS && up !== B.FLOWER) return 'Clear the space above first.';
   if (up !== B.AIR) { setBlock(x, y + 1, z, B.AIR); spawnParticles(x, y + 1, z, B.LEAVES, 4); if (up === B.TALLGRASS && Math.random() < .12) giveOrDrop(SEED0 + (Math.random() * CROPS.length | 0), 1, x + .5, y + 1.5, z + .5); }
   setSoil(x, y, z, S.rain && skyOpen(x, y, z) ? B.FARM_WET : B.FARM_DRY);
-  spawnParticles(x, y, z, B.DIRT, 8); digSound(B.DIRT, true); usedTool();
+  spawnParticles(x, y, z, B.DIRT, 8); return true;
+}
+function hoeUse(tg, it) {                                     // a copper hoe tills a 3 x 3 patch, a standard one tills a single block
+  const g = groundOf(tg); if (!g) return; const r = it && it.lvl > 0 ? 1 : 0; let done = 0, why = '';
+  for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) { const res = tillOne(g[0] + dx, g[1], g[2] + dz); if (res === true) done++; else if (!dx && !dz) why = res; }
+  if (done) { digSound(B.DIRT, true); usedTool(); } else if (why) hint(why);
 }
 function waterInSight(tg) {                                   // is Jose looking at the surface of some water?
   const lim = tg ? tg.t + .3 : 5;
   for (let t = .3; t < lim; t += .15) if (get(Math.floor(S.eye[0] + S.dir[0] * t), Math.floor(S.eye[1] + S.dir[1] * t), Math.floor(S.eye[2] + S.dir[2] * t)) === B.WATER) return true;
   return false;
 }
-function canUse(it, tg) {
-  if (it.w == null) it.w = CAN_MAX;
-  if (waterInSight(tg)) { if (it.w >= CAN_MAX) hint('The can is already full.'); else { it.w = CAN_MAX; noise(.3, 1500, .14, 2); toast('Watering can filled.', 1.6); usedTool(); } return; }
-  const g = groundOf(tg); if (!g) return; const [x, y, z] = g, b = get(x, y, z);
-  if (b === B.FARM_WET) { hint('That soil is already watered.'); return; }
-  if (b !== B.FARM_DRY) { hint(it.w > 0 ? 'Water goes on tilled soil. Use the hoe on grass or dirt first.' : 'The can is empty. Aim at the pond and use it to fill up.'); return; }
-  if (it.w <= 0) { hint('The can is empty. Aim at the pond and use it to fill up.'); return; }
-  it.w--; setSoil(x, y, z, B.FARM_WET); spawnParticles(x, y, z, B.WATER, 6); noise(.14, 1800, .12, 2); usedTool(); showName(slotLabel(it));
+function canUse(it, tg) {                                     // a copper can holds 40 splashes and waters a 3 x 3 patch (one splash for each dry block)
+  const mx = canMax(it); if (it.w == null) it.w = mx;
+  if (waterInSight(tg)) { if (it.w >= mx) hint('The can is already full.'); else { it.w = mx; noise(.3, 1500, .14, 2); toast('Watering can filled.', 1.6); usedTool(); } return; }
+  const g = groundOf(tg); if (!g) return; const [x, y, z] = g, b = get(x, y, z), r = it.lvl > 0 ? 1 : 0;
+  if (it.w <= 0 && b === B.FARM_DRY) { hint('The can is empty. Aim at the pond and use it to fill up.'); return; }
+  let done = 0;
+  for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) { if (it.w <= 0) break; const a = x + dx, c = z + dz;
+    if (get(a, y, c) === B.FARM_DRY) { it.w--; done++; setSoil(a, y, c, B.FARM_WET); spawnParticles(a, y, c, B.WATER, 6); } }
+  if (!done) { if (b === B.FARM_WET) hint('That soil is already watered.'); else hint(it.w > 0 ? 'Water goes on tilled soil. Use the hoe on grass or dirt first.' : 'The can is empty. Aim at the pond and use it to fill up.'); return; }
+  noise(.14, 1800, .12, 2); usedTool(); showName(slotLabel(it));
   if (it.w === 0) toast('The can is empty. Fill it at the pond.', 3);
 }
 function plantSeed(it, tg) {
@@ -980,6 +1198,8 @@ function aimText() {
   if (tg.b === B.FARM_DRY) return 'Dry soil';
   if (tg.b === B.FARM_WET) return 'Watered soil';
   if (tg.b === B.BED) return 'Bed: use it to sleep after 6 pm';
+  if (tg.b === B.WORKBENCH) return 'Workbench: use it to craft';
+  if (tg.b === B.CHEST) return 'Chest: use it to open';
   return '';
 }
 function rainHere(cam) {                                      // rain shows unless Jose is roofed in (under a tree edge it keeps falling round him)
@@ -987,6 +1207,71 @@ function rainHere(cam) {                                      // rain shows unle
   for (const [dx, dz] of [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]]) { const x = cx + dx, z = cz + dz; if (x < 0 || z < 0 || x >= WX || z >= WZ) return true;
     let open = true; for (let y = Math.floor(cam[1]) + 1; y < WY; y++) if (BD[world[idx(x, y, z)]].opaque) { open = false; break; } if (open) return true; }
   return false;
+}
+
+// ------------------------------------------------------------------ stage 3: rules for tools, crafting, chests and torch light
+// The recipes and pictures are in 02c_craft.js, the crafting and chest screens in 07b_craft_ui.js.
+
+// ---- digging faster with the right tool: an axe on wood, a pickaxe on stone and ore, a shovel on dirt, grass, sand and mud
+function toolMult(b) {
+  const it = inv[sel], k = it && TOOLKIND[it.id]; if (!k || BD[b].tool !== k) return 1;
+  return TOOL_SPEED[it.lvl | 0] || 1;
+}
+
+// ---- crafting
+const countItem = id => { let n = 0; for (const s of inv) if (s && s.id === id) n += s.n; return n; };
+function takeItem(id, n) { for (let i = 0; i < inv.length && n > 0; i++) { const s = inv[i]; if (s && s.id === id) { const k = Math.min(s.n, n); s.n -= k; n -= k; if (s.n <= 0) inv[i] = null; } } }
+const plainTool = id => inv.find(s => s && s.id === id && !(s.lvl > 0));        // a standard tool that can still be upgraded
+const recipeOut = r => r.up || r.out[0];
+const recipeTitle = r => r.up ? 'Copper ' + itemName(r.up).toLowerCase() : itemName(r.out[0]) + (r.out[1] > 1 ? ' \u00d7' + r.out[1] : '');
+function whyNot(r) {                                                            // '' when Jose can make it right now
+  if (r.bench && !S.bench) return 'You need a workbench for that';
+  if (r.up && !plainTool(r.up)) return 'You need a standard ' + itemName(r.up).toLowerCase() + ' to upgrade';
+  for (const [id, n] of r.cost) if (countItem(id) < n) return 'Not enough ' + itemName(id).toLowerCase();
+  return '';
+}
+function craft(r) {
+  const why = whyNot(r); if (why) { toast(why + '.', 2.4); return false; }
+  for (const [id, n] of r.cost) takeItem(id, n);
+  if (r.up) { const s = plainTool(r.up); s.lvl = 1; if (r.up === CAN) s.w = canMax(s); toast('Your ' + itemName(r.up).toLowerCase() + ' is now copper.', 2.4); }
+  else { const [id, n] = r.out, left = addItem(id, n); if (left > 0) { spawnItem(id, left, P.x, P.y + 1, P.z); toast('Your bag is full. The rest is on the ground.'); } else toast('Made ' + recipeTitle(r).toLowerCase() + '.', 1.8); }
+  pickupSound(); renderHotbar(); return true;
+}
+
+// ---- chests: 27 slots each, kept by block index like crops
+const chests = new Map();
+const extrasOf = s => { if (s.w == null && !(s.lvl > 0)) return null; const e = {}; if (s.w != null) e.w = s.w; if (s.lvl > 0) e.lvl = s.lvl; return e; };
+function dropChest(x, y, z) {                                                   // a chest that is dug up spills what is inside
+  const i = idx(x, y, z), c = chests.get(i); if (!c) return;
+  for (const s of c) if (s) spawnItem(s.id, s.n, x + .5, y + .5, z + .5, extrasOf(s));
+  chests.delete(i);
+}
+
+// ---- torch light. A torch is level LMAX; each block away is one level less; solid blocks stop it.
+// Chunk meshes read the `light` array when they are built (see emitFace in 04_gl.js), so a change marks the chunks round it dirty.
+const N6 = N10.slice(0, 6), lightQ = [];
+function lightFlood(sx, sy, sz) {                                               // spread light from a torch (keeps the brighter value where two torches meet)
+  const q = [sx, sy, sz, LMAX], i0 = idx(sx, sy, sz); if (light[i0] < LMAX) light[i0] = LMAX;
+  for (let h = 0; h < q.length; h += 4) { const x = q[h], y = q[h + 1], z = q[h + 2], l = q[h + 3] - 1; if (l <= 0) continue;
+    for (const [dx, dy, dz] of N6) { const nx = x + dx, ny = y + dy, nz = z + dz; if (!inb(nx, ny, nz)) continue;
+      const i = idx(nx, ny, nz); if (BD[world[i]].opaque || light[i] >= l) continue; light[i] = l; q.push(nx, ny, nz, l); } }
+}
+function markLightBox(x, y, z) {                                                // rebuild the chunks the light reaches
+  const R = LMAX + 1;
+  for (let a = Math.max(0, x - R) >> 4; a <= Math.min(WX - 1, x + R) >> 4; a++) for (let c = Math.max(0, z - R) >> 4; c <= Math.min(WZ - 1, z + R) >> 4; c++) chunks[a * NCZ + c].dirty = true;
+}
+function relightAround(cx, cy, cz) {                                            // wipe the light near a change, then spread it again from every torch that can reach
+  const R = LMAX, x0 = Math.max(0, cx - R), x1 = Math.min(WX - 1, cx + R), y0 = Math.max(0, cy - R), y1 = Math.min(WY - 1, cy + R), z0 = Math.max(0, cz - R), z1 = Math.min(WZ - 1, cz + R);
+  for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) { const b = (x * WZ + z) * WY; light.fill(0, b + y0, b + y1 + 1); }
+  for (const i of torches) { const [tx, ty, tz] = xyzOf(i); if (Math.abs(tx - cx) <= 2 * R && Math.abs(ty - cy) <= 2 * R && Math.abs(tz - cz) <= 2 * R) lightFlood(tx, ty, tz); }
+  markLightBox(cx, cy, cz);
+}
+function nearTorch(x, y, z) { for (const i of torches) { const [tx, ty, tz] = xyzOf(i); if (Math.abs(tx - x) <= LMAX && Math.abs(ty - y) <= LMAX && Math.abs(tz - z) <= LMAX) return true; } return false; }
+function lightTick() { for (let n = 0; n < 2 && lightQ.length; n++) { const [x, y, z] = lightQ.shift(); relightAround(x, y, z); } }
+function rebuildLighting() {                                                    // after a world is made or loaded: find the torches and light everything
+  torches.clear(); light.fill(0); lightQ.length = 0;
+  for (let i = 0; i < world.length; i++) if (world[i] === B.TORCH) torches.add(i);
+  for (const i of torches) { const [x, y, z] = xyzOf(i); lightFlood(x, y, z); }
 }
 
 // ------------------------------------------------------------------ drawing a frame
@@ -1029,7 +1314,7 @@ function render(tt) {
   const vis = [];
   for (const c of chunks) { const x0 = c.cx * CS, z0 = c.cz * CS; if (Math.hypot(x0 + 8 - cam[0], z0 + 8 - cam[2]) > ffar + 24) continue; if (!boxVisible(fr, x0, 0, z0, x0 + CS, WY, z0 + CS)) continue; vis.push(c); drawVB(c.o); }
   drawVB(seaVB);
-  for (const e of ents) { const m = M4(); mT(m, e.x, e.y + Math.sin(tt * 2 + e.spin) * .06, e.z); mRY(m, tt * 1.5 + e.spin); mS(m, .26, .26, .26); drawM(itemMesh(e.id), m); }
+  for (const e of ents) { const m = M4(); mT(m, e.x, e.y + Math.sin(tt * 2 + e.spin) * .06, e.z); mRY(m, tt * 1.5 + e.spin); mS(m, .26, .26, .26); drawM(itemMesh(e.id, e.ex && e.ex.lvl), m); }
   for (const p of parts) { const m = M4(); mT(m, p.x, p.y, p.z); mS(m, .11, .11, .11); drawM(partMesh(p.b), m); }
   if (S.mode === 'title' || (opts.third && S.camDist > .8)) drawJose(tt);
   // what Jose is pointing at
@@ -1054,7 +1339,7 @@ function drawJose(tt) {
   const part = (vb, x, y, z, rx) => { const m = new Float32Array(base); mT(m, x, y, z); if (rx) mRX(m, rx); drawM(vb, m); return m; };
   part(MESH.leg, -2, 12, 0, sw); part(MESH.leg, 2, 12, 0, -sw); drawM(MESH.body, base);
   part(MESH.arm, 6, 22, 0, sw); const ra = part(MESH.arm, -6, 22, 0, armR);
-  const it = inv[sel]; if (it && S.mode !== 'title') { const m = new Float32Array(ra); mT(m, 0, -9.5, 2.8); mRY(m, .6); mS(m, 4, 4, 4); drawM(itemMesh(it.id), m); }
+  const it = inv[sel]; if (it && S.mode !== 'title') { const m = new Float32Array(ra); mT(m, 0, -9.5, 2.8); mRY(m, .6); mS(m, 4, 4, 4); drawM(itemMesh(it.id, it.lvl), m); }
   const hm = new Float32Array(base); mT(hm, 0, 24, 0); mRY(hm, clamp(angDiff(P.yaw, P.bodyYaw), -1, 1)); mRX(hm, clamp(-P.pitch * .7, -.6, .6));
   drawM(MESH.head, hm); drawM(MESH.brim, hm); drawM(MESH.crown, hm);
 }
@@ -1082,7 +1367,7 @@ function pickupSound() { tone(660, .09, .06); }
 const hbSlots = [];
 for (let i = 0; i < 9; i++) { const b = document.createElement('button'); b.type = 'button'; b.className = 'slot'; b.innerHTML = '<img alt=""><b></b>';
   b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); selectSlot(i); }); $('hotbar').appendChild(b); hbSlots.push(b); }
-function paintSlot(el, s) { const img = el.firstChild; if (s) { if (img.dataset.id != s.id) { img.src = icon(s.id); img.dataset.id = s.id; } img.style.visibility = 'visible'; el.lastChild.textContent = s.w != null ? s.w : s.n > 1 ? s.n : ''; el.title = itemName(s.id); } else { img.style.visibility = 'hidden'; img.dataset.id = ''; el.lastChild.textContent = ''; el.title = ''; } }
+function paintSlot(el, s) { const img = el.firstChild; if (s) { const key = s.id + '_' + (s.lvl > 0 ? s.lvl : 0); if (img.dataset.id !== key) { img.src = icon(s.id, s.lvl); img.dataset.id = key; } img.style.visibility = 'visible'; el.lastChild.textContent = s.w != null ? s.w : s.n > 1 ? s.n : ''; el.title = itemLabel(s); } else { img.style.visibility = 'hidden'; img.dataset.id = ''; el.lastChild.textContent = ''; el.title = ''; } }
 function renderHotbar() { for (let i = 0; i < 9; i++) { paintSlot(hbSlots[i], inv[i]); hbSlots[i].classList.toggle('sel', i === sel); } }
 function selectSlot(i) { sel = (i + 9) % 9; renderHotbar(); const s = inv[sel]; showName(s ? slotLabel(s) : 'Empty hand'); }
 function popSlot(id) { const i = inv.findIndex(s => s && s.id === id); if (i >= 0 && i < 9) { const el = hbSlots[i]; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } }
@@ -1093,12 +1378,18 @@ function renderBag() {
     order.forEach((k, j) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'slot' + (j >= 18 ? ' hot' : ''); b.dataset.slot = k; b.innerHTML = '<img alt=""><b></b>'; b.addEventListener('click', () => bagTap(k)); g.appendChild(b); }); }
   for (const b of g.children) { const k = +b.dataset.slot; paintSlot(b, inv[k]); b.classList.toggle('held', k === held); b.classList.toggle('sel', k === sel); }
   const h = held >= 0 && inv[held];
-  $('bagInfo').textContent = h ? 'Holding ' + itemName(h.id) + ' \u00d7' + h.n + '. Tap another slot to move it there.' : 'Tap an item, then tap another slot to move it. The bottom row is your hotbar.';
+  $('bagInfo').textContent = h ? 'Holding ' + itemLabel(h) + (h.n > 1 ? ' \u00d7' + h.n : '') + '. Tap another slot to move it there.' : 'Tap an item, then tap another slot to move it. The bottom row is your hotbar.';
 }
 function bagTap(k) {
   if (held < 0) { if (inv[k]) held = k; }
-  else { if (held !== k) { const a = inv[held], b = inv[k]; if (a && b && a.id === b.id && b.n < 99) { const m = Math.min(99 - b.n, a.n); b.n += m; a.n -= m; if (a.n <= 0) inv[held] = null; } else { inv[held] = b; inv[k] = a; } } held = -1; }
+  else { if (held !== k) moveSlot(inv, held, inv, k); held = -1; }
   renderBag(); renderHotbar();
+}
+// moves a stack from one slot to another: joins matching stacks (tools never join), otherwise swaps the two. Used by the bag and the chest.
+function moveSlot(fromArr, fi, toArr, ti) {
+  const a = fromArr[fi], b = toArr[ti], mx = a && a.id >= 100 && ITEMS[a.id].max || 99;
+  if (a && b && a.id === b.id && b.n < mx) { const m = Math.min(mx - b.n, a.n); b.n += m; a.n -= m; if (a.n <= 0) fromArr[fi] = null; }
+  else { fromArr[fi] = b; toArr[ti] = a; }
 }
 let toastT = 0, nameT = 0;
 function toast(msg, secs) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), (secs || 3.5) * 1000); }
@@ -1111,7 +1402,13 @@ function firstHints() {
   toast("Welcome to Jose's hideout! " + dig + ' on a tree trunk to collect logs.', 6);
   setTimeout(() => S.mode === 'play' && toast('Then ' + place + ' to build with what you collect.', 5), 6500);
   setTimeout(() => S.mode === 'play' && toast("Dig mud from the pond's edge. On dry ground it grows into grass.", 6), 12500);
-  farmHints(19000);
+  farmHints(19000); craftHints(42000); S.toldCraft = true;
+}
+function craftHints(delay) {
+  const d = delay || 0, t = isTouchUI(), open = t ? 'tap Bag, then Crafting' : padSeen ? 'press X, then choose Crafting' : 'press C';
+  setTimeout(() => S.mode === 'play' && toast('Logs make planks, planks make sticks and a workbench. ' + open[0].toUpperCase() + open.slice(1) + ' to craft.', 7), d);
+  setTimeout(() => S.mode === 'play' && toast('Place the workbench and use it to make an axe, pickaxe, shovel, chest and fence. Tools dig faster.', 7), d + 7500);
+  setTimeout(() => S.mode === 'play' && toast('Coal and a stick make torches. Copper ore hides deep in the stone: melt it into bars at the workbench to upgrade tools.', 8), d + 15000);
 }
 function farmHints(delay) {
   const d = delay || 0, t = isTouchUI(), use = t ? 'tap Use' : padSeen ? 'press LT' : 'right-click';
@@ -1130,6 +1427,8 @@ function setMode(m) {
   else { if (document.pointerLockElement) document.exitPointerLock(); }
   if (m === 'menu') { syncMenu(); openOv('ovMenu'); if (was === 'play') save(); }
   else if (m === 'bag') { held = -1; renderBag(); openOv('ovBag'); }
+  else if (m === 'craft') { renderCraft(); openOv('ovCraft'); }
+  else if (m === 'chest') { chHeld = null; renderChest(); openOv('ovChest'); }
   else if (m === 'help') { S.back = was === 'help' ? S.back : was; openOv('ovHelp'); }
   else if (m === 'title') openOv('ovTitle');
   updateClickHint();
@@ -1140,7 +1439,8 @@ function syncMenu() {
   $('mSound').textContent = 'Sound: ' + (opts.sound ? 'on' : 'off'); $('mFar').textContent = 'View: ' + (opts.far === 'near' ? 'near (faster)' : 'far'); $('mSens').value = opts.sens;
 }
 const confirmBtn = (el, label, ask, fn) => { let armed = 0; el.textContent = label; el.addEventListener('click', () => { if (armed) { clearTimeout(armed); armed = 0; el.textContent = label; fn(); } else { el.textContent = ask; armed = setTimeout(() => { armed = 0; el.textContent = label; }, 3500); } }); };
-$('bPlay').addEventListener('click', () => { audio(); setMode('play'); if (!S.started) { S.started = true; save(); firstHints(); } else if (S.farmIntro) { S.farmIntro = false; save(); farmHints(1500); } });
+$('bPlay').addEventListener('click', () => { audio(); setMode('play'); if (!S.started) { S.started = true; save(); firstHints(); }
+  else if (S.farmIntro || S.craftIntro) { let d = 1500; if (S.farmIntro) { farmHints(d); d += 23000; } if (S.craftIntro) craftHints(d); S.farmIntro = S.craftIntro = false; S.toldCraft = true; save(); } });
 $('bHow').addEventListener('click', () => setMode('help'));
 confirmBtn($('bNew'), 'New world', 'Tap again: this replaces your saved world', () => { newWorld(); audio(); setMode('play'); firstHints(); });
 $('mResume').addEventListener('click', () => setMode('play'));
@@ -1165,16 +1465,25 @@ function b64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += 
 function unb64(s) { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
 function rleEncode() { const out = []; let prev = world[0], run = 1; for (let i = 1; i < world.length; i++) { const v = world[i]; if (v === prev && run < 255) run++; else { out.push(run, prev); prev = v; run = 1; } } out.push(run, prev); return b64(new Uint8Array(out)); }
 function rleDecode(s) { const u = unb64(s), w = new Uint8Array(WX * WY * WZ); let p = 0; for (let i = 0; i + 1 < u.length; i += 2) { w.fill(u[i + 1], p, p + u[i]); p += u[i]; } if (p !== w.length) throw new Error('bad world'); return w; }
-function snapshot() { return { v: 2, game: 'jose-hideout-3d', seed: S.seed, time: S.time, spawn: S.spawn, world: rleEncode(), p: [P.x, P.y, P.z, P.yaw, P.pitch], inv: inv.map(s => s ? (s.w != null ? [s.id, s.n, s.w] : [s.id, s.n]) : 0), sel,
+// A slot is saved as [item, count] or, for tools, [item, count, water in the can or null, tool level]. Saves from before stage 3 only have the short forms.
+const slotOut = s => !s ? 0 : s.w != null || s.lvl > 0 ? [s.id, s.n, s.w != null ? s.w : null, s.lvl > 0 ? s.lvl : 0] : [s.id, s.n];
+const slotIn = a => { if (!a) return null; const s = { id: a[0], n: a[1] }; if (a[2] != null) s.w = a[2]; if (a[3] > 0) s.lvl = a[3]; return s; };
+function snapshot() { return { v: 3, game: 'jose-hideout-3d', seed: S.seed, time: S.time, spawn: S.spawn, world: rleEncode(), p: [P.x, P.y, P.z, P.yaw, P.pitch], inv: inv.map(slotOut), sel,
   farm: { crops: [...crops].map(([i, c]) => [i, c.t, c.d]), rain: !!S.rain, toldWater: !!S.toldWater },
-  active: [...active].map(([i, a]) => [i, Math.round(a.t * 10) / 10, Math.round(a.g)]), ents: ents.map(e => [e.id, e.n, +e.x.toFixed(2), +e.y.toFixed(2), +e.z.toFixed(2)]), opts, toldMud: !!S.toldMud }; }
+  chests: [...chests].map(([i, c]) => [i, c.map(slotOut)]), toldCraft: !!S.toldCraft,
+  active: [...active].map(([i, a]) => [i, Math.round(a.t * 10) / 10, Math.round(a.g)]),
+  ents: ents.map(e => { const x = e.ex || {}; return [e.id, e.n, +e.x.toFixed(2), +e.y.toFixed(2), +e.z.toFixed(2), x.w != null ? x.w : null, x.lvl > 0 ? x.lvl : 0]; }), opts, toldMud: !!S.toldMud }; }
 let saveWarned = false;
 function save() { if (!S.started) return false; try { localStorage.setItem(SAVE_KEY, JSON.stringify(snapshot())); return true; } catch (e) { if (!saveWarned) { saveWarned = true; toast("This browser won't keep your world. Use Menu, Export save to keep a copy."); } return false; } }
 function applySave(o) {
   if (!o || o.game !== 'jose-hideout-3d') throw new Error('not a save');
   world = rleDecode(o.world); S.seed = o.seed; S.time = o.time; S.spawn = o.spawn; [P.x, P.y, P.z, P.yaw, P.pitch] = o.p; P.bodyYaw = P.yaw;
-  inv = (o.inv || []).map(s => s ? (s[2] != null ? { id: s[0], n: s[1], w: s[2] } : { id: s[0], n: s[1] }) : null); while (inv.length < 27) inv.push(null); sel = o.sel || 0;
-  active.clear(); (o.active || []).forEach(([i, t, g]) => active.set(i, { t, g })); ents.length = 0; (o.ents || []).forEach(([id, n, x, y, z]) => ents.push({ id, n, x, y, z, vx: 0, vy: 0, vz: 0, age: 1, spin: Math.random() * 6 }));
+  inv = (o.inv || []).map(slotIn); while (inv.length < 27) inv.push(null); sel = o.sel || 0;
+  active.clear(); (o.active || []).forEach(([i, t, g]) => active.set(i, { t, g }));
+  ents.length = 0; (o.ents || []).forEach(([id, n, x, y, z, w, lvl]) => { const ex = {}; if (w != null) ex.w = w; if (lvl > 0) ex.lvl = lvl;
+    ents.push({ id, n, x, y, z, ex: w != null || lvl > 0 ? ex : null, vx: 0, vy: 0, vz: 0, age: 1, spin: Math.random() * 6 }); });
+  chests.clear(); (o.chests || []).forEach(([i, sl]) => { if (world[i] === B.CHEST) { const c = sl.map(slotIn); while (c.length < 27) c.push(null); chests.set(i, c); } });
+  S.toldCraft = !!o.toldCraft; S.craftIntro = !o.toldCraft;                // worlds from before stage 3 get the crafting hints once
   Object.assign(opts, o.opts || {}); S.toldMud = !!o.toldMud; S.started = true;
   S.lastDay = Math.floor(S.time / 1440); S.sleepT = 0; $('fade').classList.remove('on');
   crops.clear(); const f = o.farm; S.rain = !!(f && f.rain); S.toldWater = !!(f && f.toldWater);
@@ -1183,14 +1492,63 @@ function applySave(o) {
   resetWorldState();
   let guard = 0; while (hits(P.x, P.y, P.z) && guard++ < 70) P.y += 1;
 }
-function resetWorldState() { waterQ.length = 0; decay.length = 0; parts.length = 0; P.vx = P.vy = P.vz = 0; for (const c of chunks) buildChunk(c); renderHotbar(); }
+function resetWorldState() { waterQ.length = 0; decay.length = 0; parts.length = 0; P.vx = P.vy = P.vz = 0; rebuildLighting(); for (const c of chunks) buildChunk(c); renderHotbar(); }
 function newWorld() {
-  S.seed = (Math.random() * 1e9) | 0; S.spawn = generate(S.seed); S.time = 420; inv = new Array(27).fill(null); sel = 0; active.clear(); ents.length = 0; S.toldMud = false;
+  S.seed = (Math.random() * 1e9) | 0; S.spawn = generate(S.seed); S.time = 420; inv = new Array(27).fill(null); sel = 0; active.clear(); ents.length = 0; S.toldMud = false; chests.clear(); S.craftIntro = false;
   crops.clear(); S.rain = false; S.lastDay = 0; S.sleepT = 0; S.toldWater = false; $('fade').classList.remove('on'); giveStarterKit();
   [P.x, P.y, P.z] = S.spawn; P.yaw = P.bodyYaw = Math.PI; P.pitch = -.15; S.started = true; resetWorldState(); save();
 }
 addEventListener('pagehide', () => save());
 document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); if (S.mode === 'play' && isTouchUI()) setMode('menu'); } });
+
+// ------------------------------------------------------------------ stage 3: the crafting screen and the chest screen
+// The rules (recipes, craft(), chests) are in 05c_craft.js.
+function nearBench() {                                       // a workbench within a few steps counts, so C and the Bag button work next to one
+  const x0 = Math.floor(P.x), y0 = Math.floor(P.y), z0 = Math.floor(P.z);
+  for (let x = x0 - 4; x <= x0 + 4; x++) for (let y = y0 - 2; y <= y0 + 3; y++) for (let z = z0 - 4; z <= z0 + 4; z++) if (get(x, y, z) === B.WORKBENCH) return true;
+  return false;
+}
+function openCraft(bench) { S.bench = !!bench || nearBench(); setMode('craft'); }
+function renderCraft() {
+  $('craftTitle').textContent = S.bench ? 'Workbench' : 'Crafting';
+  $('craftSub').textContent = S.bench ? 'Tap a recipe to make it.' : 'By hand you can make planks, sticks, a workbench and torches. Stand next to a workbench, or use one, for the rest.';
+  const L = $('recList'), panel = L.parentNode, scroll = panel.scrollTop; L.innerHTML = '';
+  RECIPES.forEach(r => {
+    const why = whyNot(r), b = document.createElement('button'); b.type = 'button'; b.className = 'rec' + (why ? ' no' : '');
+    const need = r.cost.map(([id, n]) => { const have = countItem(id); return '<span class="' + (have >= n ? 'ok' : 'miss') + '">' + n + ' ' + itemName(id).toLowerCase() + ' (have ' + have + ')</span>'; }).join(', ');
+    const note = r.bench && !S.bench ? ' <em>Needs a workbench.</em>' : r.up && !plainTool(r.up) ? ' <em>Needs a standard ' + itemName(r.up).toLowerCase() + ' in your bag.</em>' : '';
+    b.innerHTML = '<img alt=""><span><b></b><small></small></span>';
+    b.firstChild.src = icon(recipeOut(r), r.up ? 1 : 0); b.querySelector('b').textContent = recipeTitle(r); b.querySelector('small').innerHTML = need + note;
+    b.addEventListener('click', () => { craft(r); renderCraft(); if (padSeen) updatePadFocus(); });
+    L.appendChild(b); });
+  panel.scrollTop = scroll;
+}
+$('bagCraft').addEventListener('click', () => openCraft(false));
+$('craftClose').addEventListener('click', () => setMode('play'));
+
+// ---- chest: the chest's 27 slots on top, Jose's bag and hotbar below. Tap an item, then tap where it goes.
+let chHeld = null;                                           // 'c5' is chest slot 5, 'b12' is bag slot 12
+function openChest(x, y, z) { const i = idx(x, y, z); if (!chests.has(i)) chests.set(i, new Array(27).fill(null)); S.chest = i; setMode('chest'); }
+const chRef = k => [k[0] === 'c' ? chests.get(S.chest) : inv, +k.slice(1)];
+function renderChest() {
+  const g = $('chGrid'), bg = $('chBag'), cs = chests.get(S.chest);
+  if (!cs) { setMode('play'); return; }
+  if (!g.children.length) {
+    const mk = (parent, k, cls) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'slot' + cls; b.dataset.k = k; b.dataset.slot = k; b.innerHTML = '<img alt=""><b></b>'; b.addEventListener('click', () => chestTap(k)); parent.appendChild(b); };
+    for (let i = 0; i < 27; i++) mk(g, 'c' + i, '');
+    const order = []; for (let i = 9; i < 27; i++) order.push(i); for (let i = 0; i < 9; i++) order.push(i);
+    order.forEach((n, j) => mk(bg, 'b' + n, j >= 18 ? ' hot' : '')); }
+  for (const grid of [g, bg]) for (const b of grid.children) { const [arr, i] = chRef(b.dataset.k); paintSlot(b, arr[i]); b.classList.toggle('held', b.dataset.k === chHeld); b.classList.toggle('sel', b.dataset.k === 'b' + sel); }
+  const h = chHeld && chRef(chHeld)[0][chRef(chHeld)[1]];
+  $('chInfo').textContent = h ? 'Holding ' + itemLabel(h) + (h.n > 1 ? ' \u00d7' + h.n : '') + '. Tap another slot to move it there.' : 'Tap an item, then tap a slot to move it. Chest on top, your bag below.';
+}
+function chestTap(k) {
+  const [arr, i] = chRef(k);
+  if (chHeld === null) { if (arr[i]) chHeld = k; }
+  else { if (chHeld !== k) { const [fa, fi] = chRef(chHeld); moveSlot(fa, fi, arr, i); } chHeld = null; }
+  renderChest(); renderHotbar();
+}
+$('chClose').addEventListener('click', () => setMode('play'));
 
 // ------------------------------------------------------------------ keyboard and mouse
 let locked = false, lockWorked = false, dragMode = false, lastTouch = 0;
@@ -1199,7 +1557,8 @@ function look(dx, dy, k) { k = (k || .0026) * opts.sens; P.yaw -= dx * k; P.pitc
 function lockPointer() { if (isTouchUI() || dragMode || locked || !cv.requestPointerLock) return; try { const p = cv.requestPointerLock(); if (p && p.catch) p.catch(lockFail); } catch (e) { lockFail(); } }
 function lockFail() { if (!lockWorked && !dragMode) { dragMode = true; toast('Hold a mouse button and drag to look around.'); } updateClickHint(); }
 function updateClickHint() { $('clickHint').style.display = S.mode === 'play' && !locked && !dragMode && !isTouchUI() && !padSeen ? 'block' : 'none'; }
-document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === cv; if (locked) lockWorked = true; else { input.mouseDig = false; input.useHeld = false; if (S.mode === 'play') setMode('menu'); } updateClickHint(); });
+document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === cv; if (locked && S.mode !== 'play') { document.exitPointerLock(); return; }   // a screen opened while the mouse was being captured: let go of it
+  if (locked) lockWorked = true; else { input.mouseDig = false; input.useHeld = false; if (S.mode === 'play') setMode('menu'); } updateClickHint(); });
 document.addEventListener('pointerlockerror', lockFail);
 addEventListener('keydown', e => {
   if (e.target && e.target.tagName === 'INPUT') return; const c = e.code;
@@ -1207,8 +1566,9 @@ addEventListener('keydown', e => {
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(c)) e.preventDefault();
     input.keys.add(c);
     if (c.startsWith('Digit')) { const n = +c.slice(5); if (n >= 1 && n <= 9) selectSlot(n - 1); }
-    else if (c === 'KeyE' || c === 'KeyI') setMode('bag'); else if (c === 'KeyV' && !e.repeat) toggleView(); else if (c === 'KeyF' && !e.repeat) placeBlock(); else if (c === 'Escape' || c === 'KeyP') setMode('menu');
-  } else if (S.mode === 'bag') { if (c === 'KeyE' || c === 'KeyI' || c === 'Escape') setMode('play'); }
+    else if (c === 'KeyE' || c === 'KeyI') setMode('bag'); else if (c === 'KeyC' && !e.repeat) openCraft(false); else if (c === 'KeyV' && !e.repeat) toggleView(); else if (c === 'KeyF' && !e.repeat) placeBlock(); else if (c === 'Escape' || c === 'KeyP') setMode('menu');
+  } else if (S.mode === 'bag' || S.mode === 'chest') { if (c === 'KeyE' || c === 'KeyI' || c === 'Escape') setMode('play'); }
+  else if (S.mode === 'craft') { if (c === 'KeyE' || c === 'KeyI' || c === 'KeyC' || c === 'Escape') setMode('play'); }
   else if (S.mode === 'menu') { if (c === 'Escape') setMode('play'); }
   else if (S.mode === 'help') { if (c === 'Escape') setMode(S.back || 'title'); }
 });
@@ -1279,7 +1639,7 @@ function pollPad(dt) {
       if (edge(12)) mv = slot ? -9 : -1; if (edge(13)) mv = slot ? 9 : 1; if (edge(14)) mv = -1; if (edge(15)) mv = 1;
       if (mv) { if (cur && cur.type === 'range' && (edge(14) || edge(15))) { cur.value = +cur.value + (edge(15) ? .1 : -.1); cur.dispatchEvent(new Event('input')); } else padFocus = clamp(padFocus + mv, 0, f.length - 1); updatePadFocus(); }
       if (edge(0) && cur) cur.click(); }
-    if (edge(1) || edge(9) || (S.mode === 'bag' && edge(2))) { if (S.mode === 'bag' || S.mode === 'menu') setMode('play'); else if (S.mode === 'help') setMode(S.back || 'title'); }
+    if (edge(1) || edge(9) || ((S.mode === 'bag' || S.mode === 'chest') && edge(2))) { if (S.mode === 'bag' || S.mode === 'menu' || S.mode === 'craft' || S.mode === 'chest') setMode('play'); else if (S.mode === 'help') setMode(S.back || 'title'); }
   }
   for (let i = 0; i < now.length; i++) padPrev[i] = now[i];
 }
@@ -1297,7 +1657,7 @@ function step(dt) {
     updatePlayer(dt); computeCam(tt);
     S.target = raycast(S.eye[0], S.eye[1], S.eye[2], S.dir[0], S.dir[1], S.dir[2], 5);
     useCool -= dt; if ((input.useHeld || input.padUse) && useCool <= 0 && inv[sel] && (inv[sel].id === HOE || inv[sel].id === CAN)) { placeBlock(); useCool = .2; }   // hold to keep tilling or watering
-    updateDig(dt); waterTick(dt); decayTick(dt); entTick(dt); animJose(dt);
+    updateDig(dt); waterTick(dt); decayTick(dt); lightTick(); entTick(dt); animJose(dt);
     const aim = aimText(); if (aim !== aimShown) { aimShown = aim; $('aim').textContent = aim; }
     growAcc += dt; if (growAcc >= .5) { growTick(growAcc); growAcc = 0; }
     saveAcc += dt; if (saveAcc > 40) { saveAcc = 0; save(); }
@@ -1308,7 +1668,8 @@ function step(dt) {
 function frame(now) { requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000); last = now; step(dt); render(tt); }
 // for testing: window.__jose lets a test drive the game without a screen
 window.__jose = { S, P, B, get, setBlock, get inv() { return inv; }, step: n => { for (let i = 0; i < n; i++) step(1 / 30); render(tt); }, setMode, input, opts, active, newWorld, placeBlock, selectSlot, addItem, get target() { return S.target; },
-  crops, CROPS, HOE, CAN, SEED0, VEG0, idx, rainHere, newDay, checkNewDay, snapshot, applySave, atlas, giveStarterKit };
+  crops, CROPS, HOE, CAN, SEED0, VEG0, idx, rainHere, newDay, checkNewDay, snapshot, applySave, atlas, giveStarterKit,
+  ITEMS, BD, RECIPES, STICK, BAR, AXE, PICK, SHOVEL, COAL, craft, whyNot, countItem, openCraft, openChest, chests, torches, light, lightAt, lightTick, rebuildLighting, toolMult, canMax, chunks, buildChunk, ents, dig, world: () => world };
 
 // ------------------------------------------------------------------ start
 if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');

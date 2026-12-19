@@ -3,17 +3,18 @@
 const cv = $('gl');
 const gl = cv.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'high-performance' }) || cv.getContext('experimental-webgl');
 if (!gl) { document.body.innerHTML = '<p style="padding:2em;font-size:18px">Sorry, this browser can\'t show 3D graphics (WebGL is switched off or not supported).</p>'; throw new Error('no webgl'); }
-const VS = 'attribute vec3 aP;attribute vec2 aT;attribute float aS;uniform mat4 uPV,uM;uniform vec3 uCam;uniform float uPt;varying vec2 vT;varying float vS;varying float vD;' +
-  'void main(){vec4 w=uM*vec4(aP,1.0);gl_Position=uPV*w;vT=aT;vS=aS;vD=distance(w.xyz,uCam);gl_PointSize=uPt;}';
-const FS = 'precision mediump float;uniform sampler2D uTex;uniform vec3 uFog,uTint;uniform float uNear,uFar,uFogOn,uAlpha,uCut,uLight;varying vec2 vT;varying float vS;varying float vD;' +
-  'void main(){vec4 t=texture2D(uTex,vT);if(t.a<uCut)discard;vec3 c=t.rgb*vS*uLight*uTint;float f=clamp((vD-uNear)/(uFar-uNear),0.0,1.0)*uFogOn;gl_FragColor=vec4(mix(c,uFog,f),t.a*uAlpha);}';
+// aL is torch light (0 to 1) on a vertex. It adds a warm glow that the time of day can't dim: the brighter of sun and torch wins.
+const VS = 'attribute vec3 aP;attribute vec2 aT;attribute float aS;attribute float aL;uniform mat4 uPV,uM;uniform vec3 uCam;uniform float uPt;varying vec2 vT;varying float vS;varying float vL;varying float vD;' +
+  'void main(){vec4 w=uM*vec4(aP,1.0);gl_Position=uPV*w;vT=aT;vS=aS;vL=aL;vD=distance(w.xyz,uCam);gl_PointSize=uPt;}';
+const FS = 'precision mediump float;uniform sampler2D uTex;uniform vec3 uFog,uTint;uniform float uNear,uFar,uFogOn,uAlpha,uCut,uLight;varying vec2 vT;varying float vS;varying float vL;varying float vD;' +
+  'void main(){vec4 t=texture2D(uTex,vT);if(t.a<uCut)discard;vec3 c=t.rgb*max(vS*uLight*uTint,vec3(1.0,.8,.5)*(.4+.6*vS)*vL);float f=clamp((vD-uNear)/(uFar-uNear),0.0,1.0)*uFogOn;gl_FragColor=vec4(mix(c,uFog,f),t.a*uAlpha);}';
 function shader(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
 const prog = gl.createProgram(); gl.attachShader(prog, shader(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FS));
-gl.bindAttribLocation(prog, 0, 'aP'); gl.bindAttribLocation(prog, 1, 'aT'); gl.bindAttribLocation(prog, 2, 'aS'); gl.linkProgram(prog);
+gl.bindAttribLocation(prog, 0, 'aP'); gl.bindAttribLocation(prog, 1, 'aT'); gl.bindAttribLocation(prog, 2, 'aS'); gl.bindAttribLocation(prog, 3, 'aL'); gl.linkProgram(prog);
 if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
 gl.useProgram(prog);
 const L = {}; ['uPV', 'uM', 'uCam', 'uPt', 'uTex', 'uFog', 'uTint', 'uNear', 'uFar', 'uFogOn', 'uAlpha', 'uCut', 'uLight'].forEach(n => L[n] = gl.getUniformLocation(prog, n));
-gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1); gl.enableVertexAttribArray(2);
+gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1); gl.enableVertexAttribArray(2); gl.enableVertexAttribArray(3);
 const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
 gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
 gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas);
@@ -22,15 +23,20 @@ gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texPara
 gl.uniform1i(L.uTex, 0);
 gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
-function upload(arr, old) {
+// Every vertex is 7 numbers: x y z, picture u v, shade, torch light. Chunk meshes are built with all 7 (st = 7);
+// the small meshes (Jose, items, sky) are built with 6 and get a torch light of 0 added here.
+function upload(arr, old, st) {
   if (old && old.buf) gl.deleteBuffer(old.buf);
   if (!arr.length) return { buf: null, count: 0 };
-  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW);
-  return { buf, count: arr.length / 6 };
+  let f;
+  if (st === 7) f = new Float32Array(arr);
+  else { const n = arr.length / 6; f = new Float32Array(n * 7); for (let i = 0; i < n; i++) for (let k = 0; k < 6; k++) f[i * 7 + k] = arr[i * 6 + k]; }
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, f, gl.STATIC_DRAW);
+  return { buf, count: f.length / 7 };
 }
 function drawVB(vb, mode) {
   if (!vb || !vb.buf) return; gl.bindBuffer(gl.ARRAY_BUFFER, vb.buf);
-  gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 24, 12); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 24, 20);
+  gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 28, 12); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 28, 20); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 28, 24);
   gl.drawArrays(mode == null ? gl.TRIANGLES : mode, 0, vb.count);
 }
 // ------------------------------------------------------------------ matrices (column-major)
@@ -61,33 +67,57 @@ FACES.forEach(F => { const ax = [0, 1, 2].filter(a => F.n[a] === 0); F.ao = F.c.
 const AOS = [.5, .68, .84, 1];
 const occ = (x, y, z) => { const b = get(x, y, z); return BD[b].opaque ? 1 : 0; };
 function uvOf(tile) { return [tile[0] * TU + EPS, (tile[0] + 1) * TU - EPS, tile[1] * TU + EPS, (tile[1] + 1) * TU - EPS]; }
-function emitFace(a, x, y, z, F, tile, water, low, dk) {
-  const [u0, u1, v0, v1] = uvOf(tile), U = [u0, u1, u1, u0], V = [v1, v1, v0, v0], ao = [3, 3, 3, 3];
+const lightCurve = l => l > 0 ? Math.pow(l / LMAX, 1.3) : 0;      // torch light level to 0..1 for the shader
+function emitFace(a, x, y, z, F, tile, water, low, dk, lit) {
+  const [u0, u1, v0, v1] = uvOf(tile), U = [u0, u1, u1, u0], V = [v1, v1, v0, v0], ao = [3, 3, 3, 3], lv = [0, 0, 0, 0];
   if (!water) for (let i = 0; i < 4; i++) { const [o, p, q] = F.ao[i], s1 = occ(x + o[0], y + o[1], z + o[2]), s2 = occ(x + p[0], y + p[1], z + p[2]), cr = occ(x + q[0], y + q[1], z + q[2]); ao[i] = (s1 && s2) ? 0 : 3 - (s1 + s2 + cr); }
+  if (lit) {                                   // smooth torch light: average the open cells round each corner (closed cells count as the cell in front of the face)
+    const ln = lightAt(x + F.n[0], y + F.n[1], z + F.n[2]);
+    for (let i = 0; i < 4; i++) { let s = ln; if (F.ao) { for (const o of F.ao[i]) s += BD[get(x + o[0], y + o[1], z + o[2])].opaque ? ln : lightAt(x + o[0], y + o[1], z + o[2]); } else s = ln * 4;   // the water's underside has no corner data
+      lv[i] = lightCurve(s / 4); } }
   const ord = (ao[0] + ao[2] > ao[1] + ao[3]) ? [0, 1, 3, 1, 2, 3] : [0, 1, 2, 0, 2, 3];
-  for (const i of ord) { const c = F.c[i]; a.push(x + c[0], y + c[1] - (low && c[1] ? .12 : 0), z + c[2], U[i], V[i], F.s * AOS[ao[i]] * dk); }
+  for (const i of ord) { const c = F.c[i]; a.push(x + c[0], y + c[1] - (low && c[1] ? .12 : 0), z + c[2], U[i], V[i], F.s * AOS[ao[i]] * dk, lv[i]); }
 }
-function emitCross(a, x, y, z, tile) {
-  const [u0, u1, v0, v1] = uvOf(tile);
+function emitCross(a, x, y, z, tile, lit) {
+  const [u0, u1, v0, v1] = uvOf(tile), lv = lit ? lightCurve(lightAt(x, y, z)) : 0;
   for (const [p0, q0, p1, q1] of [[.15, .15, .85, .85], [.85, .15, .15, .85]]) {
     const v = [[x + p0, y, z + q0, u0, v1], [x + p1, y, z + q1, u1, v1], [x + p1, y + 1, z + q1, u1, v0], [x + p0, y + 1, z + q0, u0, v0]];
-    for (const i of [0, 1, 2, 0, 2, 3]) a.push(...v[i], .95); for (const i of [0, 2, 1, 0, 3, 2]) a.push(...v[i], .8);
+    for (const i of [0, 1, 2, 0, 2, 3]) a.push(...v[i], .95, lv); for (const i of [0, 2, 1, 0, 3, 2]) a.push(...v[i], .8, lv);
   }
+}
+// a smaller box inside a block (for the fence and the torch). Box corners are inside the block, 0 to 1. The picture is cut out of the tile where the box sits.
+function emitBox(a, x, y, z, b0, b1, tile, lv, dk) {
+  const [u0, u1, v0, v1] = uvOf(tile), du = u1 - u0, dv = v1 - v0;
+  for (let f = 0; f < 6; f++) { const F = FACES[f], c0 = F.c[0], c1 = F.c[1], c2 = F.c[2];
+    const ua = c0[0] !== c1[0] ? 0 : c0[1] !== c1[1] ? 1 : 2, va = c1[0] !== c2[0] ? 0 : c1[1] !== c2[1] ? 1 : 2;
+    for (const i of [0, 1, 2, 0, 2, 3]) { const c = F.c[i], p = [b0[0] + (b1[0] - b0[0]) * c[0], b0[1] + (b1[1] - b0[1]) * c[1], b0[2] + (b1[2] - b0[2]) * c[2]];
+      a.push(x + p[0], y + p[1], z + p[2], u0 + (c0[ua] ? 1 - p[ua] : p[ua]) * du, v1 - (c1[va] ? 1 - p[va] : p[va]) * dv, F.s * dk, lv); } }
+}
+const fenceJoins = b => b === B.FENCE || (BD[b].solid && BD[b].opaque);
+function emitShape(a, x, y, z, b, dk, lit) {
+  const lv = lit ? lightCurve(lightAt(x, y, z)) : 0;
+  if (b === B.TORCH) { emitBox(a, x, y, z, [.4375, 0, .4375], [.5625, .6, .5625], T.torch, 1, 1); emitBox(a, x, y, z, [.4375, .6, .4375], [.5625, .75, .5625], T.flame, 1, 1); return; }
+  emitBox(a, x, y, z, [.375, 0, .375], [.625, 1, .625], T.planks, lv, dk);                                    // fence post
+  for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { if (!fenceJoins(get(x + dx, y, z + dz))) continue;      // rails reach out to a neighbouring fence or wall
+    for (const [r0, r1] of [[.28, .44], [.66, .82]]) {
+      const lo = [dx > 0 ? .625 : dx < 0 ? 0 : .4375, r0, dz > 0 ? .625 : dz < 0 ? 0 : .4375], hi = [dx > 0 ? 1 : dx < 0 ? .375 : .5625, r1, dz > 0 ? 1 : dz < 0 ? .375 : .5625];
+      emitBox(a, x, y, z, lo, hi, T.planks, lv, dk); } }
 }
 const chunks = []; for (let cx = 0; cx < NCX; cx++) for (let cz = 0; cz < NCZ; cz++) chunks.push({ cx, cz, o: null, w: null, dirty: true });
 const chunkAt = (x, z) => chunks[(x >> 4) * NCZ + (z >> 4)];
 function buildChunk(ch) {
-  const o = [], w = [], x0 = ch.cx * CS, z0 = ch.cz * CS;
+  const o = [], w = [], x0 = ch.cx * CS, z0 = ch.cz * CS, lit = torches.size > 0;     // lit: skip all torch light maths while there are no torches
   for (let x = x0; x < x0 + CS; x++) for (let z = z0; z < z0 + CS; z++) { const base = (x * WZ + z) * WY;
     for (let y = 0; y < WY; y++) { const b = world[base + y]; if (!b) continue; const d = BD[b];
-      if (d.cross) { emitCross(o, x, y, z, T[b === B.CROP ? cropTileAt(base + y) : d.tiles[0]]); continue; }
+      if (d.cross) { emitCross(o, x, y, z, T[b === B.CROP ? cropTileAt(base + y) : d.tiles[0]], lit); continue; }
       const wat = b === B.WATER, low = wat && get(x, y + 1, z) !== B.WATER, dk = y < SEA ? clamp(1 - (SEA - y) * .07, .32, 1) : 1;
+      if (d.shape) { emitShape(o, x, y, z, b, dk, lit); continue; }
       for (let f = 0; f < 6; f++) { const F = FACES[f], nb = get(x + F.n[0], y + F.n[1], z + F.n[2]);
         if (BD[nb].opaque || (wat && nb === B.WATER)) continue;
         const tile = T[d.tiles[F.top ? 0 : F.bot ? 1 : 2]];
-        if (wat) { emitFace(w, x, y, z, F, tile, true, low, 1); if (F.top) emitFace(w, x, y, z, UNDER, tile, true, low, 1); }
-        else emitFace(o, x, y, z, F, tile, false, false, dk); } } }
-  ch.o = upload(o, ch.o); ch.w = upload(w, ch.w); ch.dirty = false;
+        if (wat) { emitFace(w, x, y, z, F, tile, true, low, 1, lit); if (F.top) emitFace(w, x, y, z, UNDER, tile, true, low, 1, lit); }
+        else emitFace(o, x, y, z, F, tile, false, false, dk, lit); } } }
+  ch.o = upload(o, ch.o, 7); ch.w = upload(w, ch.w, 7); ch.dirty = false;
 }
 function markDirty(x, z) { const c = chunkAt(x, z); if (c) c.dirty = true; }
 function rebuildDirty(max) { let n = 0; for (const c of chunks) if (c.dirty) { buildChunk(c); if (++n >= max) break; } }
@@ -111,10 +141,12 @@ const MESH = {
 function cardArr(tn) { const [u0, u1, v0, v1] = uvOf(T[tn]), v = [[-.5, -.5, 0, u0, v1], [.5, -.5, 0, u1, v1], [.5, .5, 0, u1, v0], [-.5, .5, 0, u0, v0]], a = [];
   for (const i of [0, 1, 2, 0, 2, 3]) a.push(...v[i], 1); for (const i of [0, 2, 1, 0, 3, 2]) a.push(...v[i], .8); return a; }
 const itemVB = {}, partVB = {};
-function itemMesh(id) { if (itemVB[id]) return itemVB[id]; let a;
-  if (id >= 100 || BD[id].cross) a = cardArr(id >= 100 ? ITEMS[id].tile : BD[id].tiles[0]);
+function itemMesh(id, lvl) { const key = id + '_' + (lvl > 0 ? lvl : 0); if (itemVB[key]) return itemVB[key]; let a;
+  if (id >= 100) a = cardArr(itemTile(id, lvl));
+  else if (BD[id].cross) a = cardArr(BD[id].tiles[0]);
+  else if (BD[id].icon) a = cardArr(BD[id].icon);
   else { const t = BD[id].tiles; a = boxArr([], -.5, -.5, -.5, .5, .5, .5, [t[2], t[2], t[0], t[1], t[2], t[2]]); }
-  return itemVB[id] = upload(a); }
+  return itemVB[key] = upload(a); }
 function partMesh(id) { if (partVB[id]) return partVB[id]; const t = BD[id].tiles || ['white', 'white', 'white']; return partVB[id] = upload(boxArr([], -.5, -.5, -.5, .5, .5, .5, t[2], [.3, .35, .3])); }
 const sunVB = upload(cardArr('sun')), moonVB = upload(cardArr('moon'));
 const starVB = (() => { const a = [], r = mulberry32(99), [u0, u1, v0, v1] = uvOf(T.white), u = (u0 + u1) / 2, v = (v0 + v1) / 2;

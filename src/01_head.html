@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#131416">
 <title>Jose's Hideout 3D</title>
-<meta name="claude:search" content="A blocky 3D farming and building game in the style of Minecraft. You play Jose, a bearded farmer in a straw hat, on a small island with a log cabin, a pond, trees and a mountain. Dig for wood, stone, coal and mud, place blocks to build, turn mud into grass, then till soil, plant seeds, water them and sleep while the crops grow. Works with keyboard and mouse, touch or a gamepad.">
+<meta name="claude:search" content="A blocky 3D farming and building game in the style of Minecraft. You play Jose, a bearded farmer in a straw hat, on a small island with a log cabin, a pond, trees and a mountain. Dig for wood, stone, coal and mud, place blocks to build, turn mud into grass, then till soil, plant seeds, water them and sleep while the crops grow. Craft a workbench, tools, chests, fences and torches. Works with keyboard and mouse, touch or a gamepad.">
 <style>
 :root{--soil:#131416;--loam:#1f2226;--ridge:#353a41;--straw:#efa33b;--leaf:#5cb975;--chalk:#ece6da;--dim:#a8a297;
 --display:"Avenir Next Condensed","Roboto Condensed","Arial Narrow",sans-serif-condensed,"Helvetica Neue",sans-serif;
@@ -77,6 +77,20 @@ body.touch[data-mode=play] #touch{display:block}
 #bagGrid{display:grid;grid-template-columns:repeat(9,var(--slot));gap:4px;justify-content:center}
 #bagGrid .slot.hot{margin-top:10px;border-color:rgba(239,163,59,.45)}
 #bagGrid .slot.hot.sel{border-color:var(--straw)}
+#ovCraft .panel{width:min(96vw,540px)}
+#recList{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.rec{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:6px 10px;border-radius:9px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14)}
+.rec img{width:42px;height:42px;image-rendering:pixelated;flex:none}
+.rec b{display:block;font:700 17px var(--display);letter-spacing:.02em}
+.rec small{display:block;color:var(--dim);font-size:13px;line-height:1.35}
+.rec small .ok{color:var(--leaf)}.rec small .miss{color:#e8806f}.rec small em{color:var(--straw);font-style:normal}
+.rec.no{opacity:.6}
+.rec:hover{filter:brightness(1.15)}
+#ovChest .panel{width:auto;max-width:98vw}
+#chGrid,#chBag{display:grid;grid-template-columns:repeat(9,var(--slot));gap:4px;justify-content:center}
+#chBag .slot.hot{margin-top:10px;border-color:rgba(239,163,59,.45)}
+#chBag .slot.hot.sel{border-color:var(--straw)}
+#ovChest h3{margin:12px 0 6px}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:4px 0}
 .keys b{color:var(--chalk);white-space:nowrap}.keys span{color:var(--dim)}
 </style>
@@ -103,7 +117,7 @@ body.touch[data-mode=play] #touch{display:block}
 </div>
 <div class="ov open" id="ovTitle"><div class="panel">
   <h1>Jose's Hideout <span>3D</span></h1>
-  <p class="sub">Stage 2: farming</p>
+  <p class="sub">Stage 3: tools and crafting</p>
   <button class="btn main" id="bPlay" type="button">Play</button>
   <button class="btn" id="bNew" type="button" hidden>New world</button>
   <button class="btn" id="bHow" type="button">How to play</button>
@@ -123,7 +137,21 @@ body.touch[data-mode=play] #touch{display:block}
   <h2>Bag</h2>
   <div id="bagGrid"></div>
   <p class="small" id="bagInfo"></p>
-  <button class="btn main" id="bagClose" type="button">Close</button>
+  <div class="row"><button class="btn" id="bagCraft" type="button">Crafting</button><button class="btn main" id="bagClose" type="button">Close</button></div>
+</div></div>
+<div class="ov" id="ovCraft"><div class="panel">
+  <h2 id="craftTitle">Crafting</h2>
+  <p class="small" id="craftSub"></p>
+  <div id="recList"></div>
+  <button class="btn main" id="craftClose" type="button">Close</button>
+</div></div>
+<div class="ov" id="ovChest"><div class="panel">
+  <h2>Chest</h2>
+  <div id="chGrid"></div>
+  <h3>Your bag</h3>
+  <div id="chBag"></div>
+  <p class="small" id="chInfo"></p>
+  <button class="btn main" id="chClose" type="button">Close</button>
 </div></div>
 <div class="ov" id="ovHelp"><div class="panel">
   <h2>How to play</h2>
@@ -131,7 +159,7 @@ body.touch[data-mode=play] #touch{display:block}
     <li><b>Wood:</b> hold Dig on a tree trunk to collect logs. Leaves sometimes drop saplings. Plant one on grass and a new tree grows.</li>
     <li><b>Mud grows grass:</b> dig mud from the edge of the pond. Put it anywhere dry with open sky above. It sprouts, then turns into grass. Mud touching water stays mud.</li>
     <li><b>Dirt</b> only turns back into grass when it's next to grass.</li>
-    <li><b>Stone:</b> boulders, the mountain, and everywhere a few blocks down. Coal and copper hide in the stone, ready for tools in stage 3.</li>
+    <li><b>Stone:</b> boulders, the mountain, and everywhere a few blocks down. Coal and copper hide in the stone: coal for torches, copper for better tools.</li>
     <li><b>Water</b> fills any hole you dig next to it, so you can dig channels from the pond.</li>
     <li>A full day lasts 12 minutes. Nothing attacks you.</li>
   </ul>
@@ -144,8 +172,17 @@ body.touch[data-mode=play] #touch{display:block}
     <li><b>Sleep:</b> after 6 pm press Use on the bed in your cabin to skip the night and wake up at 7 am. You can also place a bed anywhere.</li>
     <li><b>Harvest:</b> dig a ripe crop. Cucumbers, tomatoes and corn keep growing and give more. Digging a young plant takes a long hold, and gives its seed back.</li>
   </ul>
+  <h3>Tools and crafting</h3>
+  <ul>
+    <li><b>Craft:</b> open the crafting screen (C, or Bag then Crafting). By hand: logs make planks, planks make sticks and a workbench, coal and a stick make torches.</li>
+    <li><b>Workbench:</b> place it and press Use on it. It makes axes, pickaxes, shovels, chests and fences. Crafting also works when you stand within a few steps of one.</li>
+    <li><b>Tools dig faster:</b> an axe on wood, a pickaxe on stone and ore, a shovel on dirt, grass, sand and mud. Hold the tool and hold Dig.</li>
+    <li><b>Copper:</b> dig copper ore deep in the stone. At the workbench melt 2 ore and 1 coal into a copper bar. Bars upgrade a hoe, can, axe, pickaxe or shovel. A copper hoe tills and a copper can waters a 3 x 3 patch, and the can holds 40.</li>
+    <li><b>Chest:</b> press Use on it to store things. Dig it up and everything inside drops out.</li>
+    <li><b>Torch:</b> stands on solid ground and lights up the night around it. Fences are one and a half blocks high, so Jose can't hop over them.</li>
+  </ul>
   <h3>Keyboard and mouse</h3>
-  <div class="keys"><b>W A S D / arrows</b><span>Walk</span><b>Mouse</b><span>Look around</span><b>Space</b><span>Jump, swim up</span><b>Shift</b><span>Run</span><b>Hold left button</b><span>Dig</span><b>Right button or F</b><span>Use: place, till, plant, water, sleep</span><b>1 to 9, wheel</b><span>Pick a hotbar slot</span><b>E</b><span>Bag</span><b>V</b><span>Camera: behind Jose or his eyes</span><b>Esc</b><span>Pause menu</span></div>
+  <div class="keys"><b>W A S D / arrows</b><span>Walk</span><b>Mouse</b><span>Look around</span><b>Space</b><span>Jump, swim up</span><b>Shift</b><span>Run</span><b>Hold left button</b><span>Dig</span><b>Right button or F</b><span>Use: place, till, plant, water, sleep, open a workbench or chest</span><b>1 to 9, wheel</b><span>Pick a hotbar slot</span><b>E</b><span>Bag</span><b>C</b><span>Crafting</span><b>V</b><span>Camera: behind Jose or his eyes</span><b>Esc</b><span>Pause menu</span></div>
   <h3>Touch</h3>
   <div class="keys"><b>Left thumb</b><span>Walk (drag anywhere on the left)</span><b>Right thumb</b><span>Drag to look</span><b>Dig</b><span>Hold to dig</span><b>Use</b><span>Tap to place, till, plant, water or sleep (hold for the hoe and can)</span><b>Hotbar</b><span>Tap a slot</span><b>Bag, View, &#9776;</b><span>Top right</span></div>
   <h3>Gamepad</h3>

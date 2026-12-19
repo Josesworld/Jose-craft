@@ -3,7 +3,7 @@
 const hbSlots = [];
 for (let i = 0; i < 9; i++) { const b = document.createElement('button'); b.type = 'button'; b.className = 'slot'; b.innerHTML = '<img alt=""><b></b>';
   b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); selectSlot(i); }); $('hotbar').appendChild(b); hbSlots.push(b); }
-function paintSlot(el, s) { const img = el.firstChild; if (s) { if (img.dataset.id != s.id) { img.src = icon(s.id); img.dataset.id = s.id; } img.style.visibility = 'visible'; el.lastChild.textContent = s.w != null ? s.w : s.n > 1 ? s.n : ''; el.title = itemName(s.id); } else { img.style.visibility = 'hidden'; img.dataset.id = ''; el.lastChild.textContent = ''; el.title = ''; } }
+function paintSlot(el, s) { const img = el.firstChild; if (s) { const key = s.id + '_' + (s.lvl > 0 ? s.lvl : 0); if (img.dataset.id !== key) { img.src = icon(s.id, s.lvl); img.dataset.id = key; } img.style.visibility = 'visible'; el.lastChild.textContent = s.w != null ? s.w : s.n > 1 ? s.n : ''; el.title = itemLabel(s); } else { img.style.visibility = 'hidden'; img.dataset.id = ''; el.lastChild.textContent = ''; el.title = ''; } }
 function renderHotbar() { for (let i = 0; i < 9; i++) { paintSlot(hbSlots[i], inv[i]); hbSlots[i].classList.toggle('sel', i === sel); } }
 function selectSlot(i) { sel = (i + 9) % 9; renderHotbar(); const s = inv[sel]; showName(s ? slotLabel(s) : 'Empty hand'); }
 function popSlot(id) { const i = inv.findIndex(s => s && s.id === id); if (i >= 0 && i < 9) { const el = hbSlots[i]; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } }
@@ -14,12 +14,18 @@ function renderBag() {
     order.forEach((k, j) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'slot' + (j >= 18 ? ' hot' : ''); b.dataset.slot = k; b.innerHTML = '<img alt=""><b></b>'; b.addEventListener('click', () => bagTap(k)); g.appendChild(b); }); }
   for (const b of g.children) { const k = +b.dataset.slot; paintSlot(b, inv[k]); b.classList.toggle('held', k === held); b.classList.toggle('sel', k === sel); }
   const h = held >= 0 && inv[held];
-  $('bagInfo').textContent = h ? 'Holding ' + itemName(h.id) + ' \u00d7' + h.n + '. Tap another slot to move it there.' : 'Tap an item, then tap another slot to move it. The bottom row is your hotbar.';
+  $('bagInfo').textContent = h ? 'Holding ' + itemLabel(h) + (h.n > 1 ? ' \u00d7' + h.n : '') + '. Tap another slot to move it there.' : 'Tap an item, then tap another slot to move it. The bottom row is your hotbar.';
 }
 function bagTap(k) {
   if (held < 0) { if (inv[k]) held = k; }
-  else { if (held !== k) { const a = inv[held], b = inv[k]; if (a && b && a.id === b.id && b.n < 99) { const m = Math.min(99 - b.n, a.n); b.n += m; a.n -= m; if (a.n <= 0) inv[held] = null; } else { inv[held] = b; inv[k] = a; } } held = -1; }
+  else { if (held !== k) moveSlot(inv, held, inv, k); held = -1; }
   renderBag(); renderHotbar();
+}
+// moves a stack from one slot to another: joins matching stacks (tools never join), otherwise swaps the two. Used by the bag and the chest.
+function moveSlot(fromArr, fi, toArr, ti) {
+  const a = fromArr[fi], b = toArr[ti], mx = a && a.id >= 100 && ITEMS[a.id].max || 99;
+  if (a && b && a.id === b.id && b.n < mx) { const m = Math.min(mx - b.n, a.n); b.n += m; a.n -= m; if (a.n <= 0) fromArr[fi] = null; }
+  else { fromArr[fi] = b; toArr[ti] = a; }
 }
 let toastT = 0, nameT = 0;
 function toast(msg, secs) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), (secs || 3.5) * 1000); }
@@ -32,7 +38,13 @@ function firstHints() {
   toast("Welcome to Jose's hideout! " + dig + ' on a tree trunk to collect logs.', 6);
   setTimeout(() => S.mode === 'play' && toast('Then ' + place + ' to build with what you collect.', 5), 6500);
   setTimeout(() => S.mode === 'play' && toast("Dig mud from the pond's edge. On dry ground it grows into grass.", 6), 12500);
-  farmHints(19000);
+  farmHints(19000); craftHints(42000); S.toldCraft = true;
+}
+function craftHints(delay) {
+  const d = delay || 0, t = isTouchUI(), open = t ? 'tap Bag, then Crafting' : padSeen ? 'press X, then choose Crafting' : 'press C';
+  setTimeout(() => S.mode === 'play' && toast('Logs make planks, planks make sticks and a workbench. ' + open[0].toUpperCase() + open.slice(1) + ' to craft.', 7), d);
+  setTimeout(() => S.mode === 'play' && toast('Place the workbench and use it to make an axe, pickaxe, shovel, chest and fence. Tools dig faster.', 7), d + 7500);
+  setTimeout(() => S.mode === 'play' && toast('Coal and a stick make torches. Copper ore hides deep in the stone: melt it into bars at the workbench to upgrade tools.', 8), d + 15000);
 }
 function farmHints(delay) {
   const d = delay || 0, t = isTouchUI(), use = t ? 'tap Use' : padSeen ? 'press LT' : 'right-click';
@@ -51,6 +63,8 @@ function setMode(m) {
   else { if (document.pointerLockElement) document.exitPointerLock(); }
   if (m === 'menu') { syncMenu(); openOv('ovMenu'); if (was === 'play') save(); }
   else if (m === 'bag') { held = -1; renderBag(); openOv('ovBag'); }
+  else if (m === 'craft') { renderCraft(); openOv('ovCraft'); }
+  else if (m === 'chest') { chHeld = null; renderChest(); openOv('ovChest'); }
   else if (m === 'help') { S.back = was === 'help' ? S.back : was; openOv('ovHelp'); }
   else if (m === 'title') openOv('ovTitle');
   updateClickHint();
@@ -61,7 +75,8 @@ function syncMenu() {
   $('mSound').textContent = 'Sound: ' + (opts.sound ? 'on' : 'off'); $('mFar').textContent = 'View: ' + (opts.far === 'near' ? 'near (faster)' : 'far'); $('mSens').value = opts.sens;
 }
 const confirmBtn = (el, label, ask, fn) => { let armed = 0; el.textContent = label; el.addEventListener('click', () => { if (armed) { clearTimeout(armed); armed = 0; el.textContent = label; fn(); } else { el.textContent = ask; armed = setTimeout(() => { armed = 0; el.textContent = label; }, 3500); } }); };
-$('bPlay').addEventListener('click', () => { audio(); setMode('play'); if (!S.started) { S.started = true; save(); firstHints(); } else if (S.farmIntro) { S.farmIntro = false; save(); farmHints(1500); } });
+$('bPlay').addEventListener('click', () => { audio(); setMode('play'); if (!S.started) { S.started = true; save(); firstHints(); }
+  else if (S.farmIntro || S.craftIntro) { let d = 1500; if (S.farmIntro) { farmHints(d); d += 23000; } if (S.craftIntro) craftHints(d); S.farmIntro = S.craftIntro = false; S.toldCraft = true; save(); } });
 $('bHow').addEventListener('click', () => setMode('help'));
 confirmBtn($('bNew'), 'New world', 'Tap again: this replaces your saved world', () => { newWorld(); audio(); setMode('play'); firstHints(); });
 $('mResume').addEventListener('click', () => setMode('play'));
@@ -86,16 +101,25 @@ function b64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += 
 function unb64(s) { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
 function rleEncode() { const out = []; let prev = world[0], run = 1; for (let i = 1; i < world.length; i++) { const v = world[i]; if (v === prev && run < 255) run++; else { out.push(run, prev); prev = v; run = 1; } } out.push(run, prev); return b64(new Uint8Array(out)); }
 function rleDecode(s) { const u = unb64(s), w = new Uint8Array(WX * WY * WZ); let p = 0; for (let i = 0; i + 1 < u.length; i += 2) { w.fill(u[i + 1], p, p + u[i]); p += u[i]; } if (p !== w.length) throw new Error('bad world'); return w; }
-function snapshot() { return { v: 2, game: 'jose-hideout-3d', seed: S.seed, time: S.time, spawn: S.spawn, world: rleEncode(), p: [P.x, P.y, P.z, P.yaw, P.pitch], inv: inv.map(s => s ? (s.w != null ? [s.id, s.n, s.w] : [s.id, s.n]) : 0), sel,
+// A slot is saved as [item, count] or, for tools, [item, count, water in the can or null, tool level]. Saves from before stage 3 only have the short forms.
+const slotOut = s => !s ? 0 : s.w != null || s.lvl > 0 ? [s.id, s.n, s.w != null ? s.w : null, s.lvl > 0 ? s.lvl : 0] : [s.id, s.n];
+const slotIn = a => { if (!a) return null; const s = { id: a[0], n: a[1] }; if (a[2] != null) s.w = a[2]; if (a[3] > 0) s.lvl = a[3]; return s; };
+function snapshot() { return { v: 3, game: 'jose-hideout-3d', seed: S.seed, time: S.time, spawn: S.spawn, world: rleEncode(), p: [P.x, P.y, P.z, P.yaw, P.pitch], inv: inv.map(slotOut), sel,
   farm: { crops: [...crops].map(([i, c]) => [i, c.t, c.d]), rain: !!S.rain, toldWater: !!S.toldWater },
-  active: [...active].map(([i, a]) => [i, Math.round(a.t * 10) / 10, Math.round(a.g)]), ents: ents.map(e => [e.id, e.n, +e.x.toFixed(2), +e.y.toFixed(2), +e.z.toFixed(2)]), opts, toldMud: !!S.toldMud }; }
+  chests: [...chests].map(([i, c]) => [i, c.map(slotOut)]), toldCraft: !!S.toldCraft,
+  active: [...active].map(([i, a]) => [i, Math.round(a.t * 10) / 10, Math.round(a.g)]),
+  ents: ents.map(e => { const x = e.ex || {}; return [e.id, e.n, +e.x.toFixed(2), +e.y.toFixed(2), +e.z.toFixed(2), x.w != null ? x.w : null, x.lvl > 0 ? x.lvl : 0]; }), opts, toldMud: !!S.toldMud }; }
 let saveWarned = false;
 function save() { if (!S.started) return false; try { localStorage.setItem(SAVE_KEY, JSON.stringify(snapshot())); return true; } catch (e) { if (!saveWarned) { saveWarned = true; toast("This browser won't keep your world. Use Menu, Export save to keep a copy."); } return false; } }
 function applySave(o) {
   if (!o || o.game !== 'jose-hideout-3d') throw new Error('not a save');
   world = rleDecode(o.world); S.seed = o.seed; S.time = o.time; S.spawn = o.spawn; [P.x, P.y, P.z, P.yaw, P.pitch] = o.p; P.bodyYaw = P.yaw;
-  inv = (o.inv || []).map(s => s ? (s[2] != null ? { id: s[0], n: s[1], w: s[2] } : { id: s[0], n: s[1] }) : null); while (inv.length < 27) inv.push(null); sel = o.sel || 0;
-  active.clear(); (o.active || []).forEach(([i, t, g]) => active.set(i, { t, g })); ents.length = 0; (o.ents || []).forEach(([id, n, x, y, z]) => ents.push({ id, n, x, y, z, vx: 0, vy: 0, vz: 0, age: 1, spin: Math.random() * 6 }));
+  inv = (o.inv || []).map(slotIn); while (inv.length < 27) inv.push(null); sel = o.sel || 0;
+  active.clear(); (o.active || []).forEach(([i, t, g]) => active.set(i, { t, g }));
+  ents.length = 0; (o.ents || []).forEach(([id, n, x, y, z, w, lvl]) => { const ex = {}; if (w != null) ex.w = w; if (lvl > 0) ex.lvl = lvl;
+    ents.push({ id, n, x, y, z, ex: w != null || lvl > 0 ? ex : null, vx: 0, vy: 0, vz: 0, age: 1, spin: Math.random() * 6 }); });
+  chests.clear(); (o.chests || []).forEach(([i, sl]) => { if (world[i] === B.CHEST) { const c = sl.map(slotIn); while (c.length < 27) c.push(null); chests.set(i, c); } });
+  S.toldCraft = !!o.toldCraft; S.craftIntro = !o.toldCraft;                // worlds from before stage 3 get the crafting hints once
   Object.assign(opts, o.opts || {}); S.toldMud = !!o.toldMud; S.started = true;
   S.lastDay = Math.floor(S.time / 1440); S.sleepT = 0; $('fade').classList.remove('on');
   crops.clear(); const f = o.farm; S.rain = !!(f && f.rain); S.toldWater = !!(f && f.toldWater);
@@ -104,9 +128,9 @@ function applySave(o) {
   resetWorldState();
   let guard = 0; while (hits(P.x, P.y, P.z) && guard++ < 70) P.y += 1;
 }
-function resetWorldState() { waterQ.length = 0; decay.length = 0; parts.length = 0; P.vx = P.vy = P.vz = 0; for (const c of chunks) buildChunk(c); renderHotbar(); }
+function resetWorldState() { waterQ.length = 0; decay.length = 0; parts.length = 0; P.vx = P.vy = P.vz = 0; rebuildLighting(); for (const c of chunks) buildChunk(c); renderHotbar(); }
 function newWorld() {
-  S.seed = (Math.random() * 1e9) | 0; S.spawn = generate(S.seed); S.time = 420; inv = new Array(27).fill(null); sel = 0; active.clear(); ents.length = 0; S.toldMud = false;
+  S.seed = (Math.random() * 1e9) | 0; S.spawn = generate(S.seed); S.time = 420; inv = new Array(27).fill(null); sel = 0; active.clear(); ents.length = 0; S.toldMud = false; chests.clear(); S.craftIntro = false;
   crops.clear(); S.rain = false; S.lastDay = 0; S.sleepT = 0; S.toldWater = false; $('fade').classList.remove('on'); giveStarterKit();
   [P.x, P.y, P.z] = S.spawn; P.yaw = P.bodyYaw = Math.PI; P.pitch = -.15; S.started = true; resetWorldState(); save();
 }
