@@ -17,14 +17,16 @@ const upTo = r => r.to || 1;                                                    
 const recipeOut = r => r.up || r.out[0];
 const recipeTitle = r => r.up ? LEVEL_NAMES[upTo(r)] + ' ' + itemName(r.up).toLowerCase() : itemName(r.out[0]) + (r.out[1] > 1 ? ' \u00d7' + r.out[1] : '');
 function whyNot(r) {                                                            // '' when Jose can make it right now
-  if (r.bench && !S.bench) return 'You need a workbench for that';
+  const need = recipeNeed(r); if (need) return 'You need a ' + need + ' for that';
   if (r.up && !toolAt(r.up, upTo(r) - 1)) return 'You need a ' + LEVEL_NAMES[upTo(r) - 1].toLowerCase() + ' ' + itemName(r.up).toLowerCase() + ' to upgrade';
   for (const [id, n] of r.cost) if (countItem(id) < n) return 'Not enough ' + itemName(id).toLowerCase();
+  if (r.coins && S.money < r.coins) return 'Not enough coins (it costs ' + r.coins + ')';
   return '';
 }
 function craft(r) {
   const why = whyNot(r); if (why) { toast(why + '.', 2.4); return false; }
   for (const [id, n] of r.cost) takeItem(id, n);
+  if (r.coins) addMoney(-r.coins);
   if (r.up) { const s = toolAt(r.up, upTo(r) - 1); s.lvl = upTo(r); if (r.up === CAN) s.w = canMax(s); toast('Your ' + itemName(r.up).toLowerCase() + ' is now ' + LEVEL_NAMES[s.lvl].toLowerCase() + '.', 2.4); }
   else { const [id, n] = r.out, left = addItem(id, n); if (left > 0) { spawnItem(id, left, P.x, P.y + 1, P.z); toast('Your bag is full. The rest is on the ground.'); } else toast('Made ' + recipeTitle(r).toLowerCase() + '.', 1.8); }
   pickupSound(); renderHotbar(); return true;

@@ -8,7 +8,7 @@ const inb = (x, y, z) => x >= 0 && z >= 0 && y >= 0 && x < WX && z < WZ && y < W
 const LMAX = 12, light = new Uint8Array(WX * WY * WZ), torches = new Set();
 const lightAt = (x, y, z) => inb(x, y, z) ? light[(x * WZ + z) * WY + y] : 0;
 function get(x, y, z) { if (y < 0) return B.BEDROCK; if (y >= WY) return B.AIR; if (x < 0 || z < 0 || x >= WX || z >= WZ) return y <= SEA ? B.OUT : B.AIR; return world[(x * WZ + z) * WY + y]; }
-const S = { mode: 'title', time: 420, seed: 1, spawn: [64.5, 23, 62.5], started: false, eye: [0, 0, 0], dir: [0, 0, 1], cam: [0, 0, 0], look: [0, 0, 1], camDist: 4, camWet: false, target: null, dpr: 1, back: 'title', rain: false, lastDay: 0, cal0: 0, sleepT: 0, sleepDone: false, money: 200 };
+const S = { mode: 'title', time: 420, seed: 1, spawn: [64.5, 23, 62.5], started: false, eye: [0, 0, 0], dir: [0, 0, 1], cam: [0, 0, 0], look: [0, 0, 1], camDist: 4, camWet: false, target: null, dpr: 1, back: 'title', rain: false, lastDay: 0, cal0: 0, sleepT: 0, sleepDone: false, money: 200, bagUp: 0 };
 const opts = { third: true, autojump: true, sound: true, sens: 1, far: 'far' };
 
 // silver (down to y 11) and gold (down to y 8) hide in short veins in the deep stone. Worlds saved before stage 4 get them added when they load.
@@ -91,11 +91,11 @@ function generate(seed) {
 }
 
 // ------------------------------------------------------------------ inventory
-let inv = new Array(27).fill(null), sel = 0;
+let inv = new Array(27).fill(null), sel = 0;      // 27 slots (9 hotbar + 18 bag); a bigger bag from the market adds rows of 9 (see bagSize in 05f_stage6.js)
 // `ex` is for tools: { lvl, w } (tool level, water in the can). A tool never stacks with another.
 function addItem(id, n, ex) {
   const mx = id >= 100 && ITEMS[id].max || 99;      // tools don't stack
-  for (let i = 0; i < 27 && n > 0; i++) { const s = inv[i]; if (s && s.id === id && s.n < mx) { const k = Math.min(mx - s.n, n); s.n += k; n -= k; } }
-  for (let i = 0; i < 27 && n > 0; i++) if (!inv[i]) { const k = Math.min(mx, n); inv[i] = Object.assign({ id, n: k }, ex || {}); n -= k; }
+  for (let i = 0; i < inv.length && n > 0; i++) { const s = inv[i]; if (s && s.id === id && s.n < mx) { const k = Math.min(mx - s.n, n); s.n += k; n -= k; } }
+  for (let i = 0; i < inv.length && n > 0; i++) if (!inv[i]) { const k = Math.min(mx, n); inv[i] = Object.assign({ id, n: k }, ex || {}); n -= k; }
   renderHotbar(); if (S.mode === 'bag') renderBag(); return n;
 }

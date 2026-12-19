@@ -1,7 +1,7 @@
 
 // ------------------------------------------------------------------ stage 4: money, the market, animals, gates
 // Data and pictures are in 02d_market.js, the market screen is in 07c_market_ui.js.
-const animals = [];                                           // { k: 0 chicken / 1 cow, x, y, z, yaw, vy, st, t, hx, hz, fed, ready, ph, amt }
+const animals = [];                                           // { k: 0 chicken / 1 cow / 2 sheep / 3 pig, x, y, z, yaw, vy, st, t, hx, hz, fed, ready, ph, amt, baby: days until grown up (0 = adult) }
 const coinText = n => n + (n === 1 ? ' coin' : ' coins');
 function updateCoinHud() { const el = $('coinT'); if (el && el.textContent !== String(S.money)) el.textContent = S.money; }
 function addMoney(n) { S.money += n; updateCoinHud(); }
@@ -36,11 +36,11 @@ const buyHay = n => buyStack(HAY, n, HAY_PRICE);
 function buyAnimal(k) {                                       // an animal is bought as an item: carry it to your pen, then use it there
   const A = ANI[k];
   if (S.money < A.price) { toast('Not enough coins. A ' + A.name.toLowerCase() + ' costs ' + A.price + '.', 2.4); return false; }
-  if (addItem(ANIMAL0 + k, 1)) { toast('Your bag is full.', 2); return false; }
-  addMoney(-A.price); coinSound(); popSlot(ANIMAL0 + k); toast('Bought a ' + A.name.toLowerCase() + '. Hold it and use it inside your pen to set it down.', 4); return true;
+  if (addItem(A.item, 1)) { toast('Your bag is full.', 2); return false; }
+  addMoney(-A.price); coinSound(); popSlot(A.item); toast('Bought a ' + A.name.toLowerCase() + '. Hold it and use it inside your pen to set it down.', 4); return true;
 }
 function placeAnimal(it, tg) {                                // set a bought animal down on the block Jose is aiming at
-  const k = it.id - ANIMAL0, A = ANI[k];
+  const k = animalOf(it.id), A = ANI[k];
   if (!tg) { toast('Aim at the ground inside your pen and use it.', 2.4); return; }
   if (animals.length >= MAX_ANIMALS) { toast('Your farm is full (' + MAX_ANIMALS + ' animals).', 2.4); return; }
   const into = tg.b === B.TALLGRASS || tg.b === B.FLOWER, x = (into ? tg.x : tg.x + tg.nx) + .5, y = into ? tg.y : tg.y + tg.ny, z = (into ? tg.z : tg.z + tg.nz) + .5;
@@ -49,13 +49,15 @@ function placeAnimal(it, tg) {                                // set a bought an
   toast(A.name + ' is out. Feed it hay each day.', 2.6);
 }
 function liftAnimal(a) {                                      // hold Dig on an animal to pick it up again (anything it was carrying comes too)
-  const i = animals.indexOf(a); if (i < 0) return; animals.splice(i, 1);
+  const i = animals.indexOf(a); if (i < 0) return;
+  if (a.baby > 0) { hint('This baby is too small to carry. It grows up in ' + a.baby + (a.baby === 1 ? ' day.' : ' days.')); return; }
+  animals.splice(i, 1);
   if (a.ready) addItem(ANI[a.k].prod, 1);
-  giveOrDrop(ANIMAL0 + a.k, 1, a.x, a.y + .5, a.z); pickupSound();
+  giveOrDrop(ANI[a.k].item, 1, a.x, a.y + .5, a.z); pickupSound();
 }
 
 // ---- animals
-function newAnimal(k, x, y, z) { return { k, x, y, z, yaw: Math.random() * 6.283, vy: 0, st: 0, t: Math.random() * 2, hx: x, hz: z, fed: false, ready: false, ph: Math.random() * 6, amt: 0 }; }
+function newAnimal(k, x, y, z, baby) { return { k, x, y, z, yaw: Math.random() * 6.283, vy: 0, st: 0, t: Math.random() * 2, hx: x, hz: z, fed: false, ready: false, ph: Math.random() * 6, amt: 0, baby: baby | 0 }; }
 function animalHits(k, x, y, z) {                              // does an animal of this kind at this spot bump into something? (blocks, fences, shut gates, water)
   const A = ANI[k], x0 = Math.floor(x - A.w), x1 = Math.floor(x + A.w - 1e-4), z0 = Math.floor(z - A.w), z1 = Math.floor(z + A.w - 1e-4), y0 = Math.floor(y), y1 = Math.floor(y + A.h - 1e-4);
   for (let a = x0; a <= x1; a++) for (let c = z0; c <= z1; c++) {
@@ -85,19 +87,39 @@ function animalTick(dt) {
     a.amt += ((moved ? 1 : 0) - a.amt) * Math.min(1, dt * 8); a.ph += dt * 7 * a.amt;
   }
 }
-function animalsNewDay() { let n = 0; for (const a of animals) { if (a.fed) { a.fed = false; a.ready = true; } if (a.ready) n++; } return n; }
+// every midnight: babies get a day older, fed adults have their egg, milk, wool or truffle ready, and two fed adults of one kind that are
+// close together may have a baby. Returns how many animals have something ready; the births and the babies growing up are in animalNews().
+let newsBorn = 0, newsGrown = 0;
+function animalsNewDay() {
+  let n = 0; newsBorn = newsGrown = 0;
+  for (const a of animals) if (a.baby > 0) { a.baby--; if (a.baby <= 0) { a.baby = 0; newsGrown++; } }                     // babies that were here yesterday
+  const fedAdults = {}; for (const a of animals) if (a.fed && !(a.baby > 0)) (fedAdults[a.k] = fedAdults[a.k] || []).push(a);
+  const pairs = [];
+  for (const k in fedAdults) { const list = fedAdults[k].slice();
+    while (list.length >= 2) { const a = list.shift(), j = list.findIndex(b => Math.hypot(a.x - b.x, a.z - b.z) <= BREED_DIST); if (j < 0) continue; const b = list.splice(j, 1)[0]; if (Math.random() < BREED_CHANCE) pairs.push([a, b]); } }
+  for (const a of animals) { if (a.fed) { a.fed = false; if (!(a.baby > 0)) a.ready = true; } if (a.ready) n++; }
+  for (const [a, b] of pairs) { if (animals.length >= MAX_ANIMALS) break; newsBorn++;
+    let x = a.x + .5, z = a.z + .5; if (animalHits(a.k, x, a.y, z)) { x = b.x; z = b.z; if (animalHits(a.k, x, a.y, z)) { x = a.x; z = a.z; } }
+    const baby = newAnimal(a.k, x, a.y, z, BABY_DAYS); baby.hx = a.hx; baby.hz = a.hz; animals.push(baby); }
+  return n;
+}
+function animalNews() {
+  const bits = []; if (newsBorn) bits.push(newsBorn === 1 ? 'A baby animal was born!' : newsBorn + ' baby animals were born!'); if (newsGrown) bits.push(newsGrown === 1 ? 'A baby grew up.' : newsGrown + ' babies grew up.');
+  newsBorn = newsGrown = 0; return bits.join(' ');
+}
 function pickAnimal(maxd) {                                    // the animal Jose is pointing at (nearer than maxd), or null
   let best = null, bt = maxd; const e = S.eye, d = S.dir;
-  for (const a of animals) { const A = ANI[a.k], vx = a.x - e[0], vy = a.y + A.h * .5 - e[1], vz = a.z - e[2], t = vx * d[0] + vy * d[1] + vz * d[2];
-    if (t < .2 || t > bt) continue; if (vx * vx + vy * vy + vz * vz - t * t < A.aim * A.aim) { best = a; bt = t; } }
+  for (const a of animals) { const A = ANI[a.k], sc = a.baby > 0 ? .6 : 1, vx = a.x - e[0], vy = a.y + A.h * .5 * sc - e[1], vz = a.z - e[2], t = vx * d[0] + vy * d[1] + vz * d[2];
+    if (t < .2 || t > bt) continue; const ar = A.aim * sc; if (vx * vx + vy * vy + vz * vz - t * t < ar * ar) { best = a; bt = t; } }
   return best;
 }
 function animalUse(a, it) {
   const A = ANI[a.k], nm = A.name.toLowerCase(), prod = itemName(A.prod).toLowerCase();
+  if (a.baby > 0) { hint('This baby ' + nm + ' is too young to be fed. It grows up in ' + a.baby + (a.baby === 1 ? ' day.' : ' days.')); return; }
   if (a.ready) { if (addItem(A.prod, 1)) { toast('Your bag is full.'); return; } a.ready = false; pickupSound(); popSlot(A.prod); P.punch = .25; toast('Collected ' + prod + ' from the ' + nm + '. Sell it at the market.', 2.6); return; }
   if (it && it.id === HAY) {
     if (a.fed) { hint('This ' + nm + ' has eaten already. Come back tomorrow.'); return; }
-    it.n--; if (it.n <= 0) inv[sel] = null; renderHotbar(); a.fed = true; tone(520, .08, .05); P.punch = .25; toast('Fed the ' + nm + '. It will have ' + prod + ' tomorrow morning.', 3); return; }
+    it.n--; if (it.n <= 0) inv[sel] = null; renderHotbar(); a.fed = true; tone(520, .08, .05); P.punch = .25; toast('Fed the ' + nm + '. It will have ' + prod + ' tomorrow morning.' + (animals.some(o => o !== a && o.k === a.k && o.fed && !(o.baby > 0) && Math.hypot(o.x - a.x, o.z - a.z) <= BREED_DIST) ? ' A baby may be on the way!' : ''), 3.4); return; }
   hint(a.fed ? 'This ' + nm + ' is fed. It will have ' + prod + ' tomorrow morning.' : 'This ' + nm + ' is hungry. Hold hay and use it on the ' + nm + '.');
 }
 
