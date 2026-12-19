@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#131416">
 <title>Jose's Hideout 3D</title>
-<meta name="claude:search" content="A blocky 3D farming and building game in the style of Minecraft. You play Jose, a bearded farmer in a straw hat, on a small island with a log cabin, a pond, trees and a mountain. Dig for wood, stone, coal and mud, place blocks to build, and turn mud into grass. Works with keyboard and mouse, touch or a gamepad.">
+<meta name="claude:search" content="A blocky 3D farming and building game in the style of Minecraft. You play Jose, a bearded farmer in a straw hat, on a small island with a log cabin, a pond, trees and a mountain. Dig for wood, stone, coal and mud, place blocks to build, turn mud into grass, then till soil, plant seeds, water them and sleep while the crops grow. Works with keyboard and mouse, touch or a gamepad.">
 <style>
 :root{--soil:#131416;--loam:#1f2226;--ridge:#353a41;--straw:#efa33b;--leaf:#5cb975;--chalk:#ece6da;--dim:#a8a297;
 --display:"Avenir Next Condensed","Roboto Condensed","Arial Narrow",sans-serif-condensed,"Helvetica Neue",sans-serif;
@@ -24,6 +24,10 @@ body[data-mode=title] #hud{display:none}
 #cross:before,#cross:after{content:"";position:absolute;background:rgba(255,255,255,.9);box-shadow:0 0 2px #000}
 #cross:before{left:10px;top:2px;width:2px;height:18px}#cross:after{top:10px;left:2px;height:2px;width:18px}
 body:not([data-mode=play]) #cross{display:none}
+#aim{position:absolute;left:50%;top:calc(50% + 22px);transform:translateX(-50%);padding:.15em .6em;border-radius:.5em;background:rgba(14,14,18,.5);font:700 15px var(--display);text-shadow:0 1px 2px #000;white-space:nowrap}
+#aim:empty,body:not([data-mode=play]) #aim{display:none}
+#fade{position:fixed;inset:0;background:#000;opacity:0;transition:opacity .6s;pointer-events:none;z-index:4}
+#fade.on{opacity:1}
 #clickHint{position:absolute;left:50%;top:58%;transform:translateX(-50%);padding:.5em 1em;background:rgba(14,14,18,.7);border-radius:.6em;font:700 17px var(--display);display:none}
 #hotbar{position:absolute;left:50%;bottom:var(--sb);transform:translateX(-50%);display:flex;gap:4px;padding:4px;background:rgba(14,14,18,.6);border:1px solid rgba(255,255,255,.16);border-radius:10px;pointer-events:auto}
 .slot{position:relative;width:var(--slot);height:var(--slot);border-radius:7px;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.12);padding:0;display:flex;align-items:center;justify-content:center}
@@ -83,21 +87,23 @@ body.touch[data-mode=play] #touch{display:block}
 <div id="hud">
   <div id="clock"><span id="clockT">Day 1, 6:00 am</span><small>Jose's Hideout 3D</small></div>
   <div id="cross"></div>
+  <div id="aim"></div>
   <div id="clickHint">Click to play</div>
   <div id="itemName"></div>
   <div id="toast"></div>
   <div id="hotbar"></div>
 </div>
+<div id="fade"></div>
 <div id="touch">
   <div id="stick"><div id="knob"></div></div>
   <button class="tb" id="tJump" type="button">Jump</button>
   <button class="tb" id="tDig" type="button">Dig</button>
-  <button class="tb" id="tPlace" type="button">Place</button>
+  <button class="tb" id="tPlace" type="button">Use</button>
   <div id="ttop"><button class="ts" id="tBag" type="button">Bag</button><button class="ts" id="tView" type="button">View</button><button class="ts" id="tMenu" type="button" aria-label="Menu">&#9776;</button></div>
 </div>
 <div class="ov open" id="ovTitle"><div class="panel">
   <h1>Jose's Hideout <span>3D</span></h1>
-  <p class="sub">Stage 1: dig, build and grow grass</p>
+  <p class="sub">Stage 2: farming</p>
   <button class="btn main" id="bPlay" type="button">Play</button>
   <button class="btn" id="bNew" type="button" hidden>New world</button>
   <button class="btn" id="bHow" type="button">How to play</button>
@@ -129,12 +135,21 @@ body.touch[data-mode=play] #touch{display:block}
     <li><b>Water</b> fills any hole you dig next to it, so you can dig channels from the pond.</li>
     <li>A full day lasts 12 minutes. Nothing attacks you.</li>
   </ul>
+  <h3>Farming</h3>
+  <ul>
+    <li><b>Till:</b> pick the hoe, aim at grass or dirt and press Use. You get tilled soil. Hold Use to keep going.</li>
+    <li><b>Plant:</b> pick a seed packet and press Use on tilled soil. Seeds come back from harvests, and long grass sometimes hides one.</li>
+    <li><b>Water:</b> pick the watering can and press Use on the soil. It holds 20 splashes. Aim at the pond and press Use to fill it.</li>
+    <li><b>Grow:</b> at midnight every crop on wet soil grows one day, then the soil dries out. Water again each day. One day in five it rains and waters every open field.</li>
+    <li><b>Sleep:</b> after 6 pm press Use on the bed in your cabin to skip the night and wake up at 7 am. You can also place a bed anywhere.</li>
+    <li><b>Harvest:</b> dig a ripe crop. Cucumbers, tomatoes and corn keep growing and give more. Digging a young plant takes a long hold, and gives its seed back.</li>
+  </ul>
   <h3>Keyboard and mouse</h3>
-  <div class="keys"><b>W A S D / arrows</b><span>Walk</span><b>Mouse</b><span>Look around</span><b>Space</b><span>Jump, swim up</span><b>Shift</b><span>Run</span><b>Hold left button</b><span>Dig</span><b>Right button or F</b><span>Place</span><b>1 to 9, wheel</b><span>Pick a hotbar slot</span><b>E</b><span>Bag</span><b>V</b><span>Camera: behind Jose or his eyes</span><b>Esc</b><span>Pause menu</span></div>
+  <div class="keys"><b>W A S D / arrows</b><span>Walk</span><b>Mouse</b><span>Look around</span><b>Space</b><span>Jump, swim up</span><b>Shift</b><span>Run</span><b>Hold left button</b><span>Dig</span><b>Right button or F</b><span>Use: place, till, plant, water, sleep</span><b>1 to 9, wheel</b><span>Pick a hotbar slot</span><b>E</b><span>Bag</span><b>V</b><span>Camera: behind Jose or his eyes</span><b>Esc</b><span>Pause menu</span></div>
   <h3>Touch</h3>
-  <div class="keys"><b>Left thumb</b><span>Walk (drag anywhere on the left)</span><b>Right thumb</b><span>Drag to look</span><b>Dig</b><span>Hold to dig</span><b>Place</b><span>Tap to place</span><b>Hotbar</b><span>Tap a slot</span><b>Bag, View, &#9776;</b><span>Top right</span></div>
+  <div class="keys"><b>Left thumb</b><span>Walk (drag anywhere on the left)</span><b>Right thumb</b><span>Drag to look</span><b>Dig</b><span>Hold to dig</span><b>Use</b><span>Tap to place, till, plant, water or sleep (hold for the hoe and can)</span><b>Hotbar</b><span>Tap a slot</span><b>Bag, View, &#9776;</b><span>Top right</span></div>
   <h3>Gamepad</h3>
-  <div class="keys"><b>Left stick</b><span>Walk (click it to run)</span><b>Right stick</b><span>Look</span><b>A</b><span>Jump</span><b>RT</b><span>Hold to dig</span><b>LT</b><span>Place</span><b>LB / RB</b><span>Hotbar slot</span><b>X</b><span>Bag</span><b>Y</b><span>Camera</span><b>Start</b><span>Menu</span><b>D-pad, A, B</b><span>Move round menus, choose, back</span></div>
+  <div class="keys"><b>Left stick</b><span>Walk (click it to run)</span><b>Right stick</b><span>Look</span><b>A</b><span>Jump</span><b>RT</b><span>Hold to dig</span><b>LT</b><span>Use (hold for the hoe and can)</span><b>LB / RB</b><span>Hotbar slot</span><b>X</b><span>Bag</span><b>Y</b><span>Camera</span><b>Start</b><span>Menu</span><b>D-pad, A, B</b><span>Move round menus, choose, back</span></div>
   <button class="btn main" id="hBack" type="button">Back</button>
 </div></div>
 <input type="file" id="importFile" accept=".json,application/json" hidden>

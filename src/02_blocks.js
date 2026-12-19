@@ -38,7 +38,7 @@ def(B.FLOWER, 'Buttercup', 'flower', { solid: false, opaque: false, cross: true,
 def(B.OUT, 'Edge', null, { hard: -1, drop: 0 });
 const ITEMS = { [COAL]: { name: 'Coal', tile: 'coal' } };
 const itemName = id => id >= 100 ? ITEMS[id].name : BD[id].name;
-const placeable = id => id < 100 && id !== B.WATER && id !== B.OUT && id !== B.AIR;
+const placeable = id => id < 100 && id !== B.WATER && id !== B.OUT && id !== B.AIR && id !== B.CROP && id !== B.FARM_DRY && id !== B.FARM_WET;
 
 // ------------------------------------------------------------------ texture atlas (16x16 pixel tiles)
 const TS = 16, AT = 16, TU = 1 / AT, EPS = .0006;

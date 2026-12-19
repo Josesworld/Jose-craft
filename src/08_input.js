@@ -6,7 +6,7 @@ function look(dx, dy, k) { k = (k || .0026) * opts.sens; P.yaw -= dx * k; P.pitc
 function lockPointer() { if (isTouchUI() || dragMode || locked || !cv.requestPointerLock) return; try { const p = cv.requestPointerLock(); if (p && p.catch) p.catch(lockFail); } catch (e) { lockFail(); } }
 function lockFail() { if (!lockWorked && !dragMode) { dragMode = true; toast('Hold a mouse button and drag to look around.'); } updateClickHint(); }
 function updateClickHint() { $('clickHint').style.display = S.mode === 'play' && !locked && !dragMode && !isTouchUI() && !padSeen ? 'block' : 'none'; }
-document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === cv; if (locked) lockWorked = true; else { input.mouseDig = false; if (S.mode === 'play') setMode('menu'); } updateClickHint(); });
+document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === cv; if (locked) lockWorked = true; else { input.mouseDig = false; input.useHeld = false; if (S.mode === 'play') setMode('menu'); } updateClickHint(); });
 document.addEventListener('pointerlockerror', lockFail);
 addEventListener('keydown', e => {
   if (e.target && e.target.tagName === 'INPUT') return; const c = e.code;
@@ -20,13 +20,13 @@ addEventListener('keydown', e => {
   else if (S.mode === 'help') { if (c === 'Escape') setMode(S.back || 'title'); }
 });
 addEventListener('keyup', e => input.keys.delete(e.code));
-addEventListener('blur', () => { input.keys.clear(); input.mouseDig = false; });
+addEventListener('blur', () => { input.keys.clear(); input.mouseDig = false; input.useHeld = false; });
 cv.addEventListener('mousedown', e => {
   if (Date.now() - lastTouch < 800 || S.mode !== 'play') return; audio(); document.body.classList.remove('touch');
   if (!locked && !dragMode) { lockPointer(); return; }
-  if (e.button === 0) { input.mouseDig = true; drag.x = e.clientX; drag.y = e.clientY; drag.moved = false; } else if (e.button === 2) placeBlock();
+  if (e.button === 0) { input.mouseDig = true; drag.x = e.clientX; drag.y = e.clientY; drag.moved = false; } else if (e.button === 2) { placeBlock(); input.useHeld = true; useCool = .35; }
 });
-addEventListener('mouseup', e => { if (e.button === 0) input.mouseDig = false; });
+addEventListener('mouseup', e => { if (e.button === 0) input.mouseDig = false; else if (e.button === 2) input.useHeld = false; });
 addEventListener('mousemove', e => {
   if (S.mode !== 'play' || Date.now() - lastTouch < 800) return;
   if (locked) look(e.movementX, e.movementY);
@@ -61,7 +61,7 @@ function holdBtn(id, on, off) {
 }
 holdBtn('tJump', () => input.jumpBtn = true, () => input.jumpBtn = false);
 holdBtn('tDig', () => input.digBtn = true, () => input.digBtn = false);
-holdBtn('tPlace', () => { if (S.mode === 'play') placeBlock(); });
+holdBtn('tPlace', () => { if (S.mode === 'play') { placeBlock(); input.useHeld = true; useCool = .35; } }, () => input.useHeld = false);
 holdBtn('tBag', () => setMode('bag')); holdBtn('tView', toggleView); holdBtn('tMenu', () => setMode('menu'));
 
 // ------------------------------------------------------------------ gamepad
@@ -70,17 +70,17 @@ function focusables() { const o = document.querySelector('.ov.open'); return o ?
 function updatePadFocus() { document.querySelectorAll('.pf').forEach(e => e.classList.remove('pf')); const f = focusables(); if (f[padFocus]) { f[padFocus].classList.add('pf'); f[padFocus].scrollIntoView({ block: 'nearest' }); } }
 function pollPad(dt) {
   const list = navigator.getGamepads ? navigator.getGamepads() : []; let gp = null; for (const p of list) if (p && p.connected) { gp = p; break; }
-  if (!gp) { input.pad = [0, 0]; input.padJump = input.padDig = input.padSprint = false; return; }
+  if (!gp) { input.pad = [0, 0]; input.padJump = input.padDig = input.padSprint = input.padUse = false; return; }
   const dz = v => Math.abs(v) < .16 ? 0 : (v - Math.sign(v) * .16) / .84;
   const now = gp.buttons.map(b => !!(b && (b.pressed || b.value > .35))), edge = i => now[i] && !padPrev[i];
   if (!padSeen && now.some(Boolean)) { padSeen = true; updateClickHint(); if (S.mode !== 'play') updatePadFocus(); }
   if (S.mode === 'play') {
     input.pad = [dz(gp.axes[0] || 0), dz(gp.axes[1] || 0)]; look(dz(gp.axes[2] || 0) * 2.8 * dt / .0026, dz(gp.axes[3] || 0) * 2.2 * dt / .0026);
-    input.padJump = !!now[0]; input.padDig = !!now[7]; input.padSprint = !!now[10];
-    if (edge(6)) placeBlock(); if (edge(4)) selectSlot(sel - 1); if (edge(5)) selectSlot(sel + 1); if (edge(3)) toggleView();
+    input.padJump = !!now[0]; input.padDig = !!now[7]; input.padSprint = !!now[10]; input.padUse = !!now[6];
+    if (edge(6)) { placeBlock(); useCool = .35; } if (edge(4)) selectSlot(sel - 1); if (edge(5)) selectSlot(sel + 1); if (edge(3)) toggleView();
     if (edge(2)) setMode('bag'); else if (edge(9) || edge(8)) setMode('menu');
   } else {
-    input.pad = [0, 0]; input.padJump = input.padDig = false;
+    input.pad = [0, 0]; input.padJump = input.padDig = input.padUse = false;
     const f = focusables();
     if (f.length) { padFocus = clamp(padFocus, 0, f.length - 1); const cur = f[padFocus], slot = cur && cur.dataset.slot != null; let mv = 0;
       if (edge(12)) mv = slot ? -9 : -1; if (edge(13)) mv = slot ? 9 : 1; if (edge(14)) mv = -1; if (edge(15)) mv = 1;
@@ -95,14 +95,17 @@ addEventListener('gamepadconnected', () => toast('Gamepad connected. Press Start
 // ------------------------------------------------------------------ main loop
 function resize() { const dpr = Math.min(devicePixelRatio || 1, isTouchUI() ? 1.5 : 2); cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr); S.dpr = dpr; restStick(); }
 addEventListener('resize', resize);
-let last = performance.now(), tt = 0, growAcc = 0, saveAcc = 0, hudAcc = 0;
+let last = performance.now(), tt = 0, growAcc = 0, saveAcc = 0, hudAcc = 0, aimShown = '';
 function step(dt) {
   tt += dt; pollPad(dt);
   if (S.mode === 'play') {
     S.time += dt * 2;                      // 2 game minutes a second: a day is 12 minutes
+    checkNewDay(); sleepTick(dt);          // crops grow and the weather changes at midnight
     updatePlayer(dt); computeCam(tt);
     S.target = raycast(S.eye[0], S.eye[1], S.eye[2], S.dir[0], S.dir[1], S.dir[2], 5);
+    useCool -= dt; if ((input.useHeld || input.padUse) && useCool <= 0 && inv[sel] && (inv[sel].id === HOE || inv[sel].id === CAN)) { placeBlock(); useCool = .2; }   // hold to keep tilling or watering
     updateDig(dt); waterTick(dt); decayTick(dt); entTick(dt); animJose(dt);
+    const aim = aimText(); if (aim !== aimShown) { aimShown = aim; $('aim').textContent = aim; }
     growAcc += dt; if (growAcc >= .5) { growTick(growAcc); growAcc = 0; }
     saveAcc += dt; if (saveAcc > 40) { saveAcc = 0; save(); }
   } else computeCam(tt);
@@ -111,7 +114,8 @@ function step(dt) {
 }
 function frame(now) { requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000); last = now; step(dt); render(tt); }
 // for testing: window.__jose lets a test drive the game without a screen
-window.__jose = { S, P, B, get, setBlock, get inv() { return inv; }, step: n => { for (let i = 0; i < n; i++) step(1 / 30); render(tt); }, setMode, input, opts, active, newWorld, placeBlock, selectSlot, addItem, get target() { return S.target; } };
+window.__jose = { S, P, B, get, setBlock, get inv() { return inv; }, step: n => { for (let i = 0; i < n; i++) step(1 / 30); render(tt); }, setMode, input, opts, active, newWorld, placeBlock, selectSlot, addItem, get target() { return S.target; },
+  crops, CROPS, HOE, CAN, SEED0, VEG0, idx, rainHere, newDay, checkNewDay, snapshot, applySave, atlas, giveStarterKit };
 
 // ------------------------------------------------------------------ start
 if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
@@ -120,7 +124,7 @@ function start(d) {
   let loaded = false;
   try { if (d && d.world) { applySave(d); loaded = true; } } catch (e) { loaded = false; }
   if (!loaded) try { const s = localStorage.getItem(SAVE_KEY); if (s) { applySave(JSON.parse(s)); loaded = true; } } catch (e) { loaded = false; }
-  if (!loaded) { S.seed = (Math.random() * 1e9) | 0; S.spawn = generate(S.seed); [P.x, P.y, P.z] = S.spawn; resetWorldState(); }
+  if (!loaded) { S.seed = (Math.random() * 1e9) | 0; S.spawn = generate(S.seed); [P.x, P.y, P.z] = S.spawn; giveStarterKit(); resetWorldState(); }
   if (loaded) { $('bPlay').textContent = 'Continue'; $('bNew').hidden = false; }
   renderHotbar(); syncMenu(); setMode('title');
   try { window.claude && window.claude.hot && window.claude.hot.snapshot(() => S.started ? snapshot() : {}); } catch (e) {}

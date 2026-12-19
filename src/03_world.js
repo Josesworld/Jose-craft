@@ -5,7 +5,7 @@ let world = new Uint8Array(WX * WY * WZ);
 const idx = (x, y, z) => (x * WZ + z) * WY + y;
 const inb = (x, y, z) => x >= 0 && z >= 0 && y >= 0 && x < WX && z < WZ && y < WY;
 function get(x, y, z) { if (y < 0) return B.BEDROCK; if (y >= WY) return B.AIR; if (x < 0 || z < 0 || x >= WX || z >= WZ) return y <= SEA ? B.OUT : B.AIR; return world[(x * WZ + z) * WY + y]; }
-const S = { mode: 'title', time: 420, seed: 1, spawn: [64.5, 23, 62.5], started: false, eye: [0, 0, 0], dir: [0, 0, 1], cam: [0, 0, 0], look: [0, 0, 1], camDist: 4, camWet: false, target: null, dpr: 1, back: 'title' };
+const S = { mode: 'title', time: 420, seed: 1, spawn: [64.5, 23, 62.5], started: false, eye: [0, 0, 0], dir: [0, 0, 1], cam: [0, 0, 0], look: [0, 0, 1], camDist: 4, camWet: false, target: null, dpr: 1, back: 'title', rain: false, lastDay: 0, sleepT: 0, sleepDone: false };
 const opts = { third: true, autojump: true, sound: true, sens: 1, far: 'far' };
 
 function generate(seed) {
@@ -49,6 +49,7 @@ function generate(seed) {
   set(64, 23, 57, B.AIR); set(64, 24, 57, B.AIR);
   [[61, 24, 54], [67, 24, 54], [63, 24, 51], [65, 24, 51]].forEach(([a, b, c]) => set(a, b, c, B.AIR));
   set(62, 23, 58, B.FLOWER); set(66, 23, 58, B.FLOWER);
+  set(62, 23, 52, B.BED);                    // Jose's bed, in the north-west corner of the cabin
   // trees
   const treeAt = (x, y, z) => {
     const th = 4 + (r() * 3 | 0); for (let i = 0; i < th; i++) set(x, y + i, z, B.LOG); const top = y + th;
@@ -77,7 +78,8 @@ function generate(seed) {
 // ------------------------------------------------------------------ inventory
 let inv = new Array(27).fill(null), sel = 0;
 function addItem(id, n) {
-  for (let i = 0; i < 27 && n > 0; i++) { const s = inv[i]; if (s && s.id === id && s.n < 99) { const k = Math.min(99 - s.n, n); s.n += k; n -= k; } }
-  for (let i = 0; i < 27 && n > 0; i++) if (!inv[i]) { const k = Math.min(99, n); inv[i] = { id, n: k }; n -= k; }
+  const mx = id >= 100 && ITEMS[id].max || 99;      // tools don't stack
+  for (let i = 0; i < 27 && n > 0; i++) { const s = inv[i]; if (s && s.id === id && s.n < mx) { const k = Math.min(mx - s.n, n); s.n += k; n -= k; } }
+  for (let i = 0; i < 27 && n > 0; i++) if (!inv[i]) { const k = Math.min(mx, n); inv[i] = { id, n: k }; n -= k; }
   renderHotbar(); if (S.mode === 'bag') renderBag(); return n;
 }

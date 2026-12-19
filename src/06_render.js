@@ -6,7 +6,9 @@ function skyState() {
   const m = S.time % 1440, ang = (m - 360) / 1440 * Math.PI * 2, sh = Math.sin(ang), Lt = smooth(-.18, .22, sh);
   let sky = mix3([.02, .03, .08], [.53, .77, .98], Lt); const du = clamp(1 - Math.abs(sh) / .28, 0, 1) * .6; sky = mix3(sky, [.98, .58, .36], du);
   let tint = mix3([.55, .62, 1], [1, 1, 1], Lt); tint = mix3(tint, [1, .82, .68], du * .5);
-  return { ang, sh, Lt, light: lerp(.3, 1, Lt), sky, tint };
+  let light = lerp(.3, 1, Lt);
+  if (S.rain) { sky = mix3(sky, mix3([.03, .04, .07], [.5, .55, .6], Lt), .7); light *= .8; }     // grey, wetter days
+  return { ang, sh, Lt, light, sky, tint };
 }
 function frustum(m) { const r = i => [m[i], m[4 + i], m[8 + i], m[12 + i]], r3 = r(3), out = [];
   for (const [a, s] of [[r(0), 1], [r(0), -1], [r(1), 1], [r(1), -1], [r(2), 1], [r(2), -1]]) out.push([r3[0] + s * a[0], r3[1] + s * a[1], r3[2] + s * a[2], r3[3] + s * a[3]]); return out; }
@@ -24,7 +26,7 @@ function render(tt) {
   // sky: stars, sun, moon
   gl.disable(gl.CULL_FACE); gl.depthMask(false); gl.enable(gl.BLEND);
   gl.uniform1f(L.uFogOn, 0); gl.uniform1f(L.uLight, 1); gl.uniform3fv(L.uTint, [1, 1, 1]); gl.uniform1f(L.uCut, .1);
-  if (!S.camWet) {
+  if (!S.camWet && !S.rain) {
     const night = 1 - sk.Lt; if (night > .03) { const m = M4(); mT(m, cam[0], cam[1], cam[2]); gl.uniform1f(L.uAlpha, night * .9); gl.uniform1f(L.uPt, Math.max(1, 1.6 * S.dpr)); drawM(starVB, m, gl.POINTS); gl.uniform1f(L.uPt, 1); }
     gl.uniform1f(L.uAlpha, 1); const sd = norm([Math.cos(sk.ang), Math.sin(sk.ang), .3]);
     drawM(sunVB, billboard([cam[0] + sd[0] * 300, cam[1] + sd[1] * 300, cam[2] + sd[2] * 300], 38));
@@ -48,6 +50,11 @@ function render(tt) {
   // water last, see-through
   gl.enable(gl.BLEND); gl.depthMask(false); gl.uniform1f(L.uCut, 0); gl.uniformMatrix4fv(L.uM, false, IDENT);
   for (const c of vis) drawVB(c.w);
+  if (S.rain && !S.camWet && rainHere(cam)) {
+    gl.uniform1f(L.uFogOn, 0); gl.uniform1f(L.uLight, 1); gl.uniform1f(L.uAlpha, .75); gl.uniform1f(L.uCut, .05); gl.uniform3fv(L.uTint, [.85, .92, 1]);
+    const f = (tt * 20) % 22; for (const k of [0, 22]) { const m = M4(); mT(m, cam[0], cam[1] - 11 - f + k, cam[2]); drawM(rainVB, m, gl.LINES); }
+    gl.uniform1f(L.uAlpha, 1);
+  }
   gl.depthMask(true); gl.disable(gl.BLEND);
 }
 function drawJose(tt) {

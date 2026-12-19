@@ -80,7 +80,7 @@ function buildChunk(ch) {
   const o = [], w = [], x0 = ch.cx * CS, z0 = ch.cz * CS;
   for (let x = x0; x < x0 + CS; x++) for (let z = z0; z < z0 + CS; z++) { const base = (x * WZ + z) * WY;
     for (let y = 0; y < WY; y++) { const b = world[base + y]; if (!b) continue; const d = BD[b];
-      if (d.cross) { emitCross(o, x, y, z, T[d.tiles[0]]); continue; }
+      if (d.cross) { emitCross(o, x, y, z, T[b === B.CROP ? cropTileAt(base + y) : d.tiles[0]]); continue; }
       const wat = b === B.WATER, low = wat && get(x, y + 1, z) !== B.WATER, dk = y < SEA ? clamp(1 - (SEA - y) * .07, .32, 1) : 1;
       for (let f = 0; f < 6; f++) { const F = FACES[f], nb = get(x + F.n[0], y + F.n[1], z + F.n[2]);
         if (BD[nb].opaque || (wat && nb === B.WATER)) continue;
@@ -126,3 +126,6 @@ const lineVB = (() => { const a = [], [u0, u1, v0, v1] = uvOf(T.black), u = (u0 
   for (let i = 0; i < 8; i++) P8.push([i & 1 ? hi : lo, i & 2 ? hi : lo, i & 4 ? hi : lo]);
   for (const [i, j] of [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]]) a.push(...P8[i], u, v, 1, ...P8[j], u, v, 1); return upload(a); })();
 const crackVB = [0, 1, 2, 3, 4].map(s => upload(boxArr([], -.002, -.002, -.002, 1.002, 1.002, 1.002, 'crack' + s)));
+// rain: short falling streaks inside a box round the camera (drawn twice, one box above the other, so it can loop)
+const rainVB = (() => { const a = [], r = mulberry32(5), [u0, u1, v0, v1] = uvOf(T.white), u = (u0 + u1) / 2, v = (v0 + v1) / 2;
+  for (let i = 0; i < 700; i++) { const x = (r() - .5) * 30, z = (r() - .5) * 30, y = r() * 22; a.push(x, y, z, u, v, .8, x - .06, y - 1.3, z, u, v, 1); } return upload(a); })();

@@ -5,7 +5,9 @@ const GROW = new Set([B.MUD, B.SPROUT, B.DIRT, B.GRASS, B.SAPLING]);
 const waterQ = [], decay = [], ents = [], parts = [];
 function watchGrow(x, y, z) { if (!inb(x, y, z)) return; const i = idx(x, y, z), b = world[i]; if (GROW.has(b) && !active.has(i)) active.set(i, { t: 0, g: b === B.SAPLING ? 100 + Math.random() * 80 : 0 }); }
 function setBlock(x, y, z, id) {
-  if (!inb(x, y, z)) return; const i = idx(x, y, z); if (world[i] === id) return; world[i] = id;
+  if (!inb(x, y, z)) return; const i = idx(x, y, z); const old = world[i]; if (old === id) return; world[i] = id;
+  if (old === B.CROP) crops.delete(i);                                                      // a plant that is replaced is gone
+  if (y > 0 && BD[id].solid && isFarm(world[i - 1])) world[i - 1] = B.DIRT;                 // building on tilled soil packs it back to dirt
   for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) { const a = x + dx, c = z + dz; if (a >= 0 && c >= 0 && a < WX && c < WZ) markDirty(a, c); }
   for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) watchGrow(x + dx, y + dy, z + dz);
   if (id === B.AIR) waterQ.push([x, y, z, 24]);
@@ -92,11 +94,12 @@ function moveAxis(ax, d) {
   else if (ax === 2) { P.z = d > 0 ? Math.floor(P.z + PW + d) - PW - 1e-3 : Math.floor(P.z - PW + d) + 1 + PW + 1e-3; P.vz = 0; }
   else { if (d > 0) P.y = Math.floor(P.y + PH + d) - PH - 1e-3; else { P.y = Math.floor(P.y + d) + 1; P.onGround = true; } P.vy = 0; }
 }
-const input = { keys: new Set(), mouseDig: false, digBtn: false, jumpBtn: false, stick: [0, 0], pad: [0, 0], padJump: false, padDig: false, padSprint: false };
+const input = { keys: new Set(), mouseDig: false, digBtn: false, jumpBtn: false, stick: [0, 0], pad: [0, 0], padJump: false, padDig: false, padSprint: false, useHeld: false, padUse: false };
 function updatePlayer(dt) {
   const k = input.keys; let fx = 0, fz = 0;
   if (k.has('KeyW') || k.has('ArrowUp')) fz += 1; if (k.has('KeyS') || k.has('ArrowDown')) fz -= 1; if (k.has('KeyD') || k.has('ArrowRight')) fx += 1; if (k.has('KeyA') || k.has('ArrowLeft')) fx -= 1;
   fx += input.stick[0] + input.pad[0]; fz -= input.stick[1] + input.pad[1];
+  if (S.sleepT > 0) { fx = fz = 0; }                       // Jose stands still while he sleeps
   let len = Math.hypot(fx, fz); if (len > 1) { fx /= len; fz /= len; len = 1; }
   const sy = Math.sin(P.yaw), cy = Math.cos(P.yaw), wx = sy * fz - cy * fx, wz = cy * fz + sy * fx;
   const sprint = k.has('ShiftLeft') || k.has('ShiftRight') || input.padSprint;
@@ -144,23 +147,30 @@ function updateDig(dt) {
   const tg = S.target, want = input.mouseDig || input.digBtn || input.padDig;
   if (!want || !tg) { dig.on = false; dig.p = 0; return; }
   if (!dig.on || dig.x !== tg.x || dig.y !== tg.y || dig.z !== tg.z) { dig.on = true; dig.x = tg.x; dig.y = tg.y; dig.z = tg.z; dig.p = 0; dig.warned = false; }
-  const hd = BD[tg.b].hard; if (hd < 0) { if (!dig.warned) { toast("That's bedrock. It won't budge."); dig.warned = true; } return; }
+  const hd = tg.b === B.CROP ? cropHard(tg.x, tg.y, tg.z) : BD[tg.b].hard; if (hd < 0) { if (!dig.warned) { toast("That's bedrock. It won't budge."); dig.warned = true; } return; }
   dig.p += dt / Math.max(hd, .05); dig.snd -= dt; if (dig.snd <= 0) { digSound(tg.b, false); dig.snd = .22; }
   if (dig.p >= 1) { breakBlock(tg.x, tg.y, tg.z); dig.on = false; dig.p = 0; S.target = null; }
 }
 function giveOrDrop(id, n, x, y, z) { const left = addItem(id, n); if (left > 0) { spawnItem(id, left, x, y, z); toast('Your bag is full.'); } else popSlot(id); }
 function breakBlock(x, y, z) {
-  const b = get(x, y, z), d = BD[b]; setBlock(x, y, z, B.AIR); spawnParticles(x, y, z, b); digSound(b, true);
+  const b = get(x, y, z), d = BD[b]; if (b === B.CROP) { digCrop(x, y, z); return; }
+  setBlock(x, y, z, B.AIR); spawnParticles(x, y, z, b); digSound(b, true);
   let drop = d.drop; if (b === B.LEAVES && Math.random() < .2) drop = B.SAPLING;
+  if (b === B.TALLGRASS && Math.random() < .12) drop = SEED0 + (Math.random() * CROPS.length | 0);     // long grass sometimes hides a seed
   if (drop) giveOrDrop(drop, 1, x + .5, y + .5, z + .5);
-  const up = get(x, y + 1, z); if (BD[up].cross) { setBlock(x, y + 1, z, B.AIR); if (BD[up].drop) giveOrDrop(BD[up].drop, 1, x + .5, y + 1.5, z + .5); }
+  const up = get(x, y + 1, z); if (up === B.CROP) uprootCrop(x, y + 1, z); else if (BD[up].cross) { setBlock(x, y + 1, z, B.AIR); if (BD[up].drop) giveOrDrop(BD[up].drop, 1, x + .5, y + 1.5, z + .5); }
   if (b === B.LOG) scheduleLeafCheck(x, y, z);
   if (b === B.MUD && !S.toldMud) { S.toldMud = true; toast('Mud! Put it on dry ground away from water and watch it turn into grass.', 5); }
 }
+// "Use" button: sleeps in a bed, does the farming jobs (hoe, watering can, seeds), or places a block
 function placeBlock() {
-  const tg = S.target; if (!tg) return; const it = inv[sel];
+  if (S.sleepT > 0) return;
+  const tg = S.target, it = inv[sel];
+  if (tg && tg.b === B.BED && !(it && it.id === B.BED)) { trySleep(); return; }
+  if (it && useFarmItem(it, tg)) return;
+  if (!tg) return;
   if (!it) { toast('Pick something from your hotbar to place.'); return; }
-  if (!placeable(it.id)) { toast(itemName(it.id) + " can't be placed. You'll make tools with it later."); return; }
+  if (!placeable(it.id)) { toast(isVeg(it.id) ? 'Keep your ' + itemName(it.id).toLowerCase() + ' to sell later (selling comes in stage 4).' : itemName(it.id) + " can't be placed. You'll make tools with it later."); return; }
   let x = tg.x + tg.nx, y = tg.y + tg.ny, z = tg.z + tg.nz;
   if (tg.b === B.TALLGRASS) { x = tg.x; y = tg.y; z = tg.z; }
   if (!inb(x, y, z)) return; const cur = get(x, y, z); if (cur !== B.AIR && cur !== B.WATER && cur !== B.TALLGRASS) return;
