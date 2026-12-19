@@ -1,0 +1,128 @@
+
+// ------------------------------------------------------------------ WebGL setup
+const cv = $('gl');
+const gl = cv.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'high-performance' }) || cv.getContext('experimental-webgl');
+if (!gl) { document.body.innerHTML = '<p style="padding:2em;font-size:18px">Sorry, this browser can\'t show 3D graphics (WebGL is switched off or not supported).</p>'; throw new Error('no webgl'); }
+const VS = 'attribute vec3 aP;attribute vec2 aT;attribute float aS;uniform mat4 uPV,uM;uniform vec3 uCam;uniform float uPt;varying vec2 vT;varying float vS;varying float vD;' +
+  'void main(){vec4 w=uM*vec4(aP,1.0);gl_Position=uPV*w;vT=aT;vS=aS;vD=distance(w.xyz,uCam);gl_PointSize=uPt;}';
+const FS = 'precision mediump float;uniform sampler2D uTex;uniform vec3 uFog,uTint;uniform float uNear,uFar,uFogOn,uAlpha,uCut,uLight;varying vec2 vT;varying float vS;varying float vD;' +
+  'void main(){vec4 t=texture2D(uTex,vT);if(t.a<uCut)discard;vec3 c=t.rgb*vS*uLight*uTint;float f=clamp((vD-uNear)/(uFar-uNear),0.0,1.0)*uFogOn;gl_FragColor=vec4(mix(c,uFog,f),t.a*uAlpha);}';
+function shader(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+const prog = gl.createProgram(); gl.attachShader(prog, shader(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FS));
+gl.bindAttribLocation(prog, 0, 'aP'); gl.bindAttribLocation(prog, 1, 'aT'); gl.bindAttribLocation(prog, 2, 'aS'); gl.linkProgram(prog);
+if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+gl.useProgram(prog);
+const L = {}; ['uPV', 'uM', 'uCam', 'uPt', 'uTex', 'uFog', 'uTint', 'uNear', 'uFar', 'uFogOn', 'uAlpha', 'uCut', 'uLight'].forEach(n => L[n] = gl.getUniformLocation(prog, n));
+gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1); gl.enableVertexAttribArray(2);
+const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+gl.uniform1i(L.uTex, 0);
+gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+function upload(arr, old) {
+  if (old && old.buf) gl.deleteBuffer(old.buf);
+  if (!arr.length) return { buf: null, count: 0 };
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW);
+  return { buf, count: arr.length / 6 };
+}
+function drawVB(vb, mode) {
+  if (!vb || !vb.buf) return; gl.bindBuffer(gl.ARRAY_BUFFER, vb.buf);
+  gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 24, 12); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 24, 20);
+  gl.drawArrays(mode == null ? gl.TRIANGLES : mode, 0, vb.count);
+}
+// ------------------------------------------------------------------ matrices (column-major)
+const M4 = () => { const m = new Float32Array(16); m[0] = m[5] = m[10] = m[15] = 1; return m; };
+function mMul(a, b) { const o = new Float32Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; o[i * 4 + j] = s; } return o; }
+function mT(m, x, y, z) { m[12] += m[0] * x + m[4] * y + m[8] * z; m[13] += m[1] * x + m[5] * y + m[9] * z; m[14] += m[2] * x + m[6] * y + m[10] * z; m[15] += m[3] * x + m[7] * y + m[11] * z; return m; }
+function mRY(m, a) { const c = Math.cos(a), s = Math.sin(a); for (let i = 0; i < 4; i++) { const p = m[i], q = m[8 + i]; m[i] = p * c - q * s; m[8 + i] = p * s + q * c; } return m; }
+function mRX(m, a) { const c = Math.cos(a), s = Math.sin(a); for (let i = 0; i < 4; i++) { const p = m[4 + i], q = m[8 + i]; m[4 + i] = p * c + q * s; m[8 + i] = -p * s + q * c; } return m; }
+function mS(m, x, y, z) { for (let i = 0; i < 4; i++) { m[i] *= x; m[4 + i] *= y; m[8 + i] *= z; } return m; }
+function perspective(o, fovy, asp, n, f) { const t = 1 / Math.tan(fovy / 2); o.fill(0); o[0] = t / asp; o[5] = t; o[10] = (f + n) / (n - f); o[11] = -1; o[14] = 2 * f * n / (n - f); return o; }
+function lookDir(o, e, d) {
+  const f = norm(d), s = norm([f[1] * 0 - f[2] * 1, f[2] * 0 - f[0] * 0, f[0] * 1 - f[1] * 0]), u = [s[1] * f[2] - s[2] * f[1], s[2] * f[0] - s[0] * f[2], s[0] * f[1] - s[1] * f[0]];
+  o[0] = s[0]; o[4] = s[1]; o[8] = s[2]; o[1] = u[0]; o[5] = u[1]; o[9] = u[2]; o[2] = -f[0]; o[6] = -f[1]; o[10] = -f[2]; o[3] = o[7] = o[11] = 0;
+  o[12] = -(s[0] * e[0] + s[1] * e[1] + s[2] * e[2]); o[13] = -(u[0] * e[0] + u[1] * e[1] + u[2] * e[2]); o[14] = f[0] * e[0] + f[1] * e[1] + f[2] * e[2]; o[15] = 1; return o;
+}
+const IDENT = M4();
+
+// ------------------------------------------------------------------ chunk meshes
+const FACES = [
+  { n: [1, 0, 0], c: [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]], s: .8 },
+  { n: [-1, 0, 0], c: [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]], s: .8 },
+  { n: [0, 1, 0], c: [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]], s: 1, top: 1 },
+  { n: [0, -1, 0], c: [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]], s: .5, bot: 1 },
+  { n: [0, 0, 1], c: [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]], s: .65 },
+  { n: [0, 0, -1], c: [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]], s: .65 }];
+const UNDER = { n: [0, -1, 0], c: [[0, 1, 0], [1, 1, 0], [1, 1, 1], [0, 1, 1]], s: .6, top: 1 };
+FACES.forEach(F => { const ax = [0, 1, 2].filter(a => F.n[a] === 0); F.ao = F.c.map(c => { const o = [...F.n], p = [...F.n], q = [...F.n]; o[ax[0]] += c[ax[0]] ? 1 : -1; p[ax[1]] += c[ax[1]] ? 1 : -1; q[ax[0]] += c[ax[0]] ? 1 : -1; q[ax[1]] += c[ax[1]] ? 1 : -1; return [o, p, q]; }); });
+const AOS = [.5, .68, .84, 1];
+const occ = (x, y, z) => { const b = get(x, y, z); return BD[b].opaque ? 1 : 0; };
+function uvOf(tile) { return [tile[0] * TU + EPS, (tile[0] + 1) * TU - EPS, tile[1] * TU + EPS, (tile[1] + 1) * TU - EPS]; }
+function emitFace(a, x, y, z, F, tile, water, low, dk) {
+  const [u0, u1, v0, v1] = uvOf(tile), U = [u0, u1, u1, u0], V = [v1, v1, v0, v0], ao = [3, 3, 3, 3];
+  if (!water) for (let i = 0; i < 4; i++) { const [o, p, q] = F.ao[i], s1 = occ(x + o[0], y + o[1], z + o[2]), s2 = occ(x + p[0], y + p[1], z + p[2]), cr = occ(x + q[0], y + q[1], z + q[2]); ao[i] = (s1 && s2) ? 0 : 3 - (s1 + s2 + cr); }
+  const ord = (ao[0] + ao[2] > ao[1] + ao[3]) ? [0, 1, 3, 1, 2, 3] : [0, 1, 2, 0, 2, 3];
+  for (const i of ord) { const c = F.c[i]; a.push(x + c[0], y + c[1] - (low && c[1] ? .12 : 0), z + c[2], U[i], V[i], F.s * AOS[ao[i]] * dk); }
+}
+function emitCross(a, x, y, z, tile) {
+  const [u0, u1, v0, v1] = uvOf(tile);
+  for (const [p0, q0, p1, q1] of [[.15, .15, .85, .85], [.85, .15, .15, .85]]) {
+    const v = [[x + p0, y, z + q0, u0, v1], [x + p1, y, z + q1, u1, v1], [x + p1, y + 1, z + q1, u1, v0], [x + p0, y + 1, z + q0, u0, v0]];
+    for (const i of [0, 1, 2, 0, 2, 3]) a.push(...v[i], .95); for (const i of [0, 2, 1, 0, 3, 2]) a.push(...v[i], .8);
+  }
+}
+const chunks = []; for (let cx = 0; cx < NCX; cx++) for (let cz = 0; cz < NCZ; cz++) chunks.push({ cx, cz, o: null, w: null, dirty: true });
+const chunkAt = (x, z) => chunks[(x >> 4) * NCZ + (z >> 4)];
+function buildChunk(ch) {
+  const o = [], w = [], x0 = ch.cx * CS, z0 = ch.cz * CS;
+  for (let x = x0; x < x0 + CS; x++) for (let z = z0; z < z0 + CS; z++) { const base = (x * WZ + z) * WY;
+    for (let y = 0; y < WY; y++) { const b = world[base + y]; if (!b) continue; const d = BD[b];
+      if (d.cross) { emitCross(o, x, y, z, T[d.tiles[0]]); continue; }
+      const wat = b === B.WATER, low = wat && get(x, y + 1, z) !== B.WATER, dk = y < SEA ? clamp(1 - (SEA - y) * .07, .32, 1) : 1;
+      for (let f = 0; f < 6; f++) { const F = FACES[f], nb = get(x + F.n[0], y + F.n[1], z + F.n[2]);
+        if (BD[nb].opaque || (wat && nb === B.WATER)) continue;
+        const tile = T[d.tiles[F.top ? 0 : F.bot ? 1 : 2]];
+        if (wat) { emitFace(w, x, y, z, F, tile, true, low, 1); if (F.top) emitFace(w, x, y, z, UNDER, tile, true, low, 1); }
+        else emitFace(o, x, y, z, F, tile, false, false, dk); } } }
+  ch.o = upload(o, ch.o); ch.w = upload(w, ch.w); ch.dirty = false;
+}
+function markDirty(x, z) { const c = chunkAt(x, z); if (c) c.dirty = true; }
+function rebuildDirty(max) { let n = 0; for (const c of chunks) if (c.dirty) { buildChunk(c); if (++n >= max) break; } }
+
+// ------------------------------------------------------------------ small meshes: Jose, items, sky
+const CHS = [.82, .82, 1, .55, .92, .7];
+function boxArr(a, x0, y0, z0, x1, y1, z1, tiles, sub) {
+  for (let f = 0; f < 6; f++) { const F = FACES[f], t = T[typeof tiles === 'string' ? tiles : tiles[f]]; let [u0, u1, v0, v1] = uvOf(t);
+    if (sub) { const du = u1 - u0, dv = v1 - v0; u0 += du * sub[0]; u1 = u0 + du * sub[2]; v0 += dv * sub[1]; v1 = v0 + dv * sub[2]; }
+    const U = [u0, u1, u1, u0], V = [v1, v1, v0, v0];
+    for (const i of [0, 1, 2, 0, 2, 3]) { const c = F.c[i]; a.push(x0 + (x1 - x0) * c[0], y0 + (y1 - y0) * c[1], z0 + (z1 - z0) * c[2], U[i], V[i], CHS[f]); } }
+  return a;
+}
+const MESH = {
+  leg: upload(boxArr([], -2, -12, -2, 2, 0, 2, ['leg', 'leg', 'jeans', 'boot', 'leg', 'leg'])),
+  body: upload(boxArr([], -4, 12, -2, 4, 24, 2, ['plaid', 'plaid', 'plaid', 'jeans', 'torsoFront', 'torsoBack'])),
+  arm: upload(boxArr([], -2, -10, -2, 2, 2, 2, ['sleeve', 'sleeve', 'plaid', 'skin', 'sleeve', 'sleeve'])),
+  head: upload(boxArr([], -4, 0, -4, 4, 8, 4, ['headSideA', 'headSideB', 'hair', 'beard', 'face', 'headBack'])),
+  brim: upload(boxArr([], -6, 6.4, -6, 6, 7.4, 6, 'straw')),
+  crown: upload(boxArr([], -4.4, 7.4, -4.4, 4.4, 10.4, 4.4, ['hatSide', 'hatSide', 'straw', 'straw', 'hatSide', 'hatSide'])) };
+function cardArr(tn) { const [u0, u1, v0, v1] = uvOf(T[tn]), v = [[-.5, -.5, 0, u0, v1], [.5, -.5, 0, u1, v1], [.5, .5, 0, u1, v0], [-.5, .5, 0, u0, v0]], a = [];
+  for (const i of [0, 1, 2, 0, 2, 3]) a.push(...v[i], 1); for (const i of [0, 2, 1, 0, 3, 2]) a.push(...v[i], .8); return a; }
+const itemVB = {}, partVB = {};
+function itemMesh(id) { if (itemVB[id]) return itemVB[id]; let a;
+  if (id >= 100 || BD[id].cross) a = cardArr(id >= 100 ? ITEMS[id].tile : BD[id].tiles[0]);
+  else { const t = BD[id].tiles; a = boxArr([], -.5, -.5, -.5, .5, .5, .5, [t[2], t[2], t[0], t[1], t[2], t[2]]); }
+  return itemVB[id] = upload(a); }
+function partMesh(id) { if (partVB[id]) return partVB[id]; const t = BD[id].tiles || ['white', 'white', 'white']; return partVB[id] = upload(boxArr([], -.5, -.5, -.5, .5, .5, .5, t[2], [.3, .35, .3])); }
+const sunVB = upload(cardArr('sun')), moonVB = upload(cardArr('moon'));
+const starVB = (() => { const a = [], r = mulberry32(99), [u0, u1, v0, v1] = uvOf(T.white), u = (u0 + u1) / 2, v = (v0 + v1) / 2;
+  for (let i = 0; i < 500; i++) { const th = r() * Math.PI * 2, ph = Math.acos(r() * .95 + .05); a.push(Math.sin(ph) * Math.cos(th) * 250, Math.cos(ph) * 250, Math.sin(ph) * Math.sin(th) * 250, u, v, .4 + r() * .6); } return upload(a); })();
+const seaVB = (() => { const a = [], [u0, u1, v0, v1] = uvOf(T.sea), u = (u0 + u1) / 2, v = (v0 + v1) / 2, y = SEA + .88, F = 700;
+  const rect = (x0, z0, x1, z1) => { const p = [[x0, z1], [x1, z1], [x1, z0], [x0, z0]]; for (const i of [0, 1, 2, 0, 2, 3]) a.push(p[i][0], y, p[i][1], u, v, 1); };
+  rect(-F, -F, WX + F, 0); rect(-F, WZ, WX + F, WZ + F); rect(-F, 0, 0, WZ); rect(WX, 0, WX + F, WZ); return upload(a); })();
+const lineVB = (() => { const a = [], [u0, u1, v0, v1] = uvOf(T.black), u = (u0 + u1) / 2, v = (v0 + v1) / 2, lo = -.004, hi = 1.004, P8 = [];
+  for (let i = 0; i < 8; i++) P8.push([i & 1 ? hi : lo, i & 2 ? hi : lo, i & 4 ? hi : lo]);
+  for (const [i, j] of [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]]) a.push(...P8[i], u, v, 1, ...P8[j], u, v, 1); return upload(a); })();
+const crackVB = [0, 1, 2, 3, 4].map(s => upload(boxArr([], -.002, -.002, -.002, 1.002, 1.002, 1.002, 'crack' + s)));

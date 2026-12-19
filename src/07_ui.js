@@ -1,0 +1,99 @@
+
+// ------------------------------------------------------------------ hotbar, bag, messages
+const hbSlots = [];
+for (let i = 0; i < 9; i++) { const b = document.createElement('button'); b.type = 'button'; b.className = 'slot'; b.innerHTML = '<img alt=""><b></b>';
+  b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); selectSlot(i); }); $('hotbar').appendChild(b); hbSlots.push(b); }
+function paintSlot(el, s) { const img = el.firstChild; if (s) { if (img.dataset.id != s.id) { img.src = icon(s.id); img.dataset.id = s.id; } img.style.visibility = 'visible'; el.lastChild.textContent = s.n > 1 ? s.n : ''; el.title = itemName(s.id); } else { img.style.visibility = 'hidden'; img.dataset.id = ''; el.lastChild.textContent = ''; el.title = ''; } }
+function renderHotbar() { for (let i = 0; i < 9; i++) { paintSlot(hbSlots[i], inv[i]); hbSlots[i].classList.toggle('sel', i === sel); } }
+function selectSlot(i) { sel = (i + 9) % 9; renderHotbar(); const s = inv[sel]; showName(s ? itemName(s.id) + (s.n > 1 ? ' \u00d7' + s.n : '') : 'Empty hand'); }
+function popSlot(id) { const i = inv.findIndex(s => s && s.id === id); if (i >= 0 && i < 9) { const el = hbSlots[i]; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } }
+let held = -1;
+function renderBag() {
+  const g = $('bagGrid');
+  if (!g.children.length) { const order = []; for (let i = 9; i < 27; i++) order.push(i); for (let i = 0; i < 9; i++) order.push(i);
+    order.forEach((k, j) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'slot' + (j >= 18 ? ' hot' : ''); b.dataset.slot = k; b.innerHTML = '<img alt=""><b></b>'; b.addEventListener('click', () => bagTap(k)); g.appendChild(b); }); }
+  for (const b of g.children) { const k = +b.dataset.slot; paintSlot(b, inv[k]); b.classList.toggle('held', k === held); b.classList.toggle('sel', k === sel); }
+  const h = held >= 0 && inv[held];
+  $('bagInfo').textContent = h ? 'Holding ' + itemName(h.id) + ' \u00d7' + h.n + '. Tap another slot to move it there.' : 'Tap an item, then tap another slot to move it. The bottom row is your hotbar.';
+}
+function bagTap(k) {
+  if (held < 0) { if (inv[k]) held = k; }
+  else { if (held !== k) { const a = inv[held], b = inv[k]; if (a && b && a.id === b.id && b.n < 99) { const m = Math.min(99 - b.n, a.n); b.n += m; a.n -= m; if (a.n <= 0) inv[held] = null; } else { inv[held] = b; inv[k] = a; } } held = -1; }
+  renderBag(); renderHotbar();
+}
+let toastT = 0, nameT = 0;
+function toast(msg, secs) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), (secs || 3.5) * 1000); }
+function showName(s) { const n = $('itemName'); n.textContent = s; n.style.opacity = 1; clearTimeout(nameT); nameT = setTimeout(() => n.style.opacity = 0, 1400); }
+function clockText() { const m = Math.floor(S.time % 1440), day = Math.floor(S.time / 1440) + 1; let h = Math.floor(m / 60); const mi = Math.floor(m % 60 / 10) * 10, ap = h < 12 ? 'am' : 'pm'; h = h % 12 || 12; return 'Day ' + day + ', ' + h + ':' + String(mi).padStart(2, '0') + ' ' + ap; }
+const isTouchUI = () => document.body.classList.contains('touch');
+function firstHints() {
+  const t = isTouchUI(), pad = !!padSeen;
+  const dig = t ? 'Hold Dig' : pad ? 'Hold RT' : 'Hold the left mouse button', place = t ? 'tap Place' : pad ? 'press LT' : 'right-click';
+  toast("Welcome to Jose's hideout! " + dig + ' on a tree trunk to collect logs.', 6);
+  setTimeout(() => S.mode === 'play' && toast('Then ' + place + ' to build with what you collect.', 5), 6500);
+  setTimeout(() => S.mode === 'play' && toast("Dig mud from the pond's edge. On dry ground it grows into grass.", 6), 12500);
+}
+
+// ------------------------------------------------------------------ modes and menus
+function openOv(id) { document.querySelectorAll('.ov').forEach(o => o.classList.toggle('open', o.id === id)); padFocus = 0; if (padSeen) updatePadFocus(); }
+function setMode(m) {
+  const was = S.mode; S.mode = m; document.body.dataset.mode = m;
+  input.keys.clear(); input.mouseDig = input.digBtn = input.jumpBtn = false; input.stick = [0, 0];
+  if (m === 'play') { openOv(null); lockPointer(); }
+  else { if (document.pointerLockElement) document.exitPointerLock(); }
+  if (m === 'menu') { syncMenu(); openOv('ovMenu'); if (was === 'play') save(); }
+  else if (m === 'bag') { held = -1; renderBag(); openOv('ovBag'); }
+  else if (m === 'help') { S.back = was === 'help' ? S.back : was; openOv('ovHelp'); }
+  else if (m === 'title') openOv('ovTitle');
+  updateClickHint();
+}
+function toggleView() { opts.third = !opts.third; toast(opts.third ? 'Camera: behind Jose' : "Camera: Jose's eyes", 1.6); syncMenu(); }
+function syncMenu() {
+  $('mView').textContent = 'Camera: ' + (opts.third ? 'behind' : 'eyes'); $('mJump').textContent = 'Auto-jump: ' + (opts.autojump ? 'on' : 'off');
+  $('mSound').textContent = 'Sound: ' + (opts.sound ? 'on' : 'off'); $('mFar').textContent = 'View: ' + (opts.far === 'near' ? 'near (faster)' : 'far'); $('mSens').value = opts.sens;
+}
+const confirmBtn = (el, label, ask, fn) => { let armed = 0; el.textContent = label; el.addEventListener('click', () => { if (armed) { clearTimeout(armed); armed = 0; el.textContent = label; fn(); } else { el.textContent = ask; armed = setTimeout(() => { armed = 0; el.textContent = label; }, 3500); } }); };
+$('bPlay').addEventListener('click', () => { audio(); setMode('play'); if (!S.started) { S.started = true; save(); firstHints(); } });
+$('bHow').addEventListener('click', () => setMode('help'));
+confirmBtn($('bNew'), 'New world', 'Tap again: this replaces your saved world', () => { newWorld(); audio(); setMode('play'); firstHints(); });
+$('mResume').addEventListener('click', () => setMode('play'));
+$('mView').addEventListener('click', toggleView);
+$('mJump').addEventListener('click', () => { opts.autojump = !opts.autojump; syncMenu(); });
+$('mSound').addEventListener('click', () => { opts.sound = !opts.sound; syncMenu(); });
+$('mFar').addEventListener('click', () => { opts.far = opts.far === 'near' ? 'far' : 'near'; syncMenu(); });
+$('mSens').addEventListener('input', e => { opts.sens = +e.target.value; });
+$('mSave').addEventListener('click', () => { if (save()) toast('Saved.', 1.5); });
+$('mHow').addEventListener('click', () => setMode('help'));
+$('hBack').addEventListener('click', () => setMode(S.back || 'title'));
+$('bagClose').addEventListener('click', () => setMode('play'));
+$('mExport').addEventListener('click', () => { const txt = JSON.stringify(snapshot()); if (window.top !== window) { (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast('Save copied. Paste it into a new text file and name it jose-save.json to keep it.', 6), () => toast("This page can't export here. Open the game from GitHub to export saves.", 5)); return; } const blob = new Blob([txt], { type: 'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'jose-hideout-3d-save.json'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); });
+$('mImport').addEventListener('click', () => $('importFile').click());
+$('importFile').addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; const rd = new FileReader();
+  rd.onload = () => { try { applySave(JSON.parse(rd.result)); save(); syncMenu(); toast('Save loaded. Press Resume.'); } catch (err) { toast("That file isn't a Jose's Hideout 3D save."); } e.target.value = ''; }; rd.readAsText(f); });
+confirmBtn($('mNew'), 'New world', 'Tap again: this wipes your world', () => { newWorld(); setMode('play'); firstHints(); });
+
+// ------------------------------------------------------------------ saving (in this browser, plus export/import)
+const SAVE_KEY = 'jose-hideout-3d-v1';
+function b64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+function unb64(s) { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
+function rleEncode() { const out = []; let prev = world[0], run = 1; for (let i = 1; i < world.length; i++) { const v = world[i]; if (v === prev && run < 255) run++; else { out.push(run, prev); prev = v; run = 1; } } out.push(run, prev); return b64(new Uint8Array(out)); }
+function rleDecode(s) { const u = unb64(s), w = new Uint8Array(WX * WY * WZ); let p = 0; for (let i = 0; i + 1 < u.length; i += 2) { w.fill(u[i + 1], p, p + u[i]); p += u[i]; } if (p !== w.length) throw new Error('bad world'); return w; }
+function snapshot() { return { v: 1, game: 'jose-hideout-3d', seed: S.seed, time: S.time, spawn: S.spawn, world: rleEncode(), p: [P.x, P.y, P.z, P.yaw, P.pitch], inv: inv.map(s => s ? [s.id, s.n] : 0), sel,
+  active: [...active].map(([i, a]) => [i, Math.round(a.t * 10) / 10, Math.round(a.g)]), ents: ents.map(e => [e.id, e.n, +e.x.toFixed(2), +e.y.toFixed(2), +e.z.toFixed(2)]), opts, toldMud: !!S.toldMud }; }
+let saveWarned = false;
+function save() { if (!S.started) return false; try { localStorage.setItem(SAVE_KEY, JSON.stringify(snapshot())); return true; } catch (e) { if (!saveWarned) { saveWarned = true; toast("This browser won't keep your world. Use Menu, Export save to keep a copy."); } return false; } }
+function applySave(o) {
+  if (!o || o.game !== 'jose-hideout-3d') throw new Error('not a save');
+  world = rleDecode(o.world); S.seed = o.seed; S.time = o.time; S.spawn = o.spawn; [P.x, P.y, P.z, P.yaw, P.pitch] = o.p; P.bodyYaw = P.yaw;
+  inv = (o.inv || []).map(s => s ? { id: s[0], n: s[1] } : null); while (inv.length < 27) inv.push(null); sel = o.sel || 0;
+  active.clear(); (o.active || []).forEach(([i, t, g]) => active.set(i, { t, g })); ents.length = 0; (o.ents || []).forEach(([id, n, x, y, z]) => ents.push({ id, n, x, y, z, vx: 0, vy: 0, vz: 0, age: 1, spin: Math.random() * 6 }));
+  Object.assign(opts, o.opts || {}); S.toldMud = !!o.toldMud; S.started = true; resetWorldState();
+  let guard = 0; while (hits(P.x, P.y, P.z) && guard++ < 70) P.y += 1;
+}
+function resetWorldState() { waterQ.length = 0; decay.length = 0; parts.length = 0; P.vx = P.vy = P.vz = 0; for (const c of chunks) buildChunk(c); renderHotbar(); }
+function newWorld() {
+  S.seed = (Math.random() * 1e9) | 0; S.spawn = generate(S.seed); S.time = 420; inv = new Array(27).fill(null); sel = 0; active.clear(); ents.length = 0; S.toldMud = false;
+  [P.x, P.y, P.z] = S.spawn; P.yaw = P.bodyYaw = Math.PI; P.pitch = -.15; S.started = true; resetWorldState(); save();
+}
+addEventListener('pagehide', () => save());
+document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); if (S.mode === 'play' && isTouchUI()) setMode('menu'); } });

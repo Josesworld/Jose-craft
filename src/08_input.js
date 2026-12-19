@@ -1,0 +1,131 @@
+
+// ------------------------------------------------------------------ keyboard and mouse
+let locked = false, lockWorked = false, dragMode = false, lastTouch = 0;
+const drag = { x: 0, y: 0, moved: false };
+function look(dx, dy, k) { k = (k || .0026) * opts.sens; P.yaw -= dx * k; P.pitch = clamp(P.pitch - dy * k, -1.5, 1.5); }
+function lockPointer() { if (isTouchUI() || dragMode || locked || !cv.requestPointerLock) return; try { const p = cv.requestPointerLock(); if (p && p.catch) p.catch(lockFail); } catch (e) { lockFail(); } }
+function lockFail() { if (!lockWorked && !dragMode) { dragMode = true; toast('Hold a mouse button and drag to look around.'); } updateClickHint(); }
+function updateClickHint() { $('clickHint').style.display = S.mode === 'play' && !locked && !dragMode && !isTouchUI() && !padSeen ? 'block' : 'none'; }
+document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === cv; if (locked) lockWorked = true; else { input.mouseDig = false; if (S.mode === 'play') setMode('menu'); } updateClickHint(); });
+document.addEventListener('pointerlockerror', lockFail);
+addEventListener('keydown', e => {
+  if (e.target && e.target.tagName === 'INPUT') return; const c = e.code;
+  if (S.mode === 'play') {
+    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(c)) e.preventDefault();
+    input.keys.add(c);
+    if (c.startsWith('Digit')) { const n = +c.slice(5); if (n >= 1 && n <= 9) selectSlot(n - 1); }
+    else if (c === 'KeyE' || c === 'KeyI') setMode('bag'); else if (c === 'KeyV' && !e.repeat) toggleView(); else if (c === 'KeyF' && !e.repeat) placeBlock(); else if (c === 'Escape' || c === 'KeyP') setMode('menu');
+  } else if (S.mode === 'bag') { if (c === 'KeyE' || c === 'KeyI' || c === 'Escape') setMode('play'); }
+  else if (S.mode === 'menu') { if (c === 'Escape') setMode('play'); }
+  else if (S.mode === 'help') { if (c === 'Escape') setMode(S.back || 'title'); }
+});
+addEventListener('keyup', e => input.keys.delete(e.code));
+addEventListener('blur', () => { input.keys.clear(); input.mouseDig = false; });
+cv.addEventListener('mousedown', e => {
+  if (Date.now() - lastTouch < 800 || S.mode !== 'play') return; audio(); document.body.classList.remove('touch');
+  if (!locked && !dragMode) { lockPointer(); return; }
+  if (e.button === 0) { input.mouseDig = true; drag.x = e.clientX; drag.y = e.clientY; drag.moved = false; } else if (e.button === 2) placeBlock();
+});
+addEventListener('mouseup', e => { if (e.button === 0) input.mouseDig = false; });
+addEventListener('mousemove', e => {
+  if (S.mode !== 'play' || Date.now() - lastTouch < 800) return;
+  if (locked) look(e.movementX, e.movementY);
+  else if (dragMode && e.buttons) { if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6) { drag.moved = true; input.mouseDig = false; } if (drag.moved) look(e.movementX, e.movementY, .004); }
+});
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('wheel', e => { if (S.mode === 'play') { e.preventDefault(); selectSlot(sel + (e.deltaY > 0 ? 1 : -1)); } }, { passive: false });
+
+// ------------------------------------------------------------------ touch: floating stick on the left, drag to look on the right
+const tp = { stick: null, look: null, sx: 0, sy: 0, lx: 0, ly: 0 };
+const stickEl = $('stick'), knob = $('knob');
+function restStick() { stickEl.style.left = Math.max(90, innerWidth * .13) + 'px'; stickEl.style.top = (innerHeight - 190) + 'px'; knob.style.transform = ''; stickEl.classList.remove('on'); }
+cv.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse') return; lastTouch = Date.now(); if (!isTouchUI()) { document.body.classList.add('touch'); resize(); restStick(); updateClickHint(); }
+  if (S.mode !== 'play') return; e.preventDefault(); audio();
+  if (e.clientX < innerWidth * .42 && tp.stick === null) { tp.stick = e.pointerId; tp.sx = e.clientX; tp.sy = e.clientY; stickEl.style.left = e.clientX + 'px'; stickEl.style.top = e.clientY + 'px'; stickEl.classList.add('on'); }
+  else if (tp.look === null) { tp.look = e.pointerId; tp.lx = e.clientX; tp.ly = e.clientY; }
+  try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+});
+cv.addEventListener('pointermove', e => {
+  if (e.pointerType === 'mouse') return;
+  if (e.pointerId === tp.stick) { let dx = e.clientX - tp.sx, dy = e.clientY - tp.sy; const R = 52, d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; } input.stick = [dx / R, dy / R]; knob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; }
+  else if (e.pointerId === tp.look) { look(e.clientX - tp.lx, e.clientY - tp.ly, .0055); tp.lx = e.clientX; tp.ly = e.clientY; }
+});
+const tEnd = e => { if (e.pointerId === tp.stick) { tp.stick = null; input.stick = [0, 0]; restStick(); } if (e.pointerId === tp.look) tp.look = null; };
+cv.addEventListener('pointerup', tEnd); cv.addEventListener('pointercancel', tEnd);
+function holdBtn(id, on, off) {
+  const el = $(id);
+  el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); lastTouch = Date.now(); audio(); el.classList.add('on'); on(); try { el.setPointerCapture(e.pointerId); } catch (_) {} });
+  const up = () => { if (!el.classList.contains('on')) return; el.classList.remove('on'); if (off) off(); };
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
+}
+holdBtn('tJump', () => input.jumpBtn = true, () => input.jumpBtn = false);
+holdBtn('tDig', () => input.digBtn = true, () => input.digBtn = false);
+holdBtn('tPlace', () => { if (S.mode === 'play') placeBlock(); });
+holdBtn('tBag', () => setMode('bag')); holdBtn('tView', toggleView); holdBtn('tMenu', () => setMode('menu'));
+
+// ------------------------------------------------------------------ gamepad
+const padPrev = []; let padFocus = 0, padSeen = false;
+function focusables() { const o = document.querySelector('.ov.open'); return o ? [...o.querySelectorAll('button,input[type=range]')].filter(el => !el.hidden && el.offsetParent !== null) : []; }
+function updatePadFocus() { document.querySelectorAll('.pf').forEach(e => e.classList.remove('pf')); const f = focusables(); if (f[padFocus]) { f[padFocus].classList.add('pf'); f[padFocus].scrollIntoView({ block: 'nearest' }); } }
+function pollPad(dt) {
+  const list = navigator.getGamepads ? navigator.getGamepads() : []; let gp = null; for (const p of list) if (p && p.connected) { gp = p; break; }
+  if (!gp) { input.pad = [0, 0]; input.padJump = input.padDig = input.padSprint = false; return; }
+  const dz = v => Math.abs(v) < .16 ? 0 : (v - Math.sign(v) * .16) / .84;
+  const now = gp.buttons.map(b => !!(b && (b.pressed || b.value > .35))), edge = i => now[i] && !padPrev[i];
+  if (!padSeen && now.some(Boolean)) { padSeen = true; updateClickHint(); if (S.mode !== 'play') updatePadFocus(); }
+  if (S.mode === 'play') {
+    input.pad = [dz(gp.axes[0] || 0), dz(gp.axes[1] || 0)]; look(dz(gp.axes[2] || 0) * 2.8 * dt / .0026, dz(gp.axes[3] || 0) * 2.2 * dt / .0026);
+    input.padJump = !!now[0]; input.padDig = !!now[7]; input.padSprint = !!now[10];
+    if (edge(6)) placeBlock(); if (edge(4)) selectSlot(sel - 1); if (edge(5)) selectSlot(sel + 1); if (edge(3)) toggleView();
+    if (edge(2)) setMode('bag'); else if (edge(9) || edge(8)) setMode('menu');
+  } else {
+    input.pad = [0, 0]; input.padJump = input.padDig = false;
+    const f = focusables();
+    if (f.length) { padFocus = clamp(padFocus, 0, f.length - 1); const cur = f[padFocus], slot = cur && cur.dataset.slot != null; let mv = 0;
+      if (edge(12)) mv = slot ? -9 : -1; if (edge(13)) mv = slot ? 9 : 1; if (edge(14)) mv = -1; if (edge(15)) mv = 1;
+      if (mv) { if (cur && cur.type === 'range' && (edge(14) || edge(15))) { cur.value = +cur.value + (edge(15) ? .1 : -.1); cur.dispatchEvent(new Event('input')); } else padFocus = clamp(padFocus + mv, 0, f.length - 1); updatePadFocus(); }
+      if (edge(0) && cur) cur.click(); }
+    if (edge(1) || edge(9) || (S.mode === 'bag' && edge(2))) { if (S.mode === 'bag' || S.mode === 'menu') setMode('play'); else if (S.mode === 'help') setMode(S.back || 'title'); }
+  }
+  for (let i = 0; i < now.length; i++) padPrev[i] = now[i];
+}
+addEventListener('gamepadconnected', () => toast('Gamepad connected. Press Start for the menu.', 3));
+
+// ------------------------------------------------------------------ main loop
+function resize() { const dpr = Math.min(devicePixelRatio || 1, isTouchUI() ? 1.5 : 2); cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr); S.dpr = dpr; restStick(); }
+addEventListener('resize', resize);
+let last = performance.now(), tt = 0, growAcc = 0, saveAcc = 0, hudAcc = 0;
+function step(dt) {
+  tt += dt; pollPad(dt);
+  if (S.mode === 'play') {
+    S.time += dt * 2;                      // 2 game minutes a second: a day is 12 minutes
+    updatePlayer(dt); computeCam(tt);
+    S.target = raycast(S.eye[0], S.eye[1], S.eye[2], S.dir[0], S.dir[1], S.dir[2], 5);
+    updateDig(dt); waterTick(dt); decayTick(dt); entTick(dt); animJose(dt);
+    growAcc += dt; if (growAcc >= .5) { growTick(growAcc); growAcc = 0; }
+    saveAcc += dt; if (saveAcc > 40) { saveAcc = 0; save(); }
+  } else computeCam(tt);
+  partTick(dt); rebuildDirty(S.mode === 'play' ? 4 : 64);
+  hudAcc += dt; if (hudAcc > .25) { hudAcc = 0; $('clockT').textContent = clockText(); $('wet').style.display = S.camWet && S.mode === 'play' ? 'block' : 'none'; }
+}
+function frame(now) { requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000); last = now; step(dt); render(tt); }
+// for testing: window.__jose lets a test drive the game without a screen
+window.__jose = { S, P, B, get, setBlock, get inv() { return inv; }, step: n => { for (let i = 0; i < n; i++) step(1 / 30); render(tt); }, setMode, input, opts, active, newWorld, placeBlock, selectSlot, addItem, get target() { return S.target; } };
+
+// ------------------------------------------------------------------ start
+if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
+resize();
+function start(d) {
+  let loaded = false;
+  try { if (d && d.world) { applySave(d); loaded = true; } } catch (e) { loaded = false; }
+  if (!loaded) try { const s = localStorage.getItem(SAVE_KEY); if (s) { applySave(JSON.parse(s)); loaded = true; } } catch (e) { loaded = false; }
+  if (!loaded) { S.seed = (Math.random() * 1e9) | 0; S.spawn = generate(S.seed); [P.x, P.y, P.z] = S.spawn; resetWorldState(); }
+  if (loaded) { $('bPlay').textContent = 'Continue'; $('bNew').hidden = false; }
+  renderHotbar(); syncMenu(); setMode('title');
+  try { window.claude && window.claude.hot && window.claude.hot.snapshot(() => S.started ? snapshot() : {}); } catch (e) {}
+}
+const hot = window.claude && window.claude.hot;
+if (hot && hot.ready) hot.ready(start); else start(hot && hot.data || {});
+requestAnimationFrame(frame);
+})();

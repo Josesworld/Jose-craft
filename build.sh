@@ -1,0 +1,6 @@
+#!/bin/sh
+# Joins the parts in src/ into index.html
+cd "$(dirname "$0")"
+cat src/01_head.html src/02_blocks.js src/03_world.js src/04_gl.js src/05_play.js src/06_render.js src/07_ui.js src/08_input.js > index.html
+printf "</script>\n</body>\n</html>\n" >> index.html
+echo "Built index.html"
