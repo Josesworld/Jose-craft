@@ -64,15 +64,21 @@ function render(tt) {
   gl.depthMask(true); gl.disable(gl.BLEND);
 }
 function drawAnimal(a, tt) {
-  const base = M4(); mT(base, a.x, a.y, a.z); mRY(base, a.yaw);
+  const base = M4(); mT(base, a.x, a.y, a.z); mRY(base, a.yaw); if (a.baby > 0) mS(base, .6, .6, .6);                // a baby is a smaller copy
   const part = (vb, x, y, z, rx) => { const m = new Float32Array(base); mT(m, x, y, z); if (rx) mRX(m, rx); drawM(vb, m); }, sw = Math.sin(a.ph) * .7 * a.amt;
   if (a.k === 0) { const M = AM.chicken, bob = Math.abs(Math.sin(a.ph * .5)) * .03 * a.amt;
     for (const k of ['body', 'tail', 'wingR', 'wingL']) part(M[k], 0, 0, 0);
     for (const k of ['head', 'beak', 'comb']) part(M[k], 0, bob, 0);
     part(M.leg, -.06, .2, 0, sw); part(M.leg, .06, .2, 0, -sw);
-  } else { const M = AM.cow;
+  } else if (a.k === 1) { const M = AM.cow;
     for (const k of ['body', 'head', 'nose', 'udder', 'hornL', 'hornR', 'tail']) part(M[k], 0, 0, 0);
-    part(M.leg, -.2, .55, .38, sw); part(M.leg, .2, .55, .38, -sw); part(M.leg, -.2, .55, -.38, -sw); part(M.leg, .2, .55, -.38, sw); }
+    part(M.leg, -.2, .55, .38, sw); part(M.leg, .2, .55, .38, -sw); part(M.leg, -.2, .55, -.38, -sw); part(M.leg, .2, .55, -.38, sw);
+  } else if (a.k === 2) { const M = AM.sheep;
+    for (const k of ['body', 'head', 'earL', 'earR', 'tail']) part(M[k], 0, 0, 0);
+    part(M.leg, -.17, .5, .27, sw); part(M.leg, .17, .5, .27, -sw); part(M.leg, -.17, .5, -.27, -sw); part(M.leg, .17, .5, -.27, sw);
+  } else { const M = AM.pig;
+    for (const k of ['body', 'head', 'snout', 'earL', 'earR', 'tail']) part(M[k], 0, 0, 0);
+    part(M.leg, -.15, .36, .28, sw); part(M.leg, .15, .36, .28, -sw); part(M.leg, -.15, .36, -.28, -sw); part(M.leg, .15, .36, -.28, sw); }
   if (a.ready) { const A = ANI[a.k], m = M4(); mT(m, a.x, a.y + A.h + .4 + Math.sin(tt * 3) * .07, a.z); mRY(m, tt * 2); mS(m, .34, .34, .34); drawM(itemMesh(A.prod), m); }   // a floating egg or milk bottle: ready to collect
 }
 function drawJose(tt) {

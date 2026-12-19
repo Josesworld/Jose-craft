@@ -14,7 +14,17 @@ A blocky 3D farming and building game starring Jose, the farmer from *Jose's Hid
 - Day and night (a day lasts 12 minutes). No monsters.
 - Keyboard and mouse, touch screen, or gamepad.
 
-## Stage 5 (this version): seasons, more crops and machines
+## Stage 6 (this version): furnace, sheep and pigs, shipping box and shop upgrades
+
+- **A furnace** (10 stone at the workbench). Use it to melt ore into copper, silver and gold bars. The workbench no longer makes bars. A furnace glows like a torch.
+- **Sheep and pigs.** Sheep (600 coins) give wool, pigs (1200 coins) dig up truffles. Feed them hay like the other animals. The farm now holds up to 16 animals.
+- **Babies.** If two fed grown animals of the same kind are in the same pen, they may have a baby overnight. A baby is small, can't be fed or picked up, and is grown up after 3 nights.
+- **A shipping box** (10 planks and 1 copper bar at the workbench). Put things in it and it pays you at midnight, at market prices. You don't have to walk to the market.
+- **Fertiliser** (20 coins): use it on a young plant and it grows 2 days in one night.
+- **Farm shop** in the market: a bigger bag (36 slots for 500 coins, then 45 for 1500) and tool upgrades paid in coins instead of bars.
+- Worlds saved in earlier stages still load. They get one free furnace, so old worlds can still melt ore.
+
+## Stage 5: seasons, more crops and machines
 
 - **Four seasons:** Spring, Summer, Fall and Winter, 10 days each (a year is 40 days). The date is in the top-left box, with the days left in the season.
 - **Each crop has its season.** It only grows then, its seeds are only sold then, and it dies when the season ends. The market lists this season's seeds first. Plant by day 7 of a season so the crop can ripen.
@@ -53,7 +63,7 @@ A blocky 3D farming and building game starring Jose, the farmer from *Jose's Hid
 
 ## Coming next
 
-- A furnace, and more animals or shop items.
+- A loom for wool, more machines, fishing, and a bigger farm shop.
 
 ## Files
 
@@ -61,4 +71,4 @@ A blocky 3D farming and building game starring Jose, the farmer from *Jose's Hid
 - `src/` holds the same game split into smaller parts, which are easier to change.
 - `build.sh` joins the parts in `src/` back into `index.html`.
 - `NOTES.md` is a short summary for whoever works on the game next.
-- `tests/stage4.js`, `tests/stage5.js` and `tests/phone.js` are automatic checks (they run the game in a headless browser; `phone.js` plays it on a phone-sized touch screen).
+- `tests/stage4.js`, `tests/stage5.js`, `tests/stage6.js` and `tests/phone.js` are automatic checks (they run the game in a headless browser; `phone.js` plays it on a phone-sized touch screen).

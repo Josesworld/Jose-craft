@@ -18,6 +18,7 @@ const recipeOut = r => r.up || r.out[0];
 const recipeTitle = r => r.up ? LEVEL_NAMES[upTo(r)] + ' ' + itemName(r.up).toLowerCase() : itemName(r.out[0]) + (r.out[1] > 1 ? ' \u00d7' + r.out[1] : '');
 function whyNot(r) {                                                            // '' when Jose can make it right now
   if (r.bench && !S.bench) return 'You need a workbench for that';
+  if (r.furn && !S.furn) return 'You need a furnace for that';
   if (r.up && !toolAt(r.up, upTo(r) - 1)) return 'You need a ' + LEVEL_NAMES[upTo(r) - 1].toLowerCase() + ' ' + itemName(r.up).toLowerCase() + ' to upgrade';
   for (const [id, n] of r.cost) if (countItem(id) < n) return 'Not enough ' + itemName(id).toLowerCase();
   return '';

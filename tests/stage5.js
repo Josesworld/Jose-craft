@@ -224,7 +224,7 @@ const check = (name, ok, extra) => { if (ok) pass++; else fail++; console.log((o
     J.applySave(ws); ni = 0; const w2 = J.world(); for (let k = 0; k < w2.length; k++) if (w2[k] === B.ICE) ni++; out.iceAfter = ni; out.winterDate = J.seasonDate(J.S.lastDay);
     J.setSeason(0, 1); return out;
   });
-  check('save v5 keeps the calendar, machines and crops', sv.v === 5 && sv.cal0 && sv.mach.length === 1 && sv.restored && sv.date === 'Fall 6' && sv.crop === 2 && !sv.intro, sv);
+  check('the save (v6 since stage 6) keeps the calendar, machines and crops', sv.v === 6 && sv.cal0 && sv.mach.length === 1 && sv.restored && sv.date === 'Fall 6' && sv.crop === 2 && !sv.intro, sv);
   check('a v4 save loads as Spring 1, with the intro hint, no machines, and keeps its crops', sv.oldDate === 'Spring 1' && sv.oldIntro && sv.oldMach === 0 && sv.oldCropKept, sv);
   check('a world saved in winter loads with the pond frozen', sv.iceBefore === 0 && sv.iceAfter > 20 && sv.winterDate === 'Winter 2', sv);
 

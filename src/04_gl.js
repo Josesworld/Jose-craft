@@ -188,4 +188,16 @@ const AM = {
     nose: upload(boxArr([], -.14, .85, .8, .14, 1, .86, 'cowNose')), udder: upload(boxArr([], -.1, .47, -.2, .1, .55, .05, 'cowNose')),
     hornL: upload(boxArr([], -.26, 1.22, .55, -.2, 1.34, .6, 'horn')), hornR: upload(boxArr([], .2, 1.22, .55, .26, 1.34, .6, 'horn')),
     tail: upload(boxArr([], -.03, .6, -.56, .03, 1, -.5, 'cowLeg')),
-    leg: upload(boxArr([], -.07, -.55, -.07, .07, 0, .07, 'cowLeg')) } };
+    leg: upload(boxArr([], -.07, -.55, -.07, .07, 0, .07, 'cowLeg')) },
+  // stage 6: sheep and pigs, built the same way
+  sheep: { body: upload(boxArr([], -.3, .5, -.42, .3, 1, .42, 'sheepWool')),
+    head: upload(boxArr([], -.15, .78, .4, .15, 1.08, .7, ['sheepSkin', 'sheepSkin', 'sheepWool', 'sheepSkin', 'sheepFace', 'sheepSkin'])),
+    earL: upload(boxArr([], -.25, .93, .5, -.15, .99, .62, 'sheepSkin')), earR: upload(boxArr([], .15, .93, .5, .25, .99, .62, 'sheepSkin')),
+    tail: upload(boxArr([], -.06, .75, -.5, .06, .9, -.42, 'sheepWool')),
+    leg: upload(boxArr([], -.06, -.5, -.06, .06, 0, .06, 'sheepLeg')) },
+  pig: { body: upload(boxArr([], -.26, .36, -.4, .26, .8, .4, 'pigSkin')),
+    head: upload(boxArr([], -.2, .44, .4, .2, .84, .68, ['pigSkin', 'pigSkin', 'pigSkin', 'pigSkin', 'pigFace', 'pigSkin'])),
+    snout: upload(boxArr([], -.11, .5, .68, .11, .66, .76, 'pigSnout')),
+    earL: upload(boxArr([], -.2, .82, .46, -.08, .9, .58, 'pigEar')), earR: upload(boxArr([], .08, .82, .46, .2, .9, .58, 'pigEar')),
+    tail: upload(boxArr([], -.03, .6, -.46, .03, .72, -.4, 'pigSkin')),
+    leg: upload(boxArr([], -.07, -.36, -.07, .07, 0, .07, 'pigLeg')) } };

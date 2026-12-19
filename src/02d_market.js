@@ -5,7 +5,7 @@ Object.assign(B, { MARKET: 26, GATE: 27, GATE_OPEN: 28, SILVER_ORE: 29, GOLD_ORE
 const HAY = 104, EGG = 105, MILK = 106, SBAR = 107, GBAR = 108;
 const WTN = { [B.WTXP]: [1, 0], [B.WTXM]: [-1, 0], [B.WTZP]: [0, 1], [B.WTZM]: [0, -1] };     // which way a wall torch points away from its wall
 const isWT = b => b >= B.WTXP && b <= B.WTZM;
-const isTorchB = b => b === B.TORCH || isWT(b);                                                // anything that gives light
+const isTorchB = b => b === B.TORCH || isWT(b) || b === B.FURNACE;                            // anything that gives light (a furnace glows like a torch)
 const isFenceB = b => b === B.FENCE || b === B.GATE;                                           // a closed gate is as tall as a fence
 const wtFor = (nx, nz) => nx > 0 ? B.WTXP : nx < 0 ? B.WTXM : nz > 0 ? B.WTZP : B.WTZM;
 
@@ -30,19 +30,20 @@ CROPS.forEach((cr, ci) => SELL[vegOf(ci)] = cr.sell);
 const seedCost = ci => Math.round(CROPS[ci].seedPrice / 10);                                    // the 2D game's seed price was for a packet of ten
 const HAY_PRICE = 4;
 const ANI = [      // w: half width, h: height (for bumping into things), aim: how fat the animal is when Jose points at it
-  { key: 'chicken', name: 'Chicken', price: 300, prod: EGG, w: .17, h: .62, spd: .95, aim: .42 },
-  { key: 'cow', name: 'Cow', price: 1000, prod: MILK, w: .42, h: 1.35, spd: .7, aim: .95 }];
-const MAX_ANIMALS = 12;
-const ANIMAL0 = 115;                                            // a bought animal is an item (115 chicken, 116 cow): hold it and use it to set it down inside a pen
+  { key: 'chicken', name: 'Chicken', price: 300, prod: EGG, w: .17, h: .62, spd: .95, aim: .42, item: 115, face: 'chkFace' },
+  { key: 'cow', name: 'Cow', price: 1000, prod: MILK, w: .42, h: 1.35, spd: .7, aim: .95, item: 116, face: 'cowFace' }];     // item: what a bought animal is in the bag (stage 6 adds sheep and pigs, see 02f)
+const MAX_ANIMALS = 16;
+const ANIMAL0 = 115;                                            // a bought animal is an item (115 chicken, 116 cow, 118 sheep, 119 pig, see ANI[k].item): hold it and use it to set it down inside a pen
 ITEMS[ANIMAL0] = { name: 'Chicken', tile: 'chkFace' }; ITEMS[ANIMAL0 + 1] = { name: 'Cow', tile: 'cowFace' };
-const isAnimalItem = id => id >= ANIMAL0 && id < ANIMAL0 + ANI.length;
+const animalOfItem = id => ANI.findIndex(A => A.item === id);                                  // which kind of animal is this bag item? -1 if none
+const isAnimalItem = id => animalOfItem(id) >= 0;
 
 // ---- new recipes, added to the crafting list
 RECIPES.push(
   { out: [B.GATE, 1], cost: [[B.PLANKS, 2], [STICK, 4]], bench: true },
   { out: [B.MARKET, 1], cost: [[B.PLANKS, 10], [STICK, 4]], bench: true },
-  { out: [SBAR, 1], cost: [[B.SILVER_ORE, 2], [COAL, 1]], bench: true },
-  { out: [GBAR, 1], cost: [[B.GOLD_ORE, 2], [COAL, 2]], bench: true },
+  { out: [SBAR, 1], cost: [[B.SILVER_ORE, 2], [COAL, 1]], furn: true },
+  { out: [GBAR, 1], cost: [[B.GOLD_ORE, 2], [COAL, 2]], furn: true },
   { up: HOE, to: 2, cost: [[SBAR, 2]], bench: true }, { up: CAN, to: 2, cost: [[SBAR, 3]], bench: true }, { up: AXE, to: 2, cost: [[SBAR, 3]], bench: true },
   { up: PICK, to: 2, cost: [[SBAR, 3]], bench: true }, { up: SHOVEL, to: 2, cost: [[SBAR, 2]], bench: true },
   { up: HOE, to: 3, cost: [[GBAR, 3]], bench: true }, { up: CAN, to: 3, cost: [[GBAR, 4]], bench: true }, { up: AXE, to: 3, cost: [[GBAR, 4]], bench: true },

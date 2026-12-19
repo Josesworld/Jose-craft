@@ -2,15 +2,15 @@
 
 Read this first instead of the whole game. Edit the parts in `src/`, then run `./build.sh` to rebuild `index.html`.
 
-**Status: stages 1, 2, 3, 4 and 5 are done.** Left for later: a furnace and other ideas, see the end of this file.
+**Status: stages 1, 2, 3, 4, 5 and 6 are done.** Left for later: see "Ideas for stage 7" at the end of this file.
 
 ## How it's built
 
-- Plain WebGL 1, no libraries, no image files. All textures are painted by code into a 16x16-pixel tile atlas (32 x 32 tiles = 512 x 512 px since stage 5; rows 0-17 are used, see the stage 5 section).
+- Plain WebGL 1, no libraries, no image files. All textures are painted by code into a 16x16-pixel tile atlas (32 x 32 tiles = 512 x 512 px since stage 5; rows 0-18 are used, see the stage 5 and 6 sections).
 - World: 128 x 128 x 64 blocks, one byte per block, island in the sea. Spawn at (64.5, 23, 62.5). Sea level y=18, farm ground top block y=22.
 - Chunks are 16 x 16 columns, rebuilt when a block in or next to them changes.
 - Every vertex is 7 numbers: x y z, u v, shade, torch light. Chunk meshes are built with all 7 (`upload(arr, old, 7)`); the small meshes (Jose, items, sky) are built with 6 and `upload` pads them.
-- Save: run-length-encoded world plus player, bag, growth timers, crops, chests, rain, in localStorage key `jose-hideout-3d-v1` (save format `v: 5`; older saves are upgraded on load). Also export/import as a JSON file.
+- Save: run-length-encoded world plus player, bag, growth timers, crops, chests, rain, in localStorage key `jose-hideout-3d-v1` (save format `v: 6`; older saves are upgraded on load). Also export/import as a JSON file.
 
 ## Files in src/
 
@@ -34,6 +34,9 @@ Read this first instead of the whole game. Edit the parts in `src/`, then run `.
 | 02e_seasons.js | Stage 5 data and art: `SEASONS`, `SEASON_LEN`, blocks 35-38 (keg, jar, press, ice), `MACH` table, wine/preserve/cheese items and prices, machine recipes, the machine, ice and per-crop wine and jam pictures, season colours (`SPAL`, `paintSeasonTiles`) |
 | 05e_seasons.js | Stage 5 rules: calendar (`calOf`, `calNow`, `seasonDate`), `plantWhy`, ice (`setIce`), `seasonLook`/`seasonSync`, `changeSeason`, machines (`loadMachine`, `collectMachine`, `spillMachine`, `machineAim`), `upgradeStage5()`, `seasonHints` |
 | 07d_machine_ui.js | The machine screen (`openMachine`, `renderMachine`) |
+| 02f_stage6.js | Stage 6 data and art: blocks 39-40 (furnace, shipping box), items fertiliser, wool, truffle, sheep and pig, `SELL` for wool and truffle, `ANI` entries for sheep and pig, recipes, prices and rules numbers (`FERT_PRICE`, `BAG_STEPS`, `BIRTH_CHANCE`, `GROW_NIGHTS`), atlas row 18 |
+| 05f_stage6.js | Stage 6 rules: shipping box pool (`ship`, `shipPut`, `shipTake`, `shipPay`), fertiliser (`fertUse`), shop buying (`buyFert`, `buyBag`, `buyToolUpgrade`, `upgradeCoins`), `upgradeStage6()` for old saves, `stage6Hints` |
+| 07e_ship_ui.js | The shipping box screen (`openShip`, `renderShip`) |
 | 08_input.js | Keyboard, mouse, touch, gamepad, main loop, start-up |
 
 ## Rules worth knowing
@@ -102,6 +105,21 @@ Read this first instead of the whole game. Edit the parts in `src/`, then run `.
 - **Save `v: 5`** adds `cal0` and `mach: [[blockIndex, in, out, n, ready], ...]`. An older save goes through `upgradeStage5()`: `cal0 = lastDay` (so the loaded day is Spring 1, Year 1), no machines, one-off season hints (`S.seasonIntro`). Crops already in the ground that are not spring crops stay, don't grow, and die when spring ends.
 - **Test hooks added:** `setSeason(si, day)` (jumps the calendar without running days), `calOf`, `calNow`, `seasonDate`, `seedOf`, `vegOf`, `plantWhy`, `rainWaters`, `setIce`, `MACH`, `machines`, `loadMachine`, `collectMachine`, `openMachine`, `renderMachine`, `machReady`, `WINE0`, `JAM0`, `CHEESE`, `clockText`, `clockSub`, `T`, `cropTileName`, `breakBlock`, `waterInSight`, `aimText`, `grassDrop`, `xyzOf`, `hits`, `upgradeStage5`.
 
+### Furnace, more animals, shipping box and shop upgrades (stage 6)
+
+- **Build order in `build.sh`:** `02f_stage6.js` after `02e`, `05f_stage6.js` after `05e`, `07e_ship_ui.js` after `07d`.
+- **Block ids:** 39 furnace (`B.FURNACE`), 40 shipping box (`B.SHIPBOX`). **Item ids:** 109 fertiliser (`FERT`), 118 sheep, 119 pig (animals in the bag), 195 wool, 196 truffle. Block ids stay below 256.
+- **Furnace:** 10 stone at the workbench. All three bar recipes (copper, silver, gold) are now `furn: true` instead of `bench: true`, so the workbench no longer makes bars. Use on a furnace (`placeBlock`) opens the crafting screen in furnace mode: `openCraft(false, true)` sets `S.furn` and `S.furnOnly`, and `renderCraft` then lists only the furnace recipes under the title "Furnace". `nearFurnace()` (and `nearBench()`) use `nearBlock(id)` in 07b, so a furnace within a few blocks also opens the recipes in the normal crafting screen (key C); `whyNot` says "You need a furnace for that" otherwise. The furnace counts as a torch for light (`isTorchB`), so it glows. Tool upgrades with bars still happen at the workbench.
+- **Sheep and pigs:** added to the `ANI` table (sheep 600 coins, wool 80; pig 1200 coins, truffle 160). Item ids 117 and 116 are taken (cheese, cow), so each animal has its own `item` field and `animalOfItem(id)` / `isAnimalItem(id)` replace the old `ANIMAL0 + k` sum (`buyAnimal`, `placeAnimal`, `liftAnimal` all use them). `MAX_ANIMALS` is now 16. Sheep and pigs have their own boxy meshes (`AM.sheep`, `AM.pig` in 04_gl.js; branches in `drawAnimal`). Feeding and collecting work as for chickens and cows.
+- **Breeding:** `animalsNewDay()` (05d): babies age first (`baby` counts down nights), then for each kind, two fed, grown animals within 8 blocks of each other give a birth with probability `BIRTH_CHANCE` (0.5) if the farm is not full (16). The baby appears next to its mother with `baby = GROW_NIGHTS` (3) and is drawn at 0.6 size. A baby cannot be fed, cannot be picked up (otherwise lifting it would give a full-grown animal item) and gives no product. The morning message says "A baby chick was born!" (`births` array). Chicks and cows have baby names too (`kid` in `ANI`: chick, calf, lamb, piglet).
+- **Shipping box:** 10 planks + 1 copper bar at the workbench. Use on it opens its screen (`openShip()`, mode `'ship'`, closed with Esc/E/I or the button). It is **one shared pool**, not per box: the `ship` Map (item id -> count) holds what was put in, `shipCount`, `shipValue`. Put in 1 / Put in all / Ship everything / Take back. `shipPay()` runs in `newDay()` and pays market prices (`SELL`, so crops, wine, jam and cheese all count) at midnight with a news message, then empties the pool. Only things that have a `SELL` price (what the market buys) can be put in.
+- **Fertiliser:** 20 coins at the market (Buy 1 / Buy 10). Use on a young crop (not ripe) puts `f: 1` in its `crops` record (`fertUse`). The next night on wet soil, `newDay()` adds 2 days instead of 1 (capped at ripe) and clears the flag; a dry night keeps it. Fertilised crops say so in the aim label.
+- **Bigger bag:** the bag starts at 27 slots. The market sells 36 slots for 500 coins and then 45 for 1500 (`BAG_STEPS`, `bagStep()`, `buyBag()`). `addItem` and the screens use `inv.length`; the bag and chest grids rebuild when it changes. The hotbar (first 9 slots) is unchanged. The size is saved implicitly by the length of the saved bag.
+- **Tool upgrades for coins:** market section "Farm shop" lists every upgrade the bag can take (`upgradeRecipes()`) with a Pay button. Price (`upgradeCoins`) is twice what the bars would sell for, e.g. copper hoe 400, copper can 600, silver hoe 1000, gold can 4800 (15 prices in all). Bars can still be used at the workbench instead.
+- **Save `v: 6`** adds `ship: [[item, n], ...]`, a 4th value `f` on each crop `[i, t, d, f]` and a 9th value `baby` on each animal. Older saves go through `upgradeStage6()`: empty box, no fertiliser flags, and **one furnace is put in the bag** (otherwise nobody with an old save could melt ore) with a one-off intro hint (`S.stage6Intro`). A new world gets no free furnace.
+- **Test hooks added:** `FERT`, `WOOL`, `TRUFFLE`, `ship`, `shipCount`, `shipValue`, `shipPut`, `shipPutAll`, `shipTake`, `shipPay`, `openShip`, `renderShip`, `fertUse`, `buyFert`, `bagStep`, `buyBag`, `upgradeCoins`, `upgradeRecipes`, `buyToolUpgrade`, `upgradeStage6`, `animalOfItem`, `nearFurnace`, `nearBench`, `renderMarket`, `renderCraft`, `births`, `upTo`, `recipeTitle`, `newAnimal`.
+- **Test quirks:** the game's own animation loop keeps running in the background, so a test sets `a.t = 999` on animals to keep them still. Birth and rain dice are pinned by replacing `Math.random` (the `__night()` helper in `tests/stage6.js`). `newWorld()` regenerates the whole world, so re-flatten the test field after calling it.
+
 ## Jose's colours (from the 2D game)
 
 Skin #e0ae84, hair and beard #5a3b26, hat #8a5a2b / #6b4420 / #b9824a, plaid #a23b32 / #7d2a25 / #c75a4e, braces #3a2a1e, jeans #3d4f73, boots #4a3020.
@@ -125,13 +143,13 @@ Tips: `inv[sel]` is the held slot, so a test that overwrites a hotbar slot also 
 - One crop per harvest (matches the 2D game's sell values).
 - Crops only grow if the soil is wet at midnight. A dry night just pauses growth; plants never die.
 - Stage 3: new worlds still start with only the hoe, can and seeds. The first axe has to be crafted (log -> planks -> sticks -> workbench -> axe), which is the point of the stage.
-- Stage 3: no furnace. Copper bars are a workbench recipe. A furnace block would be an easy later addition (one more recipe station).
+- Stage 3: no furnace. Copper bars were a workbench recipe (stage 6 moved all bars to a furnace).
 - Stage 3: torches were floor-only, chests and workbenches have no facing, fences had no gate (stage 4 added wall torches and a gate).
 - Stage 3: tools never wear out.
 - Stage 4: seasons were NOT built (the user picked market, animals and metals). Stage 5 built them.
 - Stage 4: animals are bought as items and placed in a pen (no herding), and are picked up by holding Dig. One feeding per day, product next morning.
 - Stage 4: seeds cost the 2D game's price divided by 10, so a turnip crop (sells 60) is clearly worth it. Free seeds are rarer.
-- Stage 4: no furnace; silver and gold bars are workbench recipes like copper.
+- Stage 4: no furnace; silver and gold bars were workbench recipes like copper (stage 6 moved them too).
 - Stage 4: wall torches only point at the four sides of a block (no ceiling torches).
 - Stage 5: **a season is 10 days** (`SEASON_LEN`). The 2D game has 30, far too long for a 12-minute day. With 3-day crops, 10 days allows 3 harvests (days 1, 4, 7, 10) and planting up to day 7. A year is 40 days. A day is 12 real minutes, so a season is about 2 hours of play and a year about 8 hours (less when Jose sleeps through the night). If that feels slow, a 7-day season still allows 2 harvests; it is the one number `SEASON_LEN`.
 - Stage 5: **"all crops 3 days"** (the user's answer) was read as every crop, old and new, ripening after 3 watered days. Regrowing crops still regrow (1 or 2 days). Sell prices and seed prices were not touched, so the 2D game's slow crops are very rewarding now. Offer a rebalance.
@@ -140,6 +158,13 @@ Tips: `inv[sel]` is the held slot, so a test that overwrites a hotbar slot also 
 - Stage 5: the pond freezes in winter and Jose can walk on it (the 2D game's pond stayed open; ice was the user's idea). The sea stays open.
 - Stage 5: no rain in winter (the 2D game too): the 1-in-5 weather is snow, which does not water the soil.
 - Stage 5: an old save starts a new calendar on the day it is loaded (Spring 1, Year 1) rather than guessing a date.
+- Stage 6: the user chose all four ideas (furnace, more animals, shipping box, shop upgrades) and said **leave the crop prices alone**. Crops ripen in 3 days but still sell at the 2D game's slow-crop prices, so pineapple (500) and cabbage (250) are still very rewarding. Offer a rebalance later if it feels too easy.
+- Stage 6: the furnace is a separate screen (it only lists melting) and takes over bar-making completely. Old saves get one free furnace; new worlds must craft theirs from 10 stone.
+- Stage 6: animals are capped at 16 in total (sheep and pigs share the cap) so a big herd cannot slow the game down. Babies count towards the cap.
+- Stage 6: fertiliser is a flag on the crop record (`f`), not a soil state. It is used up on the next watered night.
+- Stage 6: the shipping box is one pool for the whole farm, so it does not matter how many boxes are built. It pays at midnight at the normal market price (no bonus, no fee).
+- Stage 6: coin tool upgrades cost twice the bars' sell value, so melting the ore and using bars is always the cheaper route. The coin route is for people who have no ore.
+- Stage 6: bag sizes are 27, then 36 for 500 coins, then 45 for 1500 (the bag stays 9 slots wide).
 
 ## Phone
 
@@ -147,10 +172,12 @@ Some phone previews (for example the viewer that opens a downloaded `index.html`
 
 ## Testing
 
-Three test files, all run with node and print PASS or FAIL: `tests/stage4.js`, `tests/stage5.js`, `tests/phone.js`. `tests/stage4.js` drives the game in headless Chrome (needs Playwright, set `PLAYWRIGHT=` if it isn't in `/opt/npm-tools`). Run `node tests/stage4.js`: it prints PASS or FAIL for 33 checks (selling and buying through real button clicks, pen and gate rules, feeding and produce, lifting an animal, wall torches, all 15 upgrade recipes, speeds, patch sizes, v3 and v4 saves; it switches to Fall to buy carrot seeds because seeds are seasonal now). Animals wander at random, so a test that aims at one has to park the other animals out of the way and reset `P.y`, velocity and pitch (compute pitch from `S.eye`).
+Four test files, all run with node and print PASS or FAIL: `tests/stage4.js`, `tests/stage5.js`, `tests/stage6.js`, `tests/phone.js`. Counts at the end of stage 6: stage4 33, stage5 32, stage6 39, phone 18, all passing. `tests/stage4.js` drives the game in headless Chrome (needs Playwright, set `PLAYWRIGHT=` if it isn't in `/opt/npm-tools`). Run `node tests/stage4.js`: it prints PASS or FAIL for 33 checks (selling and buying through real button clicks, pen and gate rules, feeding and produce, lifting an animal, wall torches, all 15 upgrade recipes, speeds, patch sizes, v3 and v4 saves; it switches to Fall to buy carrot seeds because seeds are seasonal now). Animals wander at random, so a test that aims at one has to park the other animals out of the way and reset `P.y`, velocity and pitch (compute pitch from `S.eye`).
 
-## Ideas for stage 6
+## Ideas for stage 7
 
-A furnace block for the metal bars, animal breeding or more animals (sheep, pigs), selling by chest or shipping box, tool upgrade costs in coins, more shop items (fertiliser, bigger bag).
+A loom (wool into cloth or yarn to sell), a mill or oil press for more machines, sheep that regrow wool on a schedule instead of daily, a barn or coop block that holds animals without fencing, fishing in the pond, a crop price rebalance (the user said leave it in stage 6), selling to a shipping box that also pays a small bonus, a shop for new decorations.
 
 **Stage 5 tests:** `tests/stage5.js` has 32 checks: all 15 crops have 4 different growth pictures and no two pictures share an atlas square, the 10-day calendar and year, planting rules, 3-day ripening, regrow, season change killing crops, wrong-season crops not growing, seasonal seeds in the market and grass, winter ice and thaw, snow, the three machines (loading, timing, prices, screen, digging), saving (v5 round trip, v4 upgrade, winter save), the grass and leaf colours per season, and no page errors. It also writes screenshots to `$SHOTS`.
+
+**Stage 6 tests:** `tests/stage6.js` has 39 checks: the 16 new pictures on atlas row 18, the furnace (recipes, light, nearby rule, its screen, melting by click, aim label), the four animal kinds and prices, buying and placing sheep and pigs, wool and truffle, every breeding case (none for unfed, mixed kinds, far apart, a single animal, a baby only, a full farm and a bad dice roll; a birth when everything is right; babies cannot be fed or lifted; growing up after 3 nights), the shipping box (recipe, screen by clicks, take back, ship everything, saving, midnight pay), fertiliser (buying, one use, young plants only, 2 days in one night, dry night keeps it), the bigger bag (27, 36, 45, no more) and its screens, all 15 coin tool prices, saving v6 and upgrading a v5 save, and no page errors. Run it with `SHOTS=/tmp/shots node tests/stage6.js` to get screenshots. `tests/phone.js` now also taps through the furnace, shipping box and bigger bag on a phone-sized touch screen.

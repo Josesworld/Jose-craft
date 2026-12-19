@@ -166,7 +166,7 @@ const check = (name, ok, extra) => { if (ok) pass++; else fail++; console.log((o
   // ---- 8. silver and gold: bars, upgrades, bigger hoe and can
   const tools = await ev(() => {
     const J = window.__jose, B = J.B, out = { lv: {} };
-    J.S.bench = true;
+    J.S.bench = true; J.S.furn = true;                                                   // since stage 6 bars are melted at a furnace
     for (const id of [J.AXE, J.PICK, J.SHOVEL]) J.addItem(id, 1);
     J.addItem(J.BAR, 20); J.addItem(J.SBAR, 40); J.addItem(J.GBAR, 40);
     const ups = [J.HOE, J.CAN, J.AXE, J.PICK, J.SHOVEL];

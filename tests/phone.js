@@ -1,6 +1,6 @@
 // Phone test: the game inside a sandboxed iframe on a phone-sized touch screen.
 // A sandboxed iframe (no allow-same-origin) is what some phone apps and file previews use. In it, localStorage and navigator.getGamepads() throw errors,
-// which is what crashed stage 4 on a phone. This test plays stage 5 there: tap Play, seasons, snow, market, machine screen. No page error is allowed.
+// which is what crashed stage 4 on a phone. This test plays stage 6 there: tap Play, seasons, snow, market, machine screen, furnace, shipping box, bigger bag. No page error is allowed.
 // Run with: node tests/phone.js   (needs Playwright and Chrome, like the other tests). Screenshots go to $SHOTS.
 const { chromium } = require(process.env.PLAYWRIGHT || '/opt/npm-tools/node_modules/playwright');
 const path = require('path'), fs = require('fs'), OUT = process.env.SHOTS || require('os').tmpdir();
@@ -70,6 +70,30 @@ const check = (name, ok, extra) => { if (ok) pass++; else fail++; console.log((o
   check('tapping Load 1 with a finger loads one crop into the keg', ld.n === 1, { ...ld, taps: tl });
   await finger('#mcClose', null, () => window.__jose.S.mode === 'play');
   check('tapping Close returns to the game', (await ev(() => window.__jose.S.mode)) === 'play');
+
+  // stage 6 by finger: the furnace screen, the shipping box, a bigger bag
+  await ev(() => { const J = window.__jose, B = J.B; J.setSeason(0, 3); J.setMode('play'); J.step(3); J.inv.fill(null); J.addItem(B.COPPER_ORE, 2); J.addItem(J.COAL, 2); J.openCraft(false, true); });
+  const fu = await ev(() => { const r = document.querySelector('#ovCraft .panel').getBoundingClientRect(); return { w: Math.round(r.width), vw: innerWidth, title: document.getElementById('craftTitle').textContent, rows: document.querySelectorAll('#recList .rec').length }; });
+  check('furnace screen fits the phone and lists the 3 melting recipes', fu.title === 'Furnace' && fu.rows === 3 && fu.w <= fu.vw, fu);
+  const tfu = await finger('#recList .rec', null, () => window.__jose.countItem(window.__jose.BAR) >= 1);
+  check('tapping Copper bar with a finger melts 2 ore and 1 coal into a bar', (await ev(() => { const J = window.__jose; return [J.countItem(J.BAR), J.countItem(J.B.COPPER_ORE), J.countItem(J.COAL)].join(); })) === '1,0,1', { taps: tfu });
+  await finger('#craftClose', null, () => window.__jose.S.mode === 'play');
+  await ev(() => { const J = window.__jose; J.inv.fill(null); J.ship.clear(); J.addItem(J.EGG, 3); J.addItem(J.VEG0 + 1, 2); J.openShip(); });
+  const sh = await ev(() => { const r = document.querySelector('#ovShip .panel').getBoundingClientRect(); return { w: Math.round(r.width), vw: innerWidth, open: document.getElementById('ovShip').classList.contains('open'), btns: [...document.querySelectorAll('#shList button')].map(b => b.textContent) }; });
+  check('shipping box screen fits the phone and has Put in buttons', sh.open && sh.w <= sh.vw && sh.btns.includes('Put in 1'), sh);
+  const tsh = await finger('#shList button', 'Put in 1', () => window.__jose.ship.size >= 1);
+  check('tapping Put in 1 with a finger moves an egg into the box', (await ev(() => { const J = window.__jose; return J.ship.get(J.EGG) + ':' + J.countItem(J.EGG); })) === '1:2', { taps: tsh });
+  await p.screenshot({ path: path.join(OUT, 'phone-ship.png') });
+  await finger('#shClose', null, () => window.__jose.S.mode === 'play');
+  await ev(() => { const J = window.__jose; J.money = 2000; J.openMarket(); });
+  const tbag = await finger('#mkList button', 'Buy (500)', () => window.__jose.inv.length === 36);
+  check('tapping Buy (500) on Bigger bag gives 36 slots', (await ev(() => window.__jose.inv.length)) === 36, { taps: tbag });
+  await finger('#mkClose', null, () => window.__jose.S.mode === 'play');
+  await finger('#tBag', null, () => window.__jose.S.mode === 'bag');
+  const bag = await ev(() => { const g = document.getElementById('bagGrid'), r = document.querySelector('#ovBag .panel').getBoundingClientRect(); return { slots: g.children.length, w: Math.round(r.width), vw: innerWidth, hot: [...g.children].filter(c => c.classList.contains('hot')).length }; });
+  check('the bag screen shows 36 slots (4 rows and the hotbar) and fits the phone', bag.slots === 36 && bag.hot === 9 && bag.w <= bag.vw, bag);
+  await p.screenshot({ path: path.join(OUT, 'phone-bag.png') });
+  await finger('#bagClose', null, () => window.__jose.S.mode === 'play');
 
   // a 10 minute stretch of play: all four seasons in a row, frames the whole way
   const run = await ev(() => { const J = window.__jose; J.setSeason(0, 1); let n = 0; for (let d = 0; d < 41; d++) { J.S.time = (J.S.lastDay + 1) * 1440 + 400; J.checkNewDay(true); J.step(2); n++; } return { days: n, date: J.seasonDate(J.S.lastDay), year: J.calNow().y }; });

@@ -95,7 +95,7 @@ let inv = new Array(27).fill(null), sel = 0;
 // `ex` is for tools: { lvl, w } (tool level, water in the can). A tool never stacks with another.
 function addItem(id, n, ex) {
   const mx = id >= 100 && ITEMS[id].max || 99;      // tools don't stack
-  for (let i = 0; i < 27 && n > 0; i++) { const s = inv[i]; if (s && s.id === id && s.n < mx) { const k = Math.min(mx - s.n, n); s.n += k; n -= k; } }
-  for (let i = 0; i < 27 && n > 0; i++) if (!inv[i]) { const k = Math.min(mx, n); inv[i] = Object.assign({ id, n: k }, ex || {}); n -= k; }
+  for (let i = 0; i < inv.length && n > 0; i++) { const s = inv[i]; if (s && s.id === id && s.n < mx) { const k = Math.min(mx - s.n, n); s.n += k; n -= k; } }
+  for (let i = 0; i < inv.length && n > 0; i++) if (!inv[i]) { const k = Math.min(mx, n); inv[i] = Object.assign({ id, n: k }, ex || {}); n -= k; }
   renderHotbar(); if (S.mode === 'bag') renderBag(); return n;
 }

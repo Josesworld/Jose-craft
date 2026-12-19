@@ -194,13 +194,15 @@ function placeBlock() {
   if (tg && tg.b === B.WORKBENCH && !(it && it.id === B.WORKBENCH)) { openCraft(true); return; }
   if (tg && tg.b === B.CHEST && !(it && it.id === B.CHEST)) { openChest(tg.x, tg.y, tg.z); return; }
   if (tg && tg.b === B.MARKET && !(it && it.id === B.MARKET)) { openMarket(); return; }
+  if (tg && tg.b === B.FURNACE && !(it && it.id === B.FURNACE)) { openCraft(false, true); return; }
+  if (tg && tg.b === B.SHIPBOX && !(it && it.id === B.SHIPBOX)) { openShip(); return; }
   if (tg && isMachine(tg.b) && !(it && it.id === tg.b)) { openMachine(tg.x, tg.y, tg.z); return; }
   if (tg && (tg.b === B.GATE || tg.b === B.GATE_OPEN) && !(it && it.id === B.GATE)) { toggleGate(tg.x, tg.y, tg.z); return; }
   if (it && useFarmItem(it, tg)) return;
   if (it && isAnimalItem(it.id)) { placeAnimal(it, tg); return; }
   if (!tg) return;
   if (!it) { toast('Pick something from your hotbar to place.'); return; }
-  if (!placeable(it.id)) { toast(it.id === HAY ? 'Hold hay and use it on a chicken or a cow to feed it.' : SELL[it.id] ? 'Sell your ' + itemName(it.id).toLowerCase() + ' at the market stall.' : TOOLKIND[it.id] ? 'Hold Dig to use the ' + itemName(it.id).toLowerCase() + ' on ' + (TOOLKIND[it.id] === 'axe' ? 'wood' : TOOLKIND[it.id] === 'pick' ? 'stone and ore' : 'dirt, grass, sand and mud') + '.' : itemName(it.id) + " can't be placed. It's for crafting."); return; }
+  if (!placeable(it.id)) { toast(it.id === HAY ? 'Hold hay and use it on an animal to feed it.' : SELL[it.id] ? 'Sell your ' + itemName(it.id).toLowerCase() + ' at the market stall, or ship it from a shipping box.' : TOOLKIND[it.id] ? 'Hold Dig to use the ' + itemName(it.id).toLowerCase() + ' on ' + (TOOLKIND[it.id] === 'axe' ? 'wood' : TOOLKIND[it.id] === 'pick' ? 'stone and ore' : 'dirt, grass, sand and mud') + '.' : itemName(it.id) + " can't be placed. It's for crafting."); return; }
   let x = tg.x + tg.nx, y = tg.y + tg.ny, z = tg.z + tg.nz;
   if (tg.b === B.TALLGRASS) { x = tg.x; y = tg.y; z = tg.z; }
   if (!inb(x, y, z)) return; const cur = get(x, y, z); if (cur !== B.AIR && cur !== B.WATER && cur !== B.TALLGRASS) return;

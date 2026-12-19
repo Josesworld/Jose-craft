@@ -25,7 +25,7 @@ ITEMS[SHOVEL] = { name: 'Shovel', tile: 'shovel', tileC: 'shovelC', max: 1 };
 ITEMS[HOE].tileC = 'hoeC'; ITEMS[CAN].tileC = 'canC';     // the copper picture of a tool (level 1)
 const isTool = id => id === HOE || id === CAN || id === AXE || id === PICK || id === SHOVEL;
 
-// ---- recipes. `out` is [item, how many]; `up` upgrades a standard tool to copper. `bench: true` needs a workbench.
+// ---- recipes. `out` is [item, how many]; `up` upgrades a standard tool to copper. `bench: true` needs a workbench, `furn: true` a furnace (stage 6: bars are melted there).
 const RECIPES = [
   { out: [B.PLANKS, 4], cost: [[B.LOG, 1]] },
   { out: [STICK, 4], cost: [[B.PLANKS, 2]] },
@@ -36,7 +36,7 @@ const RECIPES = [
   { out: [AXE, 1], cost: [[B.PLANKS, 3], [STICK, 2]], bench: true },
   { out: [PICK, 1], cost: [[B.PLANKS, 3], [STICK, 2]], bench: true },
   { out: [SHOVEL, 1], cost: [[B.PLANKS, 1], [STICK, 2]], bench: true },
-  { out: [BAR, 1], cost: [[B.COPPER_ORE, 2], [COAL, 1]], bench: true },
+  { out: [BAR, 1], cost: [[B.COPPER_ORE, 2], [COAL, 1]], furn: true },
   { up: HOE, cost: [[BAR, 2]], bench: true },
   { up: CAN, cost: [[BAR, 3]], bench: true },
   { up: AXE, cost: [[BAR, 3]], bench: true },

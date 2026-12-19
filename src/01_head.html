@@ -97,8 +97,8 @@ body.touch[data-mode=play] #touch{display:block}
 #chBag .slot.hot.sel{border-color:var(--straw)}
 #ovChest h3{margin:12px 0 6px}
 #ovMarket .panel{width:min(96vw,580px)}
-#ovMachine .panel{width:min(96vw,540px)}
-#mcList h3{margin:14px 0 2px}
+#ovMachine .panel,#ovShip .panel{width:min(96vw,540px)}
+#mcList h3,#shList h3{margin:14px 0 2px}
 #mkList h3{margin:14px 0 2px}
 .mrow{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-top:6px;padding:6px 10px;border-radius:9px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14)}
 .mrow img{width:42px;height:42px;image-rendering:pixelated;flex:none}
@@ -134,7 +134,7 @@ body.touch[data-mode=play] #touch{display:block}
 </div>
 <div class="ov open" id="ovTitle"><div class="panel">
   <h1>Jose's Hideout <span>3D</span></h1>
-  <p class="sub">Stage 5: seasons, more crops and machines</p>
+  <p class="sub">Stage 6: furnace, sheep and pigs, shipping box and shop upgrades</p>
   <button class="btn main" id="bPlay" type="button">Play</button>
   <button class="btn" id="bNew" type="button" hidden>New world</button>
   <button class="btn" id="bHow" type="button">How to play</button>
@@ -182,6 +182,12 @@ body.touch[data-mode=play] #touch{display:block}
   <div id="mcList"></div>
   <button class="btn main" id="mcClose" type="button">Close</button>
 </div></div>
+<div class="ov" id="ovShip"><div class="panel">
+  <h2>Shipping box</h2>
+  <p class="sub" id="shInfo"></p>
+  <div id="shList"></div>
+  <button class="btn main" id="shClose" type="button">Close</button>
+</div></div>
 <div class="ov" id="ovHelp"><div class="panel">
   <h2>How to play</h2>
   <ul>
@@ -213,12 +219,19 @@ body.touch[data-mode=play] #touch{display:block}
     <li><b>Keg</b> turns crops into wine in 2 days (sells for 3 times the crop). <b>Preserves jar:</b> crops into preserves in 1 day (2 times). <b>Cheese press:</b> milk into cheese in 1 day (2.5 times). Each holds up to 6 at a time.</li>
     <li>Make them at a workbench. Press Use on one to load it and to collect. They work all year, winter too. Sell the results at the market.</li>
   </ul>
+  <h3>Furnace, shipping box and shop</h3>
+  <ul>
+    <li><b>Furnace:</b> craft it at a workbench from 10 stone, place it and press Use on it. It melts copper, silver and gold ore (with coal) into bars. It glows at night like a torch.</li>
+    <li><b>Shipping box:</b> craft it at a workbench. Press Use on it and put in crops, eggs, wool and the rest. At midnight it pays what the market would. You can take things back out until then.</li>
+    <li><b>Babies:</b> two grown animals of one kind in the same pen, both fed that day, can have a baby overnight. A baby grows up in 3 nights and gives nothing until then. You can't pick a baby up. A farm holds 16 animals.</li>
+    <li><b>Farm shop</b> (at the market): fertiliser (use it on a young plant and it grows 2 days in one night), a bigger bag (36 slots, then 45) and tool upgrades paid in coins instead of bars.</li>
+  </ul>
   <h3>Tools and crafting</h3>
   <ul>
     <li><b>Craft:</b> open the crafting screen (C, or Bag then Crafting). By hand: logs make planks, planks make sticks and a workbench, coal and a stick make torches.</li>
     <li><b>Workbench:</b> place it and press Use on it. It makes axes, pickaxes, shovels, chests and fences. Crafting also works when you stand within a few steps of one.</li>
     <li><b>Tools dig faster:</b> an axe on wood, a pickaxe on stone and ore, a shovel on dirt, grass, sand and mud. Hold the tool and hold Dig.</li>
-    <li><b>Copper:</b> dig copper ore deep in the stone. At the workbench melt 2 ore and 1 coal into a copper bar. Bars upgrade a hoe, can, axe, pickaxe or shovel. A copper hoe tills and a copper can waters a 3 x 3 patch, and the can holds 40. Silver and gold come later (see below).</li>
+    <li><b>Copper:</b> dig copper ore deep in the stone. At a furnace (10 stone, made at the workbench) melt 2 ore and 1 coal into a copper bar. Bars upgrade a hoe, can, axe, pickaxe or shovel. A copper hoe tills and a copper can waters a 3 x 3 patch, and the can holds 40. Silver and gold come later (see below).</li>
     <li><b>Chest:</b> press Use on it to store things. Dig it up and everything inside drops out.</li>
     <li><b>Torch:</b> stands on solid ground and lights up the night around it. Fences are one and a half blocks high, so Jose can't hop over them.</li>
   </ul>
@@ -226,9 +239,9 @@ body.touch[data-mode=play] #touch{display:block}
   <ul>
     <li><b>Market stall:</b> the red and white stall by the cabin. Press Use on it to sell crops, eggs, milk and bars for coins, and to buy seeds, hay, chickens and cows. You can craft more stalls at a workbench.</li>
     <li><b>Seeds</b> now cost coins, so fewer come back for free. Long grass gives hay, and sometimes a seed.</li>
-    <li><b>Animals:</b> buy one at the market, build a fence pen, hold the animal and press Use on the ground inside. Hold hay and press Use on it to feed it. Next morning it has an egg or milk (a bottle or egg floats above it): press Use on it to collect. Hold Dig on an animal to pick it up.</li>
+    <li><b>Animals:</b> buy a chicken, cow, sheep or pig at the market, build a fence pen, hold the animal and press Use on the ground inside. Hold hay and press Use on it to feed it. Next morning it has an egg, milk, wool or a truffle (it floats above it): press Use on it to collect. Hold Dig on an animal to pick it up.</li>
     <li><b>Gate:</b> craft it at a workbench and set it into a fence line. Press Use on it to open or shut it. Animals can't pass a shut gate.</li>
-    <li><b>Silver and gold ore</b> hide deep in the stone. Melt them into bars at the workbench and upgrade tools again: silver, then gold. A silver hoe tills and a silver can waters 5 x 5, gold does 7 x 7. The can holds 60 and 80.</li>
+    <li><b>Silver and gold ore</b> hide deep in the stone. Melt them into bars at the furnace and upgrade tools again at the workbench: silver, then gold. A silver hoe tills and a silver can waters 5 x 5, gold does 7 x 7. The can holds 60 and 80.</li>
     <li><b>Wall torches:</b> aim at the side of a solid block with a torch in hand and press Use.</li>
   </ul>
   <h3>Keyboard and mouse</h3>
