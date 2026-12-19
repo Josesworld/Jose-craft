@@ -2004,11 +2004,12 @@ holdBtn('tPlace', () => { if (S.mode === 'play') { placeBlock(); input.useHeld =
 holdBtn('tBag', () => setMode('bag')); holdBtn('tView', toggleView); holdBtn('tMenu', () => setMode('menu'));
 
 // ------------------------------------------------------------------ gamepad
-const padPrev = []; let padFocus = 0, padSeen = false;
+const padPrev = []; let padFocus = 0, padSeen = false, padBlocked = false;
 function focusables() { const o = document.querySelector('.ov.open'); return o ? [...o.querySelectorAll('button,input[type=range]')].filter(el => !el.hidden && el.offsetParent !== null) : []; }
 function updatePadFocus() { document.querySelectorAll('.pf').forEach(e => e.classList.remove('pf')); const f = focusables(); if (f[padFocus]) { f[padFocus].classList.add('pf'); f[padFocus].scrollIntoView({ block: 'nearest' }); } }
 function pollPad(dt) {
-  const list = navigator.getGamepads ? navigator.getGamepads() : []; let gp = null; for (const p of list) if (p && p.connected) { gp = p; break; }
+  // Some phone previews and embedded pages forbid gamepads and throw; if that happens, stop asking (otherwise the whole frame fails and the screen stays black)
+  let list = []; if (!padBlocked && navigator.getGamepads) { try { list = navigator.getGamepads() || []; } catch (e) { padBlocked = true; } } let gp = null; for (const p of list) if (p && p.connected) { gp = p; break; }
   if (!gp) { input.pad = [0, 0]; input.padJump = input.padDig = input.padSprint = input.padUse = false; return; }
   const dz = v => Math.abs(v) < .16 ? 0 : (v - Math.sign(v) * .16) / .84;
   const now = gp.buttons.map(b => !!(b && (b.pressed || b.value > .35))), edge = i => now[i] && !padPrev[i];
