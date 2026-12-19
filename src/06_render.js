@@ -6,6 +6,7 @@ function skyState() {
   const m = S.time % 1440, ang = (m - 360) / 1440 * Math.PI * 2, sh = Math.sin(ang), Lt = smooth(-.18, .22, sh);
   let sky = mix3([.02, .03, .08], [.53, .77, .98], Lt); const du = clamp(1 - Math.abs(sh) / .28, 0, 1) * .6; sky = mix3(sky, [.98, .58, .36], du);
   let tint = mix3([.55, .62, 1], [1, 1, 1], Lt); tint = mix3(tint, [1, .82, .68], du * .5);
+  const sc = seasonSky[calNow().s]; tint = [tint[0] * sc[0], tint[1] * sc[1], tint[2] * sc[2]];          // a little warmer in fall, cooler in winter
   let light = lerp(.3, 1, Lt);
   if (S.rain) { sky = mix3(sky, mix3([.03, .04, .07], [.5, .55, .6], Lt), .7); light *= .8; }     // grey, wetter days
   return { ang, sh, Lt, light, sky, tint };
@@ -41,6 +42,8 @@ function render(tt) {
   drawVB(seaVB);
   for (const e of ents) { const m = M4(); mT(m, e.x, e.y + Math.sin(tt * 2 + e.spin) * .06, e.z); mRY(m, tt * 1.5 + e.spin); mS(m, .26, .26, .26); drawM(itemMesh(e.id, e.ex && e.ex.lvl), m); }
   for (const a of animals) if (Math.hypot(a.x - cam[0], a.z - cam[2]) < ffar + 10) drawAnimal(a, tt);
+  for (const [i, m] of machines) if (machReady(m) && world[i] !== B.AIR) { const p = xyzOf(i); if (Math.hypot(p[0] - cam[0], p[2] - cam[2]) > 40) continue;       // a finished machine shows what is inside, floating above it
+    const mm = M4(); mT(mm, p[0] + .5, p[1] + 1.45 + Math.sin(tt * 2.2 + i) * .08, p[2] + .5); mRY(mm, tt * 1.5); mS(mm, .36, .36, .36); drawM(itemMesh(m.out), mm); }
   for (const p of parts) { const m = M4(); mT(m, p.x, p.y, p.z); mS(m, .11, .11, .11); drawM(partMesh(p.b), m); }
   if (S.mode === 'title' || (opts.third && S.camDist > .8)) drawJose(tt);
   // what Jose is pointing at
@@ -53,7 +56,9 @@ function render(tt) {
   for (const c of vis) drawVB(c.w);
   if (S.rain && !S.camWet && rainHere(cam)) {
     gl.uniform1f(L.uFogOn, 0); gl.uniform1f(L.uLight, 1); gl.uniform1f(L.uAlpha, .75); gl.uniform1f(L.uCut, .05); gl.uniform3fv(L.uTint, [.85, .92, 1]);
-    const f = (tt * 20) % 22; for (const k of [0, 22]) { const m = M4(); mT(m, cam[0], cam[1] - 11 - f + k, cam[2]); drawM(rainVB, m, gl.LINES); }
+    if (calNow().s === 3) { gl.uniform3fv(L.uTint, [1, 1, 1]); gl.uniform1f(L.uAlpha, .95); gl.uniform1f(L.uPt, Math.max(2, 2.6 * S.dpr));         // winter: slow white flakes instead of rain streaks
+      const f = (tt * 3.5) % 22; for (const k of [0, 22]) { const m = M4(); mT(m, cam[0] + Math.sin(tt * .6) * .8, cam[1] - 11 - f + k, cam[2]); drawM(rainVB, m, gl.POINTS); } gl.uniform1f(L.uPt, 1); }
+    else { const f = (tt * 20) % 22; for (const k of [0, 22]) { const m = M4(); mT(m, cam[0], cam[1] - 11 - f + k, cam[2]); drawM(rainVB, m, gl.LINES); } }
     gl.uniform1f(L.uAlpha, 1);
   }
   gl.depthMask(true); gl.disable(gl.BLEND);

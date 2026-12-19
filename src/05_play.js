@@ -21,7 +21,7 @@ function detachTorches(x, y, z) {
     if (get(tx, y, tz) === t) { setBlock(tx, y, tz, B.AIR); spawnItem(B.TORCH, 1, tx + .5, y + .5, tz + .5); } }
 }
 const N10 = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1], [1, 0, 1], [1, 0, -1], [-1, 0, 1], [-1, 0, -1]];
-const wetNear = (x, y, z) => { for (const [a, b, c] of N10) if (get(x + a, y + b, z + c) === B.WATER) return true; return false; };
+const wetNear = (x, y, z) => { for (const [a, b, c] of N10) { const k = get(x + a, y + b, z + c); if (k === B.WATER || k === B.ICE) return true; } return false; };   // frozen water still wets mud
 const grassNear = (x, y, z) => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) { const k = get(x + a, y + b, z + c); if (k === B.GRASS || k === B.SPROUT) return true; } return false; };
 function growTick(step) {
   for (const [i, a] of active) {
@@ -174,6 +174,8 @@ function giveOrDrop(id, n, x, y, z) { const left = addItem(id, n); if (left > 0)
 function breakBlock(x, y, z) {
   const b = get(x, y, z), d = BD[b]; if (b === B.CROP) { digCrop(x, y, z); return; }
   if (b === B.CHEST) dropChest(x, y, z);                                                   // whatever was inside spills out
+  if (b === B.ICE) { setBlock(x, y, z, B.WATER); spawnParticles(x, y, z, b, 10); digSound(b, true); return; }      // a hole in the ice: the pond underneath is still there
+  if (isMachine(b)) spillMachine(x, y, z);                                                 // a machine that is broken gives back what is inside it
   setBlock(x, y, z, B.AIR); spawnParticles(x, y, z, b); digSound(b, true);
   let drop = d.drop; if (b === B.LEAVES && Math.random() < .2) drop = B.SAPLING;
   if (b === B.TALLGRASS) drop = grassDrop();                                               // long grass gives hay, and sometimes hides a seed
@@ -192,6 +194,7 @@ function placeBlock() {
   if (tg && tg.b === B.WORKBENCH && !(it && it.id === B.WORKBENCH)) { openCraft(true); return; }
   if (tg && tg.b === B.CHEST && !(it && it.id === B.CHEST)) { openChest(tg.x, tg.y, tg.z); return; }
   if (tg && tg.b === B.MARKET && !(it && it.id === B.MARKET)) { openMarket(); return; }
+  if (tg && isMachine(tg.b) && !(it && it.id === tg.b)) { openMachine(tg.x, tg.y, tg.z); return; }
   if (tg && (tg.b === B.GATE || tg.b === B.GATE_OPEN) && !(it && it.id === B.GATE)) { toggleGate(tg.x, tg.y, tg.z); return; }
   if (it && useFarmItem(it, tg)) return;
   if (it && isAnimalItem(it.id)) { placeAnimal(it, tg); return; }

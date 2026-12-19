@@ -6,7 +6,7 @@ if (!gl) { document.body.innerHTML = '<p style="padding:2em;font-size:18px">Sorr
 // aL is torch light (0 to 1) on a vertex. It adds a warm glow that the time of day can't dim: the brighter of sun and torch wins.
 const VS = 'attribute vec3 aP;attribute vec2 aT;attribute float aS;attribute float aL;uniform mat4 uPV,uM;uniform vec3 uCam;uniform float uPt;varying vec2 vT;varying float vS;varying float vL;varying float vD;' +
   'void main(){vec4 w=uM*vec4(aP,1.0);gl_Position=uPV*w;vT=aT;vS=aS;vL=aL;vD=distance(w.xyz,uCam);gl_PointSize=uPt;}';
-const FS = 'precision mediump float;uniform sampler2D uTex;uniform vec3 uFog,uTint;uniform float uNear,uFar,uFogOn,uAlpha,uCut,uLight;varying vec2 vT;varying float vS;varying float vL;varying float vD;' +
+const FS = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nuniform sampler2D uTex;uniform vec3 uFog,uTint;uniform float uNear,uFar,uFogOn,uAlpha,uCut,uLight;varying vec2 vT;varying float vS;varying float vL;varying float vD;' +
   'void main(){vec4 t=texture2D(uTex,vT);if(t.a<uCut)discard;vec3 c=t.rgb*max(vS*uLight*uTint,vec3(1.0,.8,.5)*(.4+.6*vS)*vL);float f=clamp((vD-uNear)/(uFar-uNear),0.0,1.0)*uFogOn;gl_FragColor=vec4(mix(c,uFog,f),t.a*uAlpha);}';
 function shader(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
 const prog = gl.createProgram(); gl.attachShader(prog, shader(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FS));

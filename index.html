@@ -20,6 +20,9 @@ button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-co
 body[data-mode=title] #hud{display:none}
 #clock{position:absolute;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));padding:.35em .75em;background:rgba(14,14,18,.62);border:1px solid rgba(255,255,255,.14);border-radius:.5em;font:700 16px/1.2 var(--display);letter-spacing:.03em;text-shadow:0 1px 0 #000}
 #clock small{display:block;font:400 12px/1.3 var(--body);color:var(--dim)}
+#clockS{display:block;font:400 12px/1.3 var(--body);color:var(--dim);letter-spacing:0}
+body.touch #clock{max-width:calc(100vw - 215px);font-size:14px;line-height:1.25}      /* on a phone the date must not run under the Bag, View and menu buttons */
+body.touch #clock small,body.touch #clockS{font-size:11px}
 #coinLine{margin-top:2px;font:700 15px/1.2 var(--display);color:#f6d860}
 .coin{display:inline-block;width:.75em;height:.75em;margin-right:.35em;border-radius:50%;background:#f0c23a;border:2px solid #b08a1a;vertical-align:-.05em}
 #cross{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px}
@@ -94,6 +97,8 @@ body.touch[data-mode=play] #touch{display:block}
 #chBag .slot.hot.sel{border-color:var(--straw)}
 #ovChest h3{margin:12px 0 6px}
 #ovMarket .panel{width:min(96vw,580px)}
+#ovMachine .panel{width:min(96vw,540px)}
+#mcList h3{margin:14px 0 2px}
 #mkList h3{margin:14px 0 2px}
 .mrow{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-top:6px;padding:6px 10px;border-radius:9px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14)}
 .mrow img{width:42px;height:42px;image-rendering:pixelated;flex:none}
@@ -111,7 +116,7 @@ body.touch[data-mode=play] #touch{display:block}
 <canvas id="gl" tabindex="0"></canvas>
 <div id="wet"></div>
 <div id="hud">
-  <div id="clock"><span id="clockT">Day 1, 6:00 am</span><div id="coinLine"><i class="coin"></i><span id="coinT">200</span></div><small>Jose's Hideout 3D</small></div>
+  <div id="clock"><span id="clockT">Spring 1, 7:00 am</span><span id="clockS">Year 1</span><div id="coinLine"><i class="coin"></i><span id="coinT">200</span></div><small>Jose's Hideout 3D</small></div>
   <div id="cross"></div>
   <div id="aim"></div>
   <div id="clickHint">Click to play</div>
@@ -129,7 +134,7 @@ body.touch[data-mode=play] #touch{display:block}
 </div>
 <div class="ov open" id="ovTitle"><div class="panel">
   <h1>Jose's Hideout <span>3D</span></h1>
-  <p class="sub">Stage 4: market, animals, silver and gold</p>
+  <p class="sub">Stage 5: seasons, more crops and machines</p>
   <button class="btn main" id="bPlay" type="button">Play</button>
   <button class="btn" id="bNew" type="button" hidden>New world</button>
   <button class="btn" id="bHow" type="button">How to play</button>
@@ -171,6 +176,12 @@ body.touch[data-mode=play] #touch{display:block}
   <div id="mkList"></div>
   <button class="btn main" id="mkClose" type="button">Close</button>
 </div></div>
+<div class="ov" id="ovMachine"><div class="panel">
+  <h2 id="mcTitle">Machine</h2>
+  <p class="sub" id="mcInfo"></p>
+  <div id="mcList"></div>
+  <button class="btn main" id="mcClose" type="button">Close</button>
+</div></div>
 <div class="ov" id="ovHelp"><div class="panel">
   <h2>How to play</h2>
   <ul>
@@ -186,9 +197,21 @@ body.touch[data-mode=play] #touch{display:block}
     <li><b>Till:</b> pick the hoe, aim at grass or dirt and press Use. You get tilled soil. Hold Use to keep going.</li>
     <li><b>Plant:</b> pick a seed packet and press Use on tilled soil. Seeds come back from harvests, and long grass sometimes hides one.</li>
     <li><b>Water:</b> pick the watering can and press Use on the soil. It holds 20 splashes. Aim at the pond and press Use to fill it.</li>
-    <li><b>Grow:</b> at midnight every crop on wet soil grows one day, then the soil dries out. Water again each day. One day in five it rains and waters every open field.</li>
+    <li><b>Grow:</b> at midnight every crop on wet soil grows one day, then the soil dries out. Water again each day. Every crop ripens after 3 watered days. One day in five it rains and waters every open field (in winter it snows, and snow does not water).</li>
     <li><b>Sleep:</b> after 6 pm press Use on the bed in your cabin to skip the night and wake up at 7 am. You can also place a bed anywhere.</li>
-    <li><b>Harvest:</b> dig a ripe crop. Cucumbers, tomatoes and corn keep growing and give more. Digging a young plant takes a long hold, and gives its seed back.</li>
+    <li><b>Harvest:</b> dig a ripe crop. Some plants keep growing and give more (cucumber, tomato, corn, pineapple, eggplant, sweet potato, green pepper and strawberry). Digging a young plant takes a long hold, and gives its seed back.</li>
+  </ul>
+  <h3>Seasons</h3>
+  <ul>
+    <li><b>Four seasons</b> of 10 days each: Spring, Summer, Fall and Winter. The date is in the top-left box. A year is 40 days.</li>
+    <li><b>Each crop has its season.</b> It only grows then, its seeds are only sold then, and it dies when the season ends. A crop needs 3 watered days, so plant by day 7 of the season.</li>
+    <li><b>Spring:</b> turnip, potato, cucumber, cabbage, strawberry. <b>Summer:</b> tomato, corn, onion, pineapple, pumpkin. <b>Fall:</b> carrot, eggplant, sweet potato, green pepper, spinach. The market lists this season's seeds first.</li>
+    <li><b>Winter</b> is a quiet month: nothing grows, the pond freezes (dig a block of ice to make a hole and fill the can) and it snows instead of rains.</li>
+  </ul>
+  <h3>Artisan machines</h3>
+  <ul>
+    <li><b>Keg</b> turns crops into wine in 2 days (sells for 3 times the crop). <b>Preserves jar:</b> crops into preserves in 1 day (2 times). <b>Cheese press:</b> milk into cheese in 1 day (2.5 times). Each holds up to 6 at a time.</li>
+    <li>Make them at a workbench. Press Use on one to load it and to collect. They work all year, winter too. Sell the results at the market.</li>
   </ul>
   <h3>Tools and crafting</h3>
   <ul>
@@ -261,7 +284,7 @@ const itemName = id => id >= 100 ? ITEMS[id].name : BD[id].name;
 const placeable = id => id < 100 && id !== B.WATER && id !== B.OUT && id !== B.AIR && id !== B.CROP && id !== B.FARM_DRY && id !== B.FARM_WET && !BD[id].noPlace;
 
 // ------------------------------------------------------------------ texture atlas (16x16 pixel tiles)
-const TS = 16, AT = 16, TU = 1 / AT, EPS = .0006;
+const TS = 16, AT = 32, TU = 1 / AT, EPS = .0006;       // the atlas is 32 x 32 tiles (512 px) since stage 5; the original pictures stay in rows 0-11 of the first 16 columns
 const T = {};
 ['grassTop', 'grassSide', 'dirt', 'stone', 'sand', 'water', 'logSide', 'logTop', 'leaves', 'planks', 'mud', 'sproutTop', 'sproutSide', 'coalOre', 'copperOre', 'bedrock'].forEach((n, i) => T[n] = [i, 0]);
 ['sapling', 'tallgrass', 'flower', 'coal', 'white', 'black', 'sun', 'moon', 'sea'].forEach((n, i) => T[n] = [i, 1]);
@@ -365,18 +388,39 @@ function icon(id, lvl) {
 // ------------------------------------------------------------------ stage 2: farming data and pictures
 // New blocks, tools, seeds, crops and all their little pictures. The farming rules are in 05b_farm.js.
 Object.assign(B, { BED: 18, FARM_DRY: 19, FARM_WET: 20, CROP: 21 });
-const HOE = 110, CAN = 111, SEED0 = 120, VEG0 = 130;
+const HOE = 110, CAN = 111, SEED0 = 120, VEG0 = 130, SEED1 = 140, VEG1 = 150;
 const CAN_MAX = 20;   // a standard watering can holds 20 splashes (better cans come with tool levels in stage 3)
-// Numbers from the 2D game. The season and the prices are only recorded for now: stage 4 uses them.
+// Crops 0-7 (stage 2) keep their item numbers (seeds 120-127, harvested 130-137). The 7 crops added in stage 5 use 140-146 and 150-156,
+// because 130-137 are already taken. Always go through seedOf / vegOf / cropOfSeed / cropOfVeg, never SEED0 + n.
+const NCROP_A = 8;
+const seedOf = ci => ci < NCROP_A ? SEED0 + ci : SEED1 + ci - NCROP_A;
+const vegOf = ci => ci < NCROP_A ? VEG0 + ci : VEG1 + ci - NCROP_A;
+const cropOfSeed = id => id >= SEED0 && id < SEED0 + NCROP_A ? id - SEED0 : id >= SEED1 && id < SEED1 + CROPS.length - NCROP_A ? id - SEED1 + NCROP_A : -1;
+const cropOfVeg = id => id >= VEG0 && id < VEG0 + NCROP_A ? id - VEG0 : id >= VEG1 && id < VEG1 + CROPS.length - NCROP_A ? id - VEG1 + NCROP_A : -1;
+// Numbers from the 2D game (season, seed price, sell value). Growing time is Jose's own choice since stage 5: EVERY crop ripens after
+// GROW_DAYS watered days. The 2D game's own days and regrow days are kept in days2d / regrow2d. A crop that regrows in the 2D game still
+// regrows here, faster than a fresh plant: 2D regrow of 3 or more days -> 2 days, 1 to 2 days -> 1 day.
+const GROW_DAYS = 3;
+const SEASON_KEYS = ['spring', 'summer', 'autumn', 'winter'];
+const regrowFor = r2d => r2d >= 3 ? 2 : r2d > 0 ? 1 : 0;
+const mkCrop = (key, name, season, seedPrice, days2d, regrow2d, sell, color) => ({ key, name, season, si: SEASON_KEYS.indexOf(season), seedPrice, days: GROW_DAYS, days2d, regrow: regrowFor(regrow2d), regrow2d, sell, color });
 const CROPS = [
-  { key: 'turnip',   name: 'Turnip',   season: 'spring', seedPrice: 120, days: 4,  regrow: 0, sell: 60 },
-  { key: 'potato',   name: 'Potato',   season: 'spring', seedPrice: 150, days: 7,  regrow: 0, sell: 80 },
-  { key: 'cucumber', name: 'Cucumber', season: 'spring', seedPrice: 200, days: 9,  regrow: 5, sell: 60 },
-  { key: 'cabbage',  name: 'Cabbage',  season: 'spring', seedPrice: 500, days: 14, regrow: 0, sell: 250 },
-  { key: 'tomato',   name: 'Tomato',   season: 'summer', seedPrice: 200, days: 9,  regrow: 3, sell: 60 },
-  { key: 'corn',     name: 'Corn',     season: 'summer', seedPrice: 300, days: 14, regrow: 3, sell: 100 },
-  { key: 'onion',    name: 'Onion',    season: 'summer', seedPrice: 150, days: 7,  regrow: 0, sell: 80 },
-  { key: 'carrot',   name: 'Carrot',   season: 'autumn', seedPrice: 300, days: 7,  regrow: 0, sell: 120 }];
+  mkCrop('turnip',   'Turnip',   'spring', 120,  4,  0, 60,  '#f4f1e4'),
+  mkCrop('potato',   'Potato',   'spring', 150,  7,  0, 80,  '#c9a25e'),
+  mkCrop('cucumber', 'Cucumber', 'spring', 200,  9,  5, 60,  '#3f9d4a'),
+  mkCrop('cabbage',  'Cabbage',  'spring', 500,  14, 0, 250, '#a5d86b'),
+  mkCrop('tomato',   'Tomato',   'summer', 200,  9,  3, 60,  '#e2452f'),
+  mkCrop('corn',     'Corn',     'summer', 300,  14, 3, 100, '#f2cf3a'),
+  mkCrop('onion',    'Onion',    'summer', 150,  7,  0, 80,  '#e8d3a0'),
+  mkCrop('carrot',   'Carrot',   'autumn', 300,  7,  0, 120, '#ef8a2b'),
+  // stage 5
+  mkCrop('pineapple', 'Pineapple',    'summer', 1000, 20, 5, 500, '#e0a72c'),
+  mkCrop('eggplant',  'Eggplant',     'autumn', 120,  9,  3, 80,  '#6b3fa0'),
+  mkCrop('sweetpot',  'Sweet potato', 'autumn', 300,  5,  2, 120, '#b5536c'),
+  mkCrop('pepper',    'Green pepper', 'autumn', 150,  7,  2, 40,  '#2f8f3a'),
+  mkCrop('strawberry','Strawberry',   'spring', 150,  9,  2, 30,  '#e2334a'),
+  mkCrop('pumpkin',   'Pumpkin',      'summer', 500,  15, 0, 250, '#e98a2b'),
+  mkCrop('spinach',   'Spinach',      'autumn', 200,  6,  0, 80,  '#2f7a36')];
 const cropTileName = (ci, s) => 'crop_' + CROPS[ci].key + '_' + s;
 
 def(B.BED, 'Bed', ['bedTop', 'planks', 'bedSide'], { hard: .6, sound: 'wood' });
@@ -386,10 +430,11 @@ def(B.CROP, 'Crop', ['crop_turnip_3', 'crop_turnip_3', 'crop_turnip_3'], { solid
 ITEMS[HOE] = { name: 'Hoe', tile: 'hoe', max: 1 };
 ITEMS[CAN] = { name: 'Watering can', tile: 'can', max: 1 };
 CROPS.forEach((cr, ci) => {
-  ITEMS[SEED0 + ci] = { name: cr.name + ' seeds', tile: 'seed_' + cr.key };
-  ITEMS[VEG0 + ci] = { name: cr.name, tile: 'veg_' + cr.key };
-  for (let s = 0; s < 4; s++) { const n = ci * 4 + s; T[cropTileName(ci, s)] = [n % 16, 4 + (n >> 4)]; }   // atlas rows 4 and 5: four growth pictures per crop
-  T['seed_' + cr.key] = [ci, 6]; T['veg_' + cr.key] = [8 + ci, 6];                                          // row 6: seed packets, then harvested crops
+  ITEMS[seedOf(ci)] = { name: cr.name + ' seeds', tile: 'seed_' + cr.key };
+  ITEMS[vegOf(ci)] = { name: cr.name, tile: 'veg_' + cr.key };
+  const a = ci < NCROP_A, k = a ? ci : ci - NCROP_A;
+  for (let s = 0; s < 4; s++) { const n = k * 4 + s; T[cropTileName(ci, s)] = [n % 16, (a ? 4 : 12) + (n >> 4)]; }   // four growth pictures per crop: atlas rows 4-5 (first 8 crops), rows 12-13 (stage 5 crops)
+  T['seed_' + cr.key] = [k, a ? 6 : 14]; T['veg_' + cr.key] = [8 + k, a ? 6 : 14];                                  // seed packets, then harvested crops: row 6, or row 14 for the stage 5 crops
 });
 ['hoe', 'can', 'farmDry', 'farmWet', 'bedTop', 'bedSide'].forEach((n, i) => T[n] = [i, 7]);               // row 7: tools, soil, bed
 
@@ -452,6 +497,58 @@ function paintCrop(ci, s) {
         lv.forEach((y, j) => { const sd = j % 2 ? 1 : -1, x1 = sd > 0 ? 13 : 2; dline(px, sd > 0 ? 8 : 7, y, x1, y - 1, G()); dline(px, x1, y - 1, sd > 0 ? 14 : 1, y + 2, G()); dline(px, sd > 0 ? 8 : 7, y + 1, x1 - sd, y, G()); });
         if (s === 3) { ddisc(px, 5, 8, 1.3, 2.7, '#f0c23a', r); px(5, 11, '#5ea34a'); px(4, 11, '#5ea34a'); ddisc(px, 11, 6, 1.3, 2.7, '#f0c23a', r); px(11, 9, '#5ea34a'); px(12, 9, '#5ea34a');
           px(7, 0, '#d9b96a'); px(8, 0, '#d9b96a'); px(6, 1, '#d9b96a'); px(9, 1, '#d9b96a'); px(7, 1, '#d9b96a'); px(8, 1, '#d9b96a'); } }
+    // ---- stage 5 crops
+    } else if (key === 'pineapple') {                              // a spiky rosette that grows a golden fruit with a green crown
+      const PG = ['#5f9a3a', '#6fae44', '#4f8630'], spike = (x0, y0, x1, y1) => dline(px, x0, y0, x1, y1, pick(r, PG));
+      if (s === 0) { spike(7, 15, 6, 12); spike(8, 15, 9, 12); spike(7, 15, 7, 11); }
+      else {
+        const tips = [[[2, 11], [4, 9], [6, 8], [9, 8], [11, 9], [13, 11]], [[1, 10], [3, 7], [5, 5], [7, 4], [9, 5], [11, 7], [13, 10], [14, 12]], [[1, 12], [3, 10], [12, 10], [14, 12], [2, 14], [13, 14]]][s - 1];
+        tips.forEach(([x, y]) => spike(x < 8 ? 7 : 8, 15, x, y));
+        if (s === 2) ddisc(px, 7.5, 9, 1.6, 2.6, ['#b0cc50', '#c8d86a'], r);
+        if (s === 3) {
+          ddisc(px, 7.5, 9.8, 3.5, 4.6, (x, y) => (x + y) % 3 === 0 ? '#d99f1c' : '#efc03a', r);
+          for (const [x, y] of [[6, 7], [9, 8], [7, 10], [9, 12], [6, 12]]) px(x, y, '#a8741a');
+          dline(px, 7, 5, 4, 1, pick(r, PG)); dline(px, 8, 5, 8, 0, pick(r, PG)); dline(px, 8, 5, 11, 1, pick(r, PG)); dline(px, 7, 5, 6, 0, pick(r, PG)); dline(px, 8, 5, 10, 0, pick(r, PG)); } }
+    } else if (key === 'eggplant') {                               // a bushy plant with glossy purple fruit hanging from it
+      if (s === 0) sprout();
+      else {
+        for (let k = 0; k < [0, 6, 10, 12][s]; k++) px(7, 15 - k, '#3f8a2c');
+        [[], [[5, 12], [9, 11]], [[4, 12], [10, 11], [5, 8], [10, 7], [7, 4]], [[3, 13], [11, 12], [4, 7], [11, 6], [7, 3]]][s].forEach(([x, y]) => leaf(x, y));
+        if (s === 2) for (const [x, y] of [[8, 3], [7, 4], [9, 4]]) px(x, y, '#c9a8e8');
+        if (s === 3) for (const [x, y] of [[4.6, 10.4], [11.4, 9.4]]) { ddisc(px, x, y, 1.7, 3, (xx, yy) => yy < y - 1.5 ? '#7c52b3' : xx < x ? '#6b3fa0' : '#52298a', r);
+          px(Math.round(x), Math.round(y - 3.3), '#3f8a2c'); px(Math.round(x) - 1, Math.round(y - 2.6), '#3f8a2c'); px(Math.round(x - 1), Math.round(y - 1), '#a98ad6'); } }
+    } else if (key === 'sweetpot') {                               // low creeping vines with heart-shaped leaves and pink-purple tubers at the soil
+      if (s === 0) sprout();
+      else {
+        if (s >= 2) { dline(px, 1, 13, 7, 11, '#8aa848'); dline(px, 7, 11, 14, 13, '#8aa848'); }
+        [[], [[5, 13], [10, 13], [7, 10]], [[3, 13], [7, 10], [12, 13], [9, 7], [5, 8]], [[3, 10], [7, 7], [12, 10], [9, 4], [5, 5]]][s].forEach(([x, y]) => { ddisc(px, x, y, 2.1, 1.7, LG, r); px(x, y, '#9a4a6a'); });
+        if (s === 3) { ddisc(px, 4.6, 14.2, 2.5, 1.2, ['#b5536c', '#a8456a'], r); ddisc(px, 11, 14.4, 2.7, 1.1, ['#b5536c', '#c45e7a'], r); ddisc(px, 7.6, 14.9, 2, 1, '#c45e7a', r); px(4, 13, '#e08aa0'); px(11, 14, '#e08aa0'); dline(px, 7, 11, 7, 14, '#8aa848'); } }
+    } else if (key === 'pepper') {                                 // a leafy bush with shiny green peppers
+      if (s === 0) sprout();
+      else {
+        for (let k = 0; k < [0, 5, 9, 12][s]; k++) px(7, 15 - k, '#3f8a2c');
+        [[], [[5, 12], [9, 11]], [[4, 12], [10, 11], [5, 8], [10, 7], [7, 4]], [[4, 12], [10, 11], [5, 7], [10, 6], [7, 3]]][s].forEach(([x, y]) => leaf(x, y));
+        if (s === 2) { px(6, 6, '#f4f0e8'); px(9, 5, '#f4f0e8'); px(6, 7, '#f6d860'); }
+        if (s === 3) for (const [x, y] of [[4.4, 9.8], [10.8, 8.8], [7.8, 12.2]]) { ddisc(px, x, y, 1.5, 2.7, (xx) => xx < x ? '#9be85a' : '#5db045', r); px(Math.round(x), Math.round(y - 3.2), '#2e6b20'); px(Math.round(x - 1), Math.round(y - 1), '#d4f6b0'); } }
+    } else if (key === 'strawberry') {                             // a low clump of three-part leaves, white flowers, then red berries
+      if (s === 0) sprout();
+      else {
+        [[], [[5, 13], [9, 13], [7, 11]], [[4, 13], [10, 13], [7, 10], [5, 10], [10, 10]], [[3, 13], [11, 13], [7, 9], [4, 10], [11, 10]]][s].forEach(([x, y]) => leaf(x, y));
+        if (s === 2) for (const [x, y] of [[4, 8], [11, 8]]) { px(x, y, '#fffaf0'); px(x + 1, y, '#fffaf0'); px(x, y + 1, '#fffaf0'); px(x + 1, y + 1, '#f4d03a'); }
+        if (s === 3) for (const [x, y] of [[4.5, 12.4], [10.5, 12.4], [7.5, 13.6], [3, 8.6], [12, 8.6]]) { ddisc(px, x, y, 1.6, 1.8, (xx, yy) => yy > y + .8 ? '#c42538' : '#e2334a', r); px(Math.round(x), Math.round(y - 2), '#3f8a2c'); px(Math.round(x - 1), Math.round(y), '#f6d860'); px(Math.round(x + 1), Math.round(y + 1), '#f6d860'); } }
+    } else if (key === 'pumpkin') {                                // creeping vines with big leaves, then a fat orange pumpkin
+      if (s === 0) sprout();
+      else {
+        dline(px, 1, 14, 14, 14, '#4f9d36');
+        [[], [[4, 12], [11, 12]], [[3, 12], [7, 9], [12, 12], [10, 7]], [[2, 12], [13, 12], [3, 6], [12, 5]]][s].forEach(([x, y]) => { ddisc(px, x, y, 2.6, 1.8, LG, r); px(x, y, '#2e6b20'); });
+        if (s === 2) ddisc(px, 7.5, 13, 2.4, 1.9, ['#b8cc5a', '#a8bc4a'], r);
+        if (s === 3) { ddisc(px, 7.5, 10.4, 5.6, 4.4, (x) => x === 5 || x === 8 || x === 11 ? '#c8641a' : x < 7 ? '#f09a3a' : '#e98a2b', r);
+          px(6, 7, '#fbc070'); px(5, 8, '#fbc070'); px(7, 5, '#3f6f2a'); px(8, 5, '#3f6f2a'); px(8, 4, '#3f6f2a'); px(9, 3, '#3f6f2a'); } }
+    } else if (key === 'spinach') {                                // a rosette of dark, crinkly leaves that grows lush
+      const SG = ['#2f7a36', '#38873f', '#276a2e'];
+      if (s === 0) { blade(7, 3, 0); blade(8, 2, 0); }
+      else [[], [[5, 13, 2.4, 1.7], [10, 13, 2.4, 1.7], [7.5, 11, 2, 2.6]], [[4, 13, 3, 2], [11, 13, 3, 2], [7.5, 9, 2.6, 3.4], [5, 10, 2, 2.8], [10, 10, 2, 2.8]], [[3.5, 12.5, 3.7, 2.5], [12, 12.5, 3.7, 2.5], [7.5, 7.5, 3, 5], [4, 8.5, 2.4, 3.6], [11.5, 8.5, 2.4, 3.6]]][s].forEach(([x, y, rx, ry]) => {
+        ddisc(px, x, y, rx, ry, SG, r); dline(px, Math.round(x), Math.round(y - ry + 1), Math.round(x), Math.round(y + ry - 1), '#6cc258'); });
     }
   });
 }
@@ -470,10 +567,25 @@ CROPS.forEach(cr => paint('veg_' + cr.key, (px, r) => {
   else if (key === 'onion') { ddisc(px, 7.5, 10, 4.7, 4, (x, y) => y < 8 ? '#e8c46a' : '#d9a441', r); dline(px, 7, 6, 7, 2, '#e8e0b0'); dline(px, 8, 6, 8, 2, '#e8e0b0'); px(7, 1, '#7ab35a'); px(8, 1, '#7ab35a'); px(7, 14, '#c89a5a'); px(8, 14, '#c89a5a'); }
   else if (key === 'carrot') { for (let y = 5; y <= 14; y++) { const half = (14 - y) * .3 + .4; for (let x = Math.round(7.5 - half); x <= Math.round(7.5 + half); x++) px(x, y, (y + x) % 4 === 0 ? '#d9741a' : '#f08a24'); }
     dline(px, 7, 4, 5, 0, '#4f9d36'); dline(px, 8, 4, 8, 0, '#5db045'); dline(px, 9, 4, 11, 1, '#4f9d36'); }
+  else if (key === 'pineapple') { ddisc(px, 7.5, 10, 4.3, 4.8, (x, y) => (x + y) % 3 === 0 ? '#d99f1c' : '#efc03a', r); for (const [x, y] of [[6, 8], [9, 9], [7, 11], [10, 12], [5, 12], [8, 14]]) px(x, y, '#a8741a');
+    for (const [x1, y1, x0] of [[4, 1, 7], [8, 0, 8], [11, 1, 8], [6, 0, 7], [10, 0, 8]]) dline(px, x0, 5, x1, y1, pick(r, ['#5f9a3a', '#6fae44', '#4f8630'])); }
+  else if (key === 'eggplant') { ddisc(px, 7.5, 9.8, 3.5, 5.6, (x, y) => y < 6 ? '#7c52b3' : x < 7 ? '#6b3fa0' : '#52298a', r); px(6, 8, '#b494dc'); px(6, 9, '#b494dc'); px(6, 10, '#a98ad6');
+    ddisc(px, 7.5, 4.4, 2.8, 1.5, '#3f8a2c', r); for (const [x, y] of [[7, 2], [8, 2], [8, 1], [9, 1]]) px(x, y, '#3f8a2c'); }
+  else if (key === 'sweetpot') { for (let i = 0; i <= 11; i++) ddisc(px, 2.8 + i * .95, 11.6 - i * .5, 3.4 - Math.abs(i - 5) * .38, 3.1 - Math.abs(i - 5) * .34, (x, y) => (x + y) % 4 === 0 ? '#9a4560' : y < 8 + (13 - x) * 0 && (x + y) % 5 === 1 ? '#d27a92' : '#b5536c', r);
+    for (const [x, y] of [[6, 8], [7, 8], [9, 6]]) px(x, y, '#e08aa0'); px(14, 5, '#e8d0c0'); px(15, 4, '#e8d0c0'); px(1, 12, '#e8d0c0'); }
+  else if (key === 'pepper') { ddisc(px, 7.5, 9.5, 3.9, 4.6, (x) => x < 7 ? '#8fe05a' : '#5db045', r); ddisc(px, 7.5, 13, 2.2, 2.2, '#5db045', r); for (const [x, y] of [[7, 3], [8, 3], [8, 4], [7, 4], [6, 4]]) px(x, y, '#2e6b20');
+    px(6, 7, '#d4f6b0'); px(6, 8, '#d4f6b0'); px(6, 9, '#c0ee90'); }
+  else if (key === 'strawberry') { ddisc(px, 7.5, 9.8, 4.5, 4.7, (x, y) => y > 12 ? '#b81f30' : y < 8 ? '#e84a5c' : '#e2334a', r); ddisc(px, 7.5, 13.4, 2.2, 1.6, '#c42538', r);
+    for (const [x, y] of [[5, 8], [8, 7], [10, 9], [6, 11], [9, 12], [7, 14]]) px(x, y, '#f6d860'); for (const [x0, y0, x1, y1] of [[4, 4, 7, 6], [11, 4, 8, 6], [7, 2, 7, 6], [5, 6, 7, 6], [10, 6, 8, 6]]) dline(px, x0, y0, x1, y1, '#3f8a2c'); }
+  else if (key === 'pumpkin') { ddisc(px, 7.5, 9.8, 6.2, 4.7, (x) => x === 4 || x === 7 || x === 11 ? '#c8641a' : x < 7 ? '#f09a3a' : '#e98a2b', r); ddisc(px, 7.5, 9.8, 3.4, 4.7, (x) => x === 7 ? '#c8641a' : '#f5a448', r);
+    px(5, 7, '#fbc070'); px(5, 8, '#fbc070'); for (const [x, y] of [[7, 5], [8, 5], [8, 4], [9, 3], [8, 3]]) px(x, y, '#3f6f2a'); }
+  else if (key === 'spinach') { for (const [x, y, rx, ry] of [[4.8, 8.5, 3.1, 5], [10.6, 8.5, 3.1, 5], [7.5, 7, 3.1, 5.6]]) { ddisc(px, x, y, rx, ry, ['#2f7a36', '#38873f', '#276a2e'], r); dline(px, Math.round(x), Math.round(y - ry + 1), Math.round(x), Math.round(y + ry - 1), '#6cc258'); }
+    for (const [x, y] of [[7, 13], [8, 13], [7, 14], [8, 14], [6, 14], [9, 14]]) px(x, y, '#a8c86a'); }
 }));
 
 // ---- seed packets: cream paper with a coloured window for each crop
-const SEEDC = { turnip: '#a8479c', potato: '#c89a5a', cucumber: '#2f7d32', cabbage: '#8fd06a', tomato: '#d93a2b', corn: '#f0c23a', onion: '#d9a441', carrot: '#f08a24' };
+const SEEDC = { turnip: '#a8479c', potato: '#c89a5a', cucumber: '#2f7d32', cabbage: '#8fd06a', tomato: '#d93a2b', corn: '#f0c23a', onion: '#d9a441', carrot: '#f08a24',
+  pineapple: '#e0a72c', eggplant: '#6b3fa0', sweetpot: '#b5536c', pepper: '#5db045', strawberry: '#e2334a', pumpkin: '#e98a2b', spinach: '#2f7a36' };
 CROPS.forEach(cr => paint('seed_' + cr.key, (px, r) => {
   for (let y = 2; y <= 14; y++) for (let x = 4; x <= 11; x++) px(x, y, (x === 4 || x === 11 || y === 14) ? '#9a8a68' : '#e8dcc0');
   for (let x = 4; x <= 11; x++) { px(x, 2, '#9a8a68'); px(x, 3, '#c9bb98'); }
@@ -657,7 +769,7 @@ ITEMS[GBAR] = { name: 'Gold bar', tile: 'barG' };
 
 // ---- prices
 const SELL = { [EGG]: 40, [MILK]: 130, [BAR]: 100, [SBAR]: 250, [GBAR]: 600 };                // what the market pays for each one
-CROPS.forEach((cr, ci) => SELL[VEG0 + ci] = cr.sell);
+CROPS.forEach((cr, ci) => SELL[vegOf(ci)] = cr.sell);
 const seedCost = ci => Math.round(CROPS[ci].seedPrice / 10);                                    // the 2D game's seed price was for a packet of ten
 const HAY_PRICE = 4;
 const ANI = [      // w: half width, h: height (for bumping into things), aim: how fat the animal is when Jose points at it
@@ -741,6 +853,104 @@ paint('cowNose', (px, r) => speckle(px, r, ['#e8a0a0', '#dc9494', '#f0b0b0']));
 paint('cowLeg', (px, r) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) px(x, y, y > 11 ? '#3a2a22' : pick(r, ['#f4f1ea', '#ece8df'])); });
 paint('horn', (px, r) => speckle(px, r, ['#e8dcc0', '#d8caa6']));
 
+// ------------------------------------------------------------------ stage 5: seasons, ice, artisan machines (data and pictures)
+// New blocks, items, prices, recipes and all their little pictures. The rules are in 05e_seasons.js, the machine screen in 07d_machine_ui.js.
+Object.assign(B, { KEG: 35, JAR: 36, PRESS: 37, ICE: 38 });
+const SEASONS = ['Spring', 'Summer', 'Fall', 'Winter'];
+const SEASON_LEN = 10;            // days in a season. A year is 4 seasons = 40 days. Every crop takes 3 days, so a crop planted on day 1 can be picked on days 4, 7 and 10.
+const CHEESE = 117, WINE0 = 160, JAM0 = 180;            // item numbers: cheese, then one wine and one preserve for every crop (WINE0 + crop number, JAM0 + crop number)
+
+// ---- the three artisan machines (numbers from the 2D game: days to make, value multiplier, how many go in at once)
+const MACH = {
+  [B.KEG]:   { key: 'keg',   name: 'Keg',           days: 2, mult: 3,   cap: 6, what: 'crops into wine' },
+  [B.JAR]:   { key: 'jar',   name: 'Preserves jar', days: 1, mult: 2,   cap: 6, what: 'crops into preserves' },
+  [B.PRESS]: { key: 'press', name: 'Cheese press',  days: 1, mult: 2.5, cap: 6, what: 'milk into cheese' } };
+const isMachine = b => !!MACH[b];
+const machTakes = (b, id) => b === B.PRESS ? id === MILK : cropOfVeg(id) >= 0;                          // what each machine accepts
+const machMakes = (b, id) => b === B.KEG ? WINE0 + cropOfVeg(id) : b === B.JAR ? JAM0 + cropOfVeg(id) : CHEESE;   // and what comes out
+
+def(B.KEG, 'Keg', ['kegTop', 'kegTop', 'kegSide'], { hard: 1.4, sound: 'wood', tool: 'axe' });
+def(B.JAR, 'Preserves jar', ['jarTop', 'jarTop', 'jarSide'], { hard: 1.2, sound: 'stone', tool: 'pick' });
+def(B.PRESS, 'Cheese press', ['pressTop', 'pressTop', 'pressSide'], { hard: 1.4, sound: 'wood', tool: 'axe' });
+def(B.ICE, 'Ice', 'ice', { hard: .5, sound: 'stone', drop: 0, noPlace: true, tool: 'pick' });         // the pond in winter. Digging it leaves water.
+
+ITEMS[CHEESE] = { name: 'Cheese', tile: 'cheese' };
+CROPS.forEach((cr, ci) => {
+  ITEMS[WINE0 + ci] = { name: cr.name + ' wine', tile: 'wine_' + cr.key };
+  ITEMS[JAM0 + ci] = { name: cr.name + ' preserve', tile: 'jam_' + cr.key };
+  T['wine_' + cr.key] = [ci, 15]; T['jam_' + cr.key] = [ci, 16];                                        // atlas rows 15 and 16
+  SELL[WINE0 + ci] = Math.round(cr.sell * MACH[B.KEG].mult);                                           // wine sells for 3 x the crop, preserves for 2 x
+  SELL[JAM0 + ci] = Math.round(cr.sell * MACH[B.JAR].mult);
+});
+SELL[CHEESE] = Math.round(SELL[MILK] * MACH[B.PRESS].mult);                                             // cheese sells for 2.5 x milk
+['kegTop', 'kegSide', 'jarTop', 'jarSide', 'pressTop', 'pressSide', 'cheese', 'ice'].forEach((n, i) => T[n] = [i, 17]);   // atlas row 17
+
+// ---- machines are made at a workbench from planks, stone and copper bars
+RECIPES.push(
+  { out: [B.KEG, 1], cost: [[B.PLANKS, 8], [BAR, 3]], bench: true },
+  { out: [B.JAR, 1], cost: [[B.STONE, 6], [BAR, 2]], bench: true },
+  { out: [B.PRESS, 1], cost: [[B.PLANKS, 6], [B.STONE, 4], [BAR, 3]], bench: true });
+
+// ---- pictures
+const shade = (c, f) => hex(c).map(v => Math.max(0, Math.min(255, v * f | 0)));
+paint('kegTop', (px, r) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot(x - 7.5, y - 7.5);
+  px(x, y, d > 7.6 ? '#5b3f24' : d > 6.3 ? '#5f6978' : d > 5.7 ? '#8e98a8' : x % 4 === 0 ? '#7a5a30' : pick(r, ['#b08850', '#a8804a', '#b88f58'])); }
+  ddisc(px, 10, 6, 1.3, 1.3, '#3a2a1e', r); px(9, 5, '#6b4420'); });
+paint('kegSide', (px, r) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+  const band = y === 2 || y === 3 || y === 12 || y === 13;
+  px(x, y, band ? (y === 2 || y === 12 ? '#8e98a8' : '#5f6978') : x % 4 === 3 ? '#6b4420' : pick(r, ['#a8804a', '#b08850', '#9a7340'])); }
+  for (let y = 7; y <= 10; y++) for (let x = 6; x <= 9; x++) px(x, y, y === 7 || x === 6 ? '#3a2a1e' : '#2a1c12');                    // the tap hole
+  px(7, 8, '#d8b048'); px(8, 8, '#c89a30'); px(7, 9, '#c89a30'); px(8, 9, '#a87a1c'); });
+paint('jarTop', (px, r) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot(x - 7.5, y - 7.5);
+  px(x, y, d > 7.6 ? '#7a8a96' : d > 6.4 ? '#a8bcc8' : d > 5.2 ? '#9a5a28' : pick(r, ['#c8803c', '#b87333', '#d08a46'])); }
+  ddisc(px, 7.5, 7.5, 1.6, 1.6, '#e8b070', r); px(7, 7, '#fff0c8'); });
+paint('jarSide', (px, r) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+  let c = pick(r, ['#cfe6ee', '#c4dde6', '#d6ecf3']);
+  if (y < 3) c = y === 2 ? '#8a5420' : pick(r, ['#c8803c', '#b87333']);                                                                    // the copper lid
+  else if (y >= 5 && y <= 13 && x >= 2 && x <= 13) c = pick(r, ['#b02a48', '#a02440', '#c03556']);                                         // jam inside the glass
+  if (x === 0 || x === 15) c = '#8fb4c0'; if (y === 15) c = '#7a9aa8'; px(x, y, c); }
+  for (const [x, y] of [[5, 7], [9, 9], [6, 11], [11, 12], [10, 6]]) px(x, y, '#e06080'); for (let y = 4; y <= 12; y++) px(3, y, '#e4f4fa'); });
+paint('pressTop', (px, r) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot(x - 7.5, y - 7.5);
+  px(x, y, d < 2 ? '#3a4250' : d < 3.2 ? '#aeb8c4' : d < 5.6 ? '#7e8792' : (x === 0 || x === 15 || y === 0 || y === 15) ? '#6b4420' : y % 4 === 3 ? '#7a5a30' : pick(r, ['#c09a62', '#b88f58', '#c8a46c'])); }
+  px(7, 7, '#d8dee6'); });
+paint('pressSide', (px, r) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+  let c = y % 4 === 3 ? '#7a5a30' : pick(r, ['#a8804a', '#9a7340', '#b08850']);
+  if (x <= 1 || x >= 14) c = pick(r, ['#6b4420', '#5b3a1a']);                                                                              // the posts
+  else if (y >= 4 && y <= 5) c = y === 4 ? '#aeb8c4' : '#6a7480';                                                                          // the iron plate
+  else if (y >= 6 && y <= 11) c = (x + y) % 5 === 0 ? '#fff0a0' : y === 11 ? '#c8961a' : pick(r, ['#f4cc4e', '#eec040', '#f8d460']);        // a wheel of cheese
+  px(x, y, c); }
+  px(5, 8, '#c89a1a'); px(10, 9, '#c89a1a'); px(7, 10, '#c89a1a'); });
+paint('cheese', (px, r) => { for (let y = 5; y <= 13; y++) { const w = Math.round((y - 4) * 1.5) + 1; for (let x = 2; x < 2 + w && x < 14; x++) px(x, y, x >= 2 + w - 2 ? '#d89a2a' : y === 13 ? '#b8801a' : pick(r, ['#f4cc4e', '#eec040', '#f8d460'])); }
+  for (const [x, y] of [[5, 9], [7, 11], [4, 12], [8, 8]]) px(x, y, '#c89a1a'); });
+paint('ice', (px, r) => { speckle(px, r, ['#bfe4f5', '#b0daf0', '#cdeefb']); for (let i = 0; i < 5; i++) { const x = r() * 12 | 0, y = r() * 14 | 0; dline(px, x, y, x + 3, y + 1, '#eaf8ff'); }
+  for (let i = 0; i < 3; i++) { const x = r() * 12 | 0, y = r() * 12 | 0; dline(px, x, y, x + 2, y + 3, '#8cc4e0'); } });
+// a wine bottle and a jar of preserves for every crop, tinted with the crop's own colour
+CROPS.forEach(cr => {
+  paint('wine_' + cr.key, (px, r) => { const G = shade(cr.color, .55), Gd = shade(cr.color, .34), Gl = shade(cr.color, .85);
+    for (let y = 7; y <= 14; y++) for (let x = 5; x <= 10; x++) px(x, y, x === 5 ? Gl : x === 10 ? Gd : G);
+    for (let y = 3; y <= 6; y++) for (let x = 7; x <= 8; x++) px(x, y, x === 7 ? G : Gd); px(6, 6, G); px(9, 6, Gd);
+    for (const [x, y, c] of [[7, 1, '#c8a070'], [8, 1, '#a88050'], [7, 2, '#c8a070'], [8, 2, '#a88050']]) px(x, y, c);
+    for (let y = 9; y <= 12; y++) for (let x = 6; x <= 9; x++) px(x, y, '#f1e8cf'); for (const [x, y] of [[7, 10], [8, 10], [7, 11], [8, 11]]) px(x, y, cr.color); px(5, 8, '#ffffff'); });
+  paint('jam_' + cr.key, (px, r) => { for (let y = 6; y <= 14; y++) for (let x = 4; x <= 11; x++) px(x, y, (x === 4 || x === 11 || y === 14 || y === 6) ? '#8fb4c0' : '#dcedf3');
+    for (let y = 8; y <= 13; y++) for (let x = 5; x <= 10; x++) px(x, y, pick(r, [cr.color, shade(cr.color, .85), shade(cr.color, 1.12)]));
+    for (const [x, y] of [[6, 9], [9, 11], [7, 12]]) px(x, y, shade(cr.color, 1.35));
+    for (let y = 3; y <= 5; y++) for (let x = 4; x <= 11; x++) px(x, y, ((x >> 1) + y) % 2 ? '#c0392b' : '#f6f0e6'); px(5, 7, '#ffffff'); px(5, 8, '#ffffff'); });
+});
+
+// ---- the look of each season: grass, leaves and long grass change colour. Spring is the picture painted in 02_blocks.js.
+const SPAL = [
+  { grass: GREENS, leaves: ['#3d8a2c', '#357a26', '#46993a', '#2e6b20', '#4a9e3c'], dot: '#25561a', tall: GREENS },
+  { grass: ['#4f9a30', '#5aa638', '#478c2a', '#63b03c', '#3f8426', '#55a032'], leaves: ['#2f7d24', '#2a6e20', '#388a2c', '#255f1b', '#3a9030'], dot: '#1d4a14', tall: ['#4f9a30', '#5aa638', '#478c2a', '#63b03c'] },
+  { grass: ['#8a9a3a', '#9aa844', '#7e8c34', '#a8a64a', '#8b8a30', '#b0a050'], leaves: ['#c8641e', '#d8782a', '#b4501a', '#e0a030', '#a8401a', '#cf8a22'], dot: '#7a2e12', tall: ['#a89a4a', '#b8a850', '#9a8c3c', '#c4b05a'] },
+  { grass: ['#f2f6fa', '#e8eef5', '#fafcff', '#dde6f0', '#eef3f8', '#d6e2ee'], leaves: ['#dfe9ef', '#cfdde6', '#e8f0f5', '#b8ccd8', '#c4d6e0'], dot: '#5a7c4a', tall: ['#d8c9a0', '#e4d8b4', '#cdbd90', '#eee6cc'] }];
+function paintSeasonTiles(si) {
+  const P = SPAL[si];
+  paint('grassTop', (px, r) => { speckle(px, r, P.grass); if (si === 3) for (let i = 0; i < 6; i++) px(r() * 16, r() * 16, '#a8c8a0'); });
+  paint('grassSide', (px, r) => { speckle(px, r, DIRTS); for (let x = 0; x < 16; x++) { const h = 3 + (r() * 3 | 0); for (let y = 0; y < h; y++) px(x, y, pick(r, P.grass)); } });
+  paint('leaves', (px, r) => { speckle(px, r, P.leaves); for (let i = 0; i < 14; i++) px(r() * 16, r() * 16, P.dot); });
+  paint('tallgrass', (px, r) => { for (let b = 0; b < 7; b++) { let x = 1 + r() * 14 | 0; const h = 6 + r() * 9 | 0; for (let k = 0; k < h; k++) { px(x, 15 - k, pick(r, P.tall)); if (r() < .25) x += r() < .5 ? 1 : -1; } } });
+}
+
 // ------------------------------------------------------------------ world: 128 x 128 island, 64 high
 const WX = 128, WZ = 128, WY = 64, SEA = 18, CS = 16, NCX = WX / CS, NCZ = WZ / CS;
 let world = new Uint8Array(WX * WY * WZ);
@@ -750,7 +960,7 @@ const inb = (x, y, z) => x >= 0 && z >= 0 && y >= 0 && x < WX && z < WZ && y < W
 const LMAX = 12, light = new Uint8Array(WX * WY * WZ), torches = new Set();
 const lightAt = (x, y, z) => inb(x, y, z) ? light[(x * WZ + z) * WY + y] : 0;
 function get(x, y, z) { if (y < 0) return B.BEDROCK; if (y >= WY) return B.AIR; if (x < 0 || z < 0 || x >= WX || z >= WZ) return y <= SEA ? B.OUT : B.AIR; return world[(x * WZ + z) * WY + y]; }
-const S = { mode: 'title', time: 420, seed: 1, spawn: [64.5, 23, 62.5], started: false, eye: [0, 0, 0], dir: [0, 0, 1], cam: [0, 0, 0], look: [0, 0, 1], camDist: 4, camWet: false, target: null, dpr: 1, back: 'title', rain: false, lastDay: 0, sleepT: 0, sleepDone: false, money: 200 };
+const S = { mode: 'title', time: 420, seed: 1, spawn: [64.5, 23, 62.5], started: false, eye: [0, 0, 0], dir: [0, 0, 1], cam: [0, 0, 0], look: [0, 0, 1], camDist: 4, camWet: false, target: null, dpr: 1, back: 'title', rain: false, lastDay: 0, cal0: 0, sleepT: 0, sleepDone: false, money: 200 };
 const opts = { third: true, autojump: true, sound: true, sens: 1, far: 'far' };
 
 // silver (down to y 11) and gold (down to y 8) hide in short veins in the deep stone. Worlds saved before stage 4 get them added when they load.
@@ -849,7 +1059,7 @@ if (!gl) { document.body.innerHTML = '<p style="padding:2em;font-size:18px">Sorr
 // aL is torch light (0 to 1) on a vertex. It adds a warm glow that the time of day can't dim: the brighter of sun and torch wins.
 const VS = 'attribute vec3 aP;attribute vec2 aT;attribute float aS;attribute float aL;uniform mat4 uPV,uM;uniform vec3 uCam;uniform float uPt;varying vec2 vT;varying float vS;varying float vL;varying float vD;' +
   'void main(){vec4 w=uM*vec4(aP,1.0);gl_Position=uPV*w;vT=aT;vS=aS;vL=aL;vD=distance(w.xyz,uCam);gl_PointSize=uPt;}';
-const FS = 'precision mediump float;uniform sampler2D uTex;uniform vec3 uFog,uTint;uniform float uNear,uFar,uFogOn,uAlpha,uCut,uLight;varying vec2 vT;varying float vS;varying float vL;varying float vD;' +
+const FS = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nuniform sampler2D uTex;uniform vec3 uFog,uTint;uniform float uNear,uFar,uFogOn,uAlpha,uCut,uLight;varying vec2 vT;varying float vS;varying float vL;varying float vD;' +
   'void main(){vec4 t=texture2D(uTex,vT);if(t.a<uCut)discard;vec3 c=t.rgb*max(vS*uLight*uTint,vec3(1.0,.8,.5)*(.4+.6*vS)*vL);float f=clamp((vD-uNear)/(uFar-uNear),0.0,1.0)*uFogOn;gl_FragColor=vec4(mix(c,uFog,f),t.a*uAlpha);}';
 function shader(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
 const prog = gl.createProgram(); gl.attachShader(prog, shader(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FS));
@@ -1055,7 +1265,7 @@ function detachTorches(x, y, z) {
     if (get(tx, y, tz) === t) { setBlock(tx, y, tz, B.AIR); spawnItem(B.TORCH, 1, tx + .5, y + .5, tz + .5); } }
 }
 const N10 = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1], [1, 0, 1], [1, 0, -1], [-1, 0, 1], [-1, 0, -1]];
-const wetNear = (x, y, z) => { for (const [a, b, c] of N10) if (get(x + a, y + b, z + c) === B.WATER) return true; return false; };
+const wetNear = (x, y, z) => { for (const [a, b, c] of N10) { const k = get(x + a, y + b, z + c); if (k === B.WATER || k === B.ICE) return true; } return false; };   // frozen water still wets mud
 const grassNear = (x, y, z) => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) { const k = get(x + a, y + b, z + c); if (k === B.GRASS || k === B.SPROUT) return true; } return false; };
 function growTick(step) {
   for (const [i, a] of active) {
@@ -1208,6 +1418,8 @@ function giveOrDrop(id, n, x, y, z) { const left = addItem(id, n); if (left > 0)
 function breakBlock(x, y, z) {
   const b = get(x, y, z), d = BD[b]; if (b === B.CROP) { digCrop(x, y, z); return; }
   if (b === B.CHEST) dropChest(x, y, z);                                                   // whatever was inside spills out
+  if (b === B.ICE) { setBlock(x, y, z, B.WATER); spawnParticles(x, y, z, b, 10); digSound(b, true); return; }      // a hole in the ice: the pond underneath is still there
+  if (isMachine(b)) spillMachine(x, y, z);                                                 // a machine that is broken gives back what is inside it
   setBlock(x, y, z, B.AIR); spawnParticles(x, y, z, b); digSound(b, true);
   let drop = d.drop; if (b === B.LEAVES && Math.random() < .2) drop = B.SAPLING;
   if (b === B.TALLGRASS) drop = grassDrop();                                               // long grass gives hay, and sometimes hides a seed
@@ -1226,6 +1438,7 @@ function placeBlock() {
   if (tg && tg.b === B.WORKBENCH && !(it && it.id === B.WORKBENCH)) { openCraft(true); return; }
   if (tg && tg.b === B.CHEST && !(it && it.id === B.CHEST)) { openChest(tg.x, tg.y, tg.z); return; }
   if (tg && tg.b === B.MARKET && !(it && it.id === B.MARKET)) { openMarket(); return; }
+  if (tg && isMachine(tg.b) && !(it && it.id === tg.b)) { openMachine(tg.x, tg.y, tg.z); return; }
   if (tg && (tg.b === B.GATE || tg.b === B.GATE_OPEN) && !(it && it.id === B.GATE)) { toggleGate(tg.x, tg.y, tg.z); return; }
   if (it && useFarmItem(it, tg)) return;
   if (it && isAnimalItem(it.id)) { placeAnimal(it, tg); return; }
@@ -1251,8 +1464,8 @@ function placeBlock() {
 // Overnight (at midnight, or when Jose sleeps) every crop on wet soil grows one day, then the soil dries out.
 const crops = new Map();            // block index -> { t: crop number, d: days it has grown }
 let useCool = 0, lastHint = '', lastHintT = 0;
-const isSeed = id => id >= SEED0 && id < SEED0 + CROPS.length;
-const isVeg = id => id >= VEG0 && id < VEG0 + CROPS.length;
+const isSeed = id => cropOfSeed(id) >= 0;
+const isVeg = id => cropOfVeg(id) >= 0;
 const isFarm = b => b === B.FARM_DRY || b === B.FARM_WET;
 const xyzOf = i => { const y = i % WY, xz = (i - y) / WY, z = xz % WZ; return [(xz - z) / WZ, y, z]; };
 function hint(msg) { const now = performance.now(); if (msg === lastHint && now - lastHintT < 2500) return; lastHint = msg; lastHintT = now; toast(msg, 3.2); }
@@ -1266,21 +1479,21 @@ function cropStage(c) { return cropReady(c) ? 3 : Math.min(2, Math.floor(c.d / C
 function cropTileAt(i) { const c = crops.get(i); return c ? cropTileName(c.t, cropStage(c)) : cropTileName(0, 0); }
 // ripe crops come off in a moment; unripe ones need a long hold, so a held button can't pull up a young plant by accident
 function cropHard(x, y, z) { const c = crops.get(idx(x, y, z)); return !c || cropReady(c) ? .12 : 1.1; }
-function seedBack(ci, x, y, z) { giveOrDrop(SEED0 + ci, 1, x + .5, y + .5, z + .5); }
+function seedBack(ci, x, y, z) { giveOrDrop(seedOf(ci), 1, x + .5, y + .5, z + .5); }
 function digCrop(x, y, z) {                                   // Jose digs at the plant itself
   const i = idx(x, y, z), c = crops.get(i);
   spawnParticles(x, y, z, B.LEAVES, 6); digSound(B.LEAVES, true);
   if (!c) { setBlock(x, y, z, B.AIR); return; }
   const cr = CROPS[c.t];
   if (cropReady(c)) {
-    giveOrDrop(VEG0 + c.t, 1, x + .5, y + .5, z + .5); if (Math.random() < .25) seedBack(c.t, x, y, z); pickupSound();     // seeds can be bought now, so fewer come back for free
+    giveOrDrop(vegOf(c.t), 1, x + .5, y + .5, z + .5); if (Math.random() < .25) seedBack(c.t, x, y, z); pickupSound();     // seeds can be bought now, so fewer come back for free
     if (cr.regrow) { c.d = cr.days - cr.regrow; markDirty(x, z); hint(cr.name + ' plants keep growing. More in ' + cr.regrow + ' watered days.'); }
     else setBlock(x, y, z, B.AIR);
   } else { seedBack(c.t, x, y, z); setBlock(x, y, z, B.AIR); }        // pulled up early: Jose gets the seed back
 }
 function uprootCrop(x, y, z) {                                // the soil under a plant was dug away
   const c = crops.get(idx(x, y, z)); setBlock(x, y, z, B.AIR);
-  if (c) { if (cropReady(c)) giveOrDrop(VEG0 + c.t, 1, x + .5, y + .5, z + .5); else seedBack(c.t, x, y, z); }
+  if (c) { if (cropReady(c)) giveOrDrop(vegOf(c.t), 1, x + .5, y + .5, z + .5); else seedBack(c.t, x, y, z); }
 }
 
 // ---- tools
@@ -1301,7 +1514,7 @@ function tillOne(x, y, z) {                                   // tills one block
   const up = get(x, y + 1, z);
   if (up !== B.AIR && up !== B.TALLGRASS && up !== B.FLOWER) return 'Clear the space above first.';
   if (up !== B.AIR) { setBlock(x, y + 1, z, B.AIR); spawnParticles(x, y + 1, z, B.LEAVES, 4); if (up === B.TALLGRASS) { const gd = grassDrop(); if (gd) giveOrDrop(gd, 1, x + .5, y + 1.5, z + .5); } }
-  setSoil(x, y, z, S.rain && skyOpen(x, y, z) ? B.FARM_WET : B.FARM_DRY);
+  setSoil(x, y, z, rainWaters() && skyOpen(x, y, z) ? B.FARM_WET : B.FARM_DRY);
   spawnParticles(x, y, z, B.DIRT, 8); return true;
 }
 function hoeUse(tg, it) {                                     // a copper hoe tills a 3 x 3 patch, silver 5 x 5, gold 7 x 7, a standard one a single block
@@ -1309,9 +1522,9 @@ function hoeUse(tg, it) {                                     // a copper hoe ti
   for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) { const res = tillOne(g[0] + dx, g[1], g[2] + dz); if (res === true) done++; else if (!dx && !dz) why = res; }
   if (done) { digSound(B.DIRT, true); usedTool(); } else if (why) hint(why);
 }
-function waterInSight(tg) {                                   // is Jose looking at the surface of some water?
+function waterInSight(tg) {                                   // is Jose looking at the surface of some water? (the frozen pond counts: he breaks a hole in the ice to fill the can)
   const lim = tg ? tg.t + .3 : 5;
-  for (let t = .3; t < lim; t += .15) if (get(Math.floor(S.eye[0] + S.dir[0] * t), Math.floor(S.eye[1] + S.dir[1] * t), Math.floor(S.eye[2] + S.dir[2] * t)) === B.WATER) return true;
+  for (let t = .3; t < lim; t += .15) { const b = get(Math.floor(S.eye[0] + S.dir[0] * t), Math.floor(S.eye[1] + S.dir[1] * t), Math.floor(S.eye[2] + S.dir[2] * t)); if (b === B.WATER || b === B.ICE) return true; }
   return false;
 }
 function canUse(it, tg) {                                     // a better can holds more (20, 40, 60, 80) and waters a bigger patch (one splash for each dry block)
@@ -1330,32 +1543,40 @@ function plantSeed(it, tg) {
   const g = groundOf(tg); if (!g) return; const [x, y, z] = g, b = get(x, y, z);
   if (!isFarm(b)) { hint('Seeds need tilled soil. Use the hoe on grass or dirt first.'); return; }
   const up = get(x, y + 1, z); if (up !== B.AIR) { hint(up === B.CROP ? 'Something is already growing there.' : 'There is no room to plant there.'); return; }
-  const ci = it.id - SEED0; setBlock(x, y + 1, z, B.CROP); crops.set(idx(x, y + 1, z), { t: ci, d: 0 }); markDirty(x, z);
+  const ci = cropOfSeed(it.id), why = plantWhy(ci); if (why) { hint(why); return; }       // wrong season, or too late to ripen
+  setBlock(x, y + 1, z, B.CROP); crops.set(idx(x, y + 1, z), { t: ci, d: 0 }); markDirty(x, z);
   it.n--; if (it.n <= 0) inv[sel] = null; renderHotbar(); placeSound(B.DIRT); P.punch = .25;
   if (!S.toldWater) { S.toldWater = true; toast('Now water it with the can. Crops only grow overnight if the soil is wet.', 5); }
 }
 
 // ---- days, rain and sleeping
-function newDay() {                                           // called once at every midnight
+function newDay() {                                           // called once at every midnight. S.lastDay is already the new day.
+  const cal = calOf(S.lastDay), prev = calOf(S.lastDay - 1); let msg = '';
+  if (cal.s !== prev.s) msg = changeSeason(prev.s, cal.s);    // a new season: the old season's crops die, the pond freezes or thaws
   let grew = 0, ready = 0;
   for (const [i, c] of crops) {
     if (world[i] !== B.CROP) { crops.delete(i); continue; }
-    if (!cropReady(c) && world[i - 1] === B.FARM_WET) { c.d++; grew++; const p = xyzOf(i); markDirty(p[0], p[2]); }
+    if (!cropReady(c) && CROPS[c.t].si === cal.s && world[i - 1] === B.FARM_WET) { c.d++; grew++; const p = xyzOf(i); markDirty(p[0], p[2]); }     // only this season's crops grow
     if (cropReady(c)) ready++;
   }
-  const wasRain = S.rain; S.rain = Math.random() < .2;        // 1 day in 5 it rains and waters every open field
+  const wasRain = S.rain; S.rain = Math.random() < .2;        // 1 day in 5 it rains (snows in winter). Rain waters every open field, snow does not.
+  const wet = rainWaters();
   for (let i = 0; i < world.length; i++) { const b = world[i];
-    if (b === B.FARM_WET || (S.rain && b === B.FARM_DRY)) { const p = xyzOf(i); world[i] = S.rain && skyOpen(p[0], p[1], p[2]) ? B.FARM_WET : B.FARM_DRY; markDirty(p[0], p[2]); } }
-  let msg = S.rain ? "It's raining today. The rain waters every open field." : wasRain ? 'The rain has stopped.' : '';
+    if (b === B.FARM_WET || (wet && b === B.FARM_DRY)) { const p = xyzOf(i); world[i] = wet && skyOpen(p[0], p[1], p[2]) ? B.FARM_WET : B.FARM_DRY; markDirty(p[0], p[2]); } }
+  const sn = cal.s === 3;
+  const wx = S.rain ? (sn ? "It's snowing today." : "It's raining today. The rain waters every open field.") : wasRain ? (prev.s === 3 || sn ? 'The snow has stopped.' : 'The rain has stopped.') : '';
+  if (wx) msg += (msg ? ' ' : '') + wx;
   if (crops.size) { msg += (msg ? ' ' : '') + (grew ? grew + (grew === 1 ? ' crop grew' : ' crops grew') + ' overnight.' : 'Nothing grew overnight. Crops need watering every day.'); if (ready) msg += ' ' + ready + ' ready to harvest.'; }
+  if (cal.left === 0 && cal.s !== 3 && crops.size) msg += ' Last day of ' + SEASONS[cal.s] + '! Crops die at midnight, so harvest now.';
   const prod = animalsNewDay(); if (prod) msg += (msg ? ' ' : '') + prod + (prod === 1 ? ' animal has' : ' animals have') + ' an egg or milk for you.';
+  const mk = machinesNewDay(); if (mk) msg += (msg ? ' ' : '') + mk + (mk === 1 ? ' machine is' : ' machines are') + ' ready to collect.';
   return msg;
 }
 function checkNewDay(quiet) {
   const day = Math.floor(S.time / 1440); let msg = '', n = 0;
   while (S.lastDay < day && n++ < 50) { S.lastDay++; msg = newDay(); }
   if (S.lastDay < day) S.lastDay = day;
-  if (msg && !quiet) toast('Day ' + (S.lastDay + 1) + '. ' + msg, 6);
+  if (msg && !quiet) toast(seasonDate(S.lastDay) + '. ' + msg, 7);
   return msg;
 }
 function trySleep() {
@@ -1367,7 +1588,7 @@ function doSleep() {
   const day = Math.floor(S.time / 1440), m = S.time % 1440;
   S.time = (m >= 420 ? day + 1 : day) * 1440 + 420;           // wake up at 7 am
   const msg = checkNewDay(true); save();
-  toast('Good morning! Day ' + (Math.floor(S.time / 1440) + 1) + '. ' + msg, 6);
+  toast('Good morning! ' + seasonDate(Math.floor(S.time / 1440)) + '. ' + msg, 7);
 }
 function sleepTick(dt) {
   if (S.sleepT <= 0) return; S.sleepT -= dt;
@@ -1393,7 +1614,9 @@ function aimText() {
   if (an) { const A = ANI[an.k]; return an.ready ? A.name + ': has ' + itemName(A.prod).toLowerCase() + ' (use to collect)' : an.fed ? A.name + ': fed, back tomorrow' : A.name + ': hungry (use hay)'; }
   if (!tg) return '';
   if (tg.b === B.CROP) { const c = crops.get(idx(tg.x, tg.y, tg.z)); if (!c) return ''; const cr = CROPS[c.t];
-    return cropReady(c) ? cr.name + ': ready to harvest' : cr.name + ': day ' + c.d + ' of ' + cr.days + (get(tg.x, tg.y - 1, tg.z) === B.FARM_WET ? '' : ' (needs water)'); }
+    return cropReady(c) ? cr.name + ': ready to harvest' : cr.si !== calNow().s ? cr.name + ': wrong season, it will not grow (' + SEASONS[cr.si] + ' crop)' : cr.name + ': day ' + c.d + ' of ' + cr.days + (get(tg.x, tg.y - 1, tg.z) === B.FARM_WET ? '' : ' (needs water)'); }
+  if (isMachine(tg.b)) return machineAim(tg);
+  if (tg.b === B.ICE) return 'Ice: dig it to open the pond';
   if (tg.b === B.FARM_DRY) return 'Dry soil';
   if (tg.b === B.FARM_WET) return 'Watered soil';
   if (tg.b === B.BED) return 'Bed: use it to sleep after 6 pm';
@@ -1487,7 +1710,9 @@ function addMoney(n) { S.money += n; updateCoinHud(); }
 function coinSound() { tone(988, .07, .05); setTimeout(() => tone(1319, .1, .05), 70); }
 
 // long grass gives hay a third of the time and now and then hides a seed
-function grassDrop() { const v = Math.random(); return v < .35 ? HAY : v < .40 ? SEED0 + (Math.random() * CROPS.length | 0) : 0; }
+function grassDrop() {                                        // a seed from the long grass is always one that can be planted right now (none in winter)
+  const v = Math.random(); if (v < .35) return HAY; if (v >= .40) return 0;
+  const now = CROPS.map((c, ci) => ci).filter(ci => CROPS[ci].si === calNow().s); return now.length ? seedOf(now[Math.random() * now.length | 0]) : 0; }
 
 // ---- selling and buying
 function sellItem(id, all) {
@@ -1506,7 +1731,9 @@ function buyStack(id, n, unit) {                              // pays only for w
   if (got <= 0) { toast('Your bag is full.', 2); return false; }
   addMoney(-got * unit); coinSound(); popSlot(id); toast('Bought ' + got + ' ' + itemName(id).toLowerCase() + ' for ' + coinText(got * unit) + '.', 2); return true;
 }
-const buySeed = (ci, n) => buyStack(SEED0 + ci, n, seedCost(ci));
+function buySeed(ci, n) {                                     // seeds are only for sale in their own season (like the 2D game)
+  if (CROPS[ci].si !== calNow().s) { toast(CROPS[ci].name + ' seeds are only sold in ' + SEASONS[CROPS[ci].si] + '.', 2.4); return false; }
+  return buyStack(seedOf(ci), n, seedCost(ci)); }
 const buyHay = n => buyStack(HAY, n, HAY_PRICE);
 function buyAnimal(k) {                                       // an animal is bought as an item: carry it to your pen, then use it there
   const A = ANI[k];
@@ -1595,6 +1822,103 @@ function upgradeStage4() {
   S.shopIntro = true;
 }
 
+// ------------------------------------------------------------------ stage 5: seasons, ice and artisan machines (rules)
+// The calendar counts days from S.cal0 (the day the world began, or the day an old save was upgraded). A season is SEASON_LEN days.
+// Only crops of the current season grow. When a season ends, the crops of that season die. Winter freezes the pond. Machines turn crops and milk into worth-more things.
+
+// ---- the calendar
+function calOf(day) {                                           // { s: season 0-3, d: day of the season 1..SEASON_LEN, y: year, left: days left after today }
+  const n = Math.max(0, day - (S.cal0 | 0)), yl = 4 * SEASON_LEN, r = n % yl;
+  return { s: Math.floor(r / SEASON_LEN), d: r % SEASON_LEN + 1, y: Math.floor(n / yl) + 1, left: SEASON_LEN - (r % SEASON_LEN + 1) };
+}
+const calNow = () => calOf(S.lastDay);
+const seasonDate = day => { const c = calOf(day); return SEASONS[c.s] + ' ' + c.d; };
+const rainWaters = () => !!S.rain && calNow().s !== 3;        // winter precipitation is snow, and snow does not water the fields
+function plantWhy(ci) {                                         // null if this crop can be planted today, otherwise the reason it can't
+  const cr = CROPS[ci], cal = calNow();
+  if (cr.si !== cal.s) return cal.s === 3 ? 'Nothing grows in winter. Keep the seeds for ' + SEASONS[cr.si] + '.' : cr.name + ' is a ' + SEASONS[cr.si] + ' crop. It would not grow in ' + SEASONS[cal.s] + '.';
+  if (cal.left < GROW_DAYS) return 'Too late for ' + cr.name.toLowerCase() + ' this season. It needs ' + GROW_DAYS + ' watered days and ' + SEASONS[cal.s] + ' ends too soon.';
+  return null;
+}
+const seasonCrops = si => CROPS.filter(c => c.si === si).map(c => c.name);
+
+// ---- ice: in winter the open water above sea level (the pond) freezes. Dig a block of ice to make a hole.
+function setIce(on) {
+  let n = 0;
+  for (let i = 0; i < world.length - 1; i++) {
+    const y = i % WY, b = world[i]; if (y <= SEA || y >= WY - 1) continue;
+    if (on ? (b === B.WATER && world[i + 1] !== B.WATER) : b === B.ICE) { const p = xyzOf(i); setBlock(p[0], p[1], p[2], on ? B.ICE : B.WATER); n++; }      // columns run upwards, so the top water block is changed after the one below it was looked at
+  }
+  if (on && n) { let g = 0; while (hits(P.x, P.y, P.z) && g++ < 6) P.y += 1; }                                // Jose swimming under new ice is lifted on top of it
+  return n;
+}
+
+// ---- the look of the land follows the season
+let lookSeason = -1;
+function seasonLook(si, force) {
+  if (si === lookSeason && !force) return; lookSeason = si;
+  paintSeasonTiles(si); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas);
+  for (const k in iconCache) delete iconCache[k];                                                              // block pictures in the hotbar and bag are drawn from the atlas, so draw them again
+  for (const el of hbSlots) if (el.firstChild) el.firstChild.dataset.id = '';
+  renderHotbar();
+}
+const seasonSky = [[1, 1, 1], [1, 1, .96], [1, .93, .86], [.9, .95, 1]];                                         // a small tint on the day light: warm in fall, cool in winter
+function seasonSync() { const cal = calNow(); seasonLook(cal.s); setIce(cal.s === 3); }                          // after loading a world or jumping to a date
+
+function changeSeason(from, to) {                               // the first morning of a new season. Returns the news.
+  let died = 0; const kinds = {};
+  for (const [i, c] of [...crops]) if (world[i] === B.CROP && CROPS[c.t].si !== to) { const p = xyzOf(i); setBlock(p[0], p[1], p[2], B.AIR); died++; kinds[CROPS[c.t].name] = 1; }
+  seasonSync();
+  let msg = SEASONS[to] + ' has begun!';
+  if (died) msg += ' The ' + SEASONS[from].toLowerCase() + ' crops died: ' + died + (died === 1 ? ' plant' : ' plants') + ' gone.';
+  msg += to === 3 ? ' Winter is a quiet month. The pond is frozen and nothing grows, but your machines keep working.' : ' ' + SEASONS[to] + ' seeds: ' + seasonCrops(to).join(', ') + '.';
+  return msg;
+}
+
+// ---- artisan machines. m = { in: the crop going in, out: what comes out, n: how many, ready: the day it is done }
+const machines = new Map();
+const machReady = m => m.n > 0 && S.lastDay >= m.ready;
+function machInfo(i) { const b = world[i]; return isMachine(b) ? MACH[b] : null; }
+function loadMachine(i, id, n) {                                // put n of id into the machine. Returns the number loaded, or a reason (string)
+  const M = machInfo(i); if (!M) return 'That is not a machine.';
+  if (!machTakes(world[i], id)) return M.name + ' makes ' + M.what + '.';
+  let m = machines.get(i); if (!m) { m = { in: 0, out: 0, n: 0, ready: 0 }; machines.set(i, m); }
+  if (m.n > 0 && machReady(m)) return 'Collect what is ready first.';
+  if (m.n > 0 && m.in !== id) return 'It is busy making something else.';
+  const k = Math.min(n, M.cap - m.n, countItem(id)); if (k <= 0) return m.n >= M.cap ? 'It is full: ' + M.cap + ' at a time.' : 'You have none to load.';
+  takeItem(id, k); if (m.n === 0) { m.in = id; m.out = machMakes(world[i], id); m.ready = S.lastDay + M.days; } m.n += k; renderHotbar(); tone(520, .08, .05); return k;
+}
+function collectMachine(i) {                                    // take out what is ready. Returns how many were collected
+  const m = machines.get(i); if (!m || !machReady(m)) return 0;
+  const out = m.out, left = addItem(out, m.n), got = m.n - left; m.n = left; if (m.n <= 0) { m.n = 0; m.in = m.out = 0; }
+  if (got) { popSlot(out); coinSound(); } else toast('Your bag is full.', 2);
+  return got;
+}
+function spillMachine(x, y, z) {                                // a machine is dug up: Jose gets the product (if done) or the things he put in (if not)
+  const i = idx(x, y, z), m = machines.get(i); machines.delete(i); if (!m || m.n <= 0) return;
+  giveOrDrop(machReady(m) ? m.out : m.in, m.n, x + .5, y + .5, z + .5);
+}
+function machinesNewDay() {                                     // forget machines whose block is gone, and count the ones finishing today
+  let done = 0; for (const [i, m] of machines) { if (!isMachine(world[i]) || m.n <= 0) { machines.delete(i); continue; } if (m.ready === S.lastDay) done++; }
+  return done;
+}
+function machineAim(tg) {
+  const M = MACH[tg.b], m = machines.get(idx(tg.x, tg.y, tg.z));
+  if (!m || m.n <= 0) return M.name + ': use it to turn ' + M.what;
+  const name = itemName(m.out).toLowerCase() + (m.n > 1 ? ' \u00d7' + m.n : '');
+  if (machReady(m)) return M.name + ': ' + name + ' ready (use to collect)';
+  const d = m.ready - S.lastDay; return M.name + ': making ' + name + ', ready in ' + d + (d === 1 ? ' day' : ' days');
+}
+
+// ---- worlds saved before stage 5 begin their calendar on the day they are loaded
+function upgradeStage5() { S.cal0 = S.lastDay; S.seasonIntro = true; machines.clear(); }
+function seasonHints(delay) {
+  const d = delay || 0, use = isTouchUI() ? 'tap Use' : padSeen ? 'press LT' : 'right-click';
+  setTimeout(() => S.mode === 'play' && toast('New: seasons! Spring, Summer, Fall and Winter, ' + SEASON_LEN + ' days each. It is ' + seasonDate(S.lastDay) + ' now. The date is in the top-left box.', 8), d);
+  setTimeout(() => S.mode === 'play' && toast('Only the current season\'s crops grow, and they die when the season ends. Seeds are sold in their own season. Ripening takes 3 watered days.', 8), d + 8500);
+  setTimeout(() => S.mode === 'play' && toast('New: a keg (wine), a preserves jar and a cheese press at the workbench. Put crops or milk in, come back later, and sell the results for more.', 8), d + 17000);
+}
+
 // ------------------------------------------------------------------ drawing a frame
 const proj = new Float32Array(16), view = new Float32Array(16);
 const drawM = (vb, m, mode) => { gl.uniformMatrix4fv(L.uM, false, m); drawVB(vb, mode); };
@@ -1602,6 +1926,7 @@ function skyState() {
   const m = S.time % 1440, ang = (m - 360) / 1440 * Math.PI * 2, sh = Math.sin(ang), Lt = smooth(-.18, .22, sh);
   let sky = mix3([.02, .03, .08], [.53, .77, .98], Lt); const du = clamp(1 - Math.abs(sh) / .28, 0, 1) * .6; sky = mix3(sky, [.98, .58, .36], du);
   let tint = mix3([.55, .62, 1], [1, 1, 1], Lt); tint = mix3(tint, [1, .82, .68], du * .5);
+  const sc = seasonSky[calNow().s]; tint = [tint[0] * sc[0], tint[1] * sc[1], tint[2] * sc[2]];          // a little warmer in fall, cooler in winter
   let light = lerp(.3, 1, Lt);
   if (S.rain) { sky = mix3(sky, mix3([.03, .04, .07], [.5, .55, .6], Lt), .7); light *= .8; }     // grey, wetter days
   return { ang, sh, Lt, light, sky, tint };
@@ -1637,6 +1962,8 @@ function render(tt) {
   drawVB(seaVB);
   for (const e of ents) { const m = M4(); mT(m, e.x, e.y + Math.sin(tt * 2 + e.spin) * .06, e.z); mRY(m, tt * 1.5 + e.spin); mS(m, .26, .26, .26); drawM(itemMesh(e.id, e.ex && e.ex.lvl), m); }
   for (const a of animals) if (Math.hypot(a.x - cam[0], a.z - cam[2]) < ffar + 10) drawAnimal(a, tt);
+  for (const [i, m] of machines) if (machReady(m) && world[i] !== B.AIR) { const p = xyzOf(i); if (Math.hypot(p[0] - cam[0], p[2] - cam[2]) > 40) continue;       // a finished machine shows what is inside, floating above it
+    const mm = M4(); mT(mm, p[0] + .5, p[1] + 1.45 + Math.sin(tt * 2.2 + i) * .08, p[2] + .5); mRY(mm, tt * 1.5); mS(mm, .36, .36, .36); drawM(itemMesh(m.out), mm); }
   for (const p of parts) { const m = M4(); mT(m, p.x, p.y, p.z); mS(m, .11, .11, .11); drawM(partMesh(p.b), m); }
   if (S.mode === 'title' || (opts.third && S.camDist > .8)) drawJose(tt);
   // what Jose is pointing at
@@ -1649,7 +1976,9 @@ function render(tt) {
   for (const c of vis) drawVB(c.w);
   if (S.rain && !S.camWet && rainHere(cam)) {
     gl.uniform1f(L.uFogOn, 0); gl.uniform1f(L.uLight, 1); gl.uniform1f(L.uAlpha, .75); gl.uniform1f(L.uCut, .05); gl.uniform3fv(L.uTint, [.85, .92, 1]);
-    const f = (tt * 20) % 22; for (const k of [0, 22]) { const m = M4(); mT(m, cam[0], cam[1] - 11 - f + k, cam[2]); drawM(rainVB, m, gl.LINES); }
+    if (calNow().s === 3) { gl.uniform3fv(L.uTint, [1, 1, 1]); gl.uniform1f(L.uAlpha, .95); gl.uniform1f(L.uPt, Math.max(2, 2.6 * S.dpr));         // winter: slow white flakes instead of rain streaks
+      const f = (tt * 3.5) % 22; for (const k of [0, 22]) { const m = M4(); mT(m, cam[0] + Math.sin(tt * .6) * .8, cam[1] - 11 - f + k, cam[2]); drawM(rainVB, m, gl.POINTS); } gl.uniform1f(L.uPt, 1); }
+    else { const f = (tt * 20) % 22; for (const k of [0, 22]) { const m = M4(); mT(m, cam[0], cam[1] - 11 - f + k, cam[2]); drawM(rainVB, m, gl.LINES); } }
     gl.uniform1f(L.uAlpha, 1);
   }
   gl.depthMask(true); gl.disable(gl.BLEND);
@@ -1728,7 +2057,8 @@ function moveSlot(fromArr, fi, toArr, ti) {
 let toastT = 0, nameT = 0;
 function toast(msg, secs) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), (secs || 3.5) * 1000); }
 function showName(s) { const n = $('itemName'); n.textContent = s; n.style.opacity = 1; clearTimeout(nameT); nameT = setTimeout(() => n.style.opacity = 0, 1400); }
-function clockText() { const m = Math.floor(S.time % 1440), day = Math.floor(S.time / 1440) + 1; let h = Math.floor(m / 60); const mi = Math.floor(m % 60 / 10) * 10, ap = h < 12 ? 'am' : 'pm'; h = h % 12 || 12; return 'Day ' + day + ', ' + h + ':' + String(mi).padStart(2, '0') + ' ' + ap + (S.rain ? ', rain' : ''); }
+function clockText() { const m = Math.floor(S.time % 1440), cal = calOf(Math.floor(S.time / 1440)); let h = Math.floor(m / 60); const mi = Math.floor(m % 60 / 10) * 10, ap = h < 12 ? 'am' : 'pm'; h = h % 12 || 12; return SEASONS[cal.s] + ' ' + cal.d + ', ' + h + ':' + String(mi).padStart(2, '0') + ' ' + ap + (S.rain ? (cal.s === 3 ? ', snow' : ', rain') : ''); }
+function clockSub() { const c = calOf(Math.floor(S.time / 1440)); return 'Year ' + c.y + ' \u00b7 ' + (c.left ? c.left + (c.left === 1 ? ' day' : ' days') + ' left in ' : 'last day of ') + SEASONS[c.s]; }
 const isTouchUI = () => document.body.classList.contains('touch');
 function firstHints() {
   const t = isTouchUI(), pad = !!padSeen;
@@ -1736,7 +2066,7 @@ function firstHints() {
   toast("Welcome to Jose's hideout! " + dig + ' on a tree trunk to collect logs.', 6);
   setTimeout(() => S.mode === 'play' && toast('Then ' + place + ' to build with what you collect.', 5), 6500);
   setTimeout(() => S.mode === 'play' && toast("Dig mud from the pond's edge. On dry ground it grows into grass.", 6), 12500);
-  farmHints(19000); craftHints(42000); S.toldCraft = true; shopHints(66000);
+  farmHints(19000); craftHints(42000); S.toldCraft = true; shopHints(66000); seasonHints(92000);
 }
 function shopHints(delay) {
   const d = delay || 0, t = isTouchUI(), use = t ? 'tap Use' : padSeen ? 'press LT' : 'right-click';
@@ -1770,6 +2100,7 @@ function setMode(m) {
   else if (m === 'craft') { renderCraft(); openOv('ovCraft'); }
   else if (m === 'chest') { chHeld = null; renderChest(); openOv('ovChest'); }
   else if (m === 'market') { renderMarket(); openOv('ovMarket'); }
+  else if (m === 'machine') { renderMachine(); openOv('ovMachine'); }
   else if (m === 'help') { S.back = was === 'help' ? S.back : was; openOv('ovHelp'); }
   else if (m === 'title') openOv('ovTitle');
   updateClickHint();
@@ -1781,7 +2112,7 @@ function syncMenu() {
 }
 const confirmBtn = (el, label, ask, fn) => { let armed = 0; el.textContent = label; el.addEventListener('click', () => { if (armed) { clearTimeout(armed); armed = 0; el.textContent = label; fn(); } else { el.textContent = ask; armed = setTimeout(() => { armed = 0; el.textContent = label; }, 3500); } }); };
 $('bPlay').addEventListener('click', () => { audio(); setMode('play'); if (!S.started) { S.started = true; save(); firstHints(); }
-  else if (S.farmIntro || S.craftIntro || S.shopIntro) { let d = 1500; if (S.farmIntro) { farmHints(d); d += 23000; } if (S.craftIntro) { craftHints(d); d += 23000; } if (S.shopIntro) shopHints(d); S.farmIntro = S.craftIntro = S.shopIntro = false; S.toldCraft = true; save(); } });
+  else if (S.farmIntro || S.craftIntro || S.shopIntro || S.seasonIntro) { let d = 1500; if (S.farmIntro) { farmHints(d); d += 23000; } if (S.craftIntro) { craftHints(d); d += 23000; } if (S.shopIntro) { shopHints(d); d += 25000; } if (S.seasonIntro) seasonHints(d); S.farmIntro = S.craftIntro = S.shopIntro = S.seasonIntro = false; S.toldCraft = true; save(); } });
 $('bHow').addEventListener('click', () => setMode('help'));
 confirmBtn($('bNew'), 'New world', 'Tap again: this replaces your saved world', () => { newWorld(); audio(); setMode('play'); firstHints(); });
 $('mResume').addEventListener('click', () => setMode('play'));
@@ -1809,7 +2140,7 @@ function rleDecode(s) { const u = unb64(s), w = new Uint8Array(WX * WY * WZ); le
 // A slot is saved as [item, count] or, for tools, [item, count, water in the can or null, tool level]. Saves from before stage 3 only have the short forms.
 const slotOut = s => !s ? 0 : s.w != null || s.lvl > 0 ? [s.id, s.n, s.w != null ? s.w : null, s.lvl > 0 ? s.lvl : 0] : [s.id, s.n];
 const slotIn = a => { if (!a) return null; const s = { id: a[0], n: a[1] }; if (a[2] != null) s.w = a[2]; if (a[3] > 0) s.lvl = a[3]; return s; };
-function snapshot() { return { v: 4, money: S.money, animals: animals.map(a => [a.k, +a.x.toFixed(2), +a.y.toFixed(2), +a.z.toFixed(2), a.fed ? 1 : 0, a.ready ? 1 : 0, +a.hx.toFixed(1), +a.hz.toFixed(1)]), game: 'jose-hideout-3d', seed: S.seed, time: S.time, spawn: S.spawn, world: rleEncode(), p: [P.x, P.y, P.z, P.yaw, P.pitch], inv: inv.map(slotOut), sel,
+function snapshot() { return { v: 5, cal0: S.cal0 | 0, mach: [...machines].filter(([i, m]) => m.n > 0).map(([i, m]) => [i, m.in, m.out, m.n, m.ready]), money: S.money, animals: animals.map(a => [a.k, +a.x.toFixed(2), +a.y.toFixed(2), +a.z.toFixed(2), a.fed ? 1 : 0, a.ready ? 1 : 0, +a.hx.toFixed(1), +a.hz.toFixed(1)]), game: 'jose-hideout-3d', seed: S.seed, time: S.time, spawn: S.spawn, world: rleEncode(), p: [P.x, P.y, P.z, P.yaw, P.pitch], inv: inv.map(slotOut), sel,
   farm: { crops: [...crops].map(([i, c]) => [i, c.t, c.d]), rain: !!S.rain, toldWater: !!S.toldWater },
   chests: [...chests].map(([i, c]) => [i, c.map(slotOut)]), toldCraft: !!S.toldCraft,
   active: [...active].map(([i, a]) => [i, Math.round(a.t * 10) / 10, Math.round(a.g)]),
@@ -1833,6 +2164,10 @@ function applySave(o) {
   animals.length = 0; S.money = 200;
   if (o.v >= 4) { S.money = o.money | 0; (o.animals || []).forEach(([k, x, y, z, fed, ready, hx, hz]) => { if (ANI[k]) { const a = newAnimal(k, x, y, z); a.fed = !!fed; a.ready = !!ready; a.hx = hx; a.hz = hz; animals.push(a); } }); }
   else upgradeStage4();                                     // a world saved before stage 4: some coins, silver and gold ore, a market stall
+  S.cal0 = 0; machines.clear();
+  if (o.v >= 5) { S.cal0 = o.cal0 | 0; (o.mach || []).forEach(([i, a, b2, n, ready]) => { if (isMachine(world[i]) && ITEMS[a] && ITEMS[b2] && n > 0) machines.set(i, { in: a, out: b2, n: Math.min(n, MACH[world[i]].cap), ready }); }); }
+  else upgradeStage5();                                     // a world saved before stage 5: today becomes Spring 1
+  lookSeason = -1; seasonSync();                            // grass colours and the frozen pond follow the date
   updateCoinHud(); resetWorldState();
   let guard = 0; while (hits(P.x, P.y, P.z) && guard++ < 70) P.y += 1;
 }
@@ -1840,7 +2175,7 @@ function resetWorldState() { waterQ.length = 0; decay.length = 0; parts.length =
 function newWorld() {
   S.seed = (Math.random() * 1e9) | 0; S.spawn = generate(S.seed); S.time = 420; inv = new Array(27).fill(null); sel = 0; active.clear(); ents.length = 0; S.toldMud = false; chests.clear(); S.craftIntro = false;
   crops.clear(); S.rain = false; S.lastDay = 0; S.sleepT = 0; S.toldWater = false; $('fade').classList.remove('on'); giveStarterKit();
-  animals.length = 0; S.money = 200; S.shopIntro = false; updateCoinHud();
+  animals.length = 0; S.money = 200; S.shopIntro = false; S.cal0 = 0; S.seasonIntro = false; machines.clear(); seasonSync(); updateCoinHud();
   [P.x, P.y, P.z] = S.spawn; P.yaw = P.bodyYaw = Math.PI; P.pitch = -.15; S.started = true; resetWorldState(); save();
 }
 addEventListener('pagehide', () => save());
@@ -1907,7 +2242,7 @@ function tileIcon(name) {                                       // a picture str
 function mkRow(img, title, sub, btns) {
   const d = document.createElement('div'); d.className = 'mrow'; d.innerHTML = '<img alt=""><span><b></b><small></small></span><div class="bts"></div>';
   d.firstChild.src = img; d.querySelector('b').textContent = title; d.querySelector('small').textContent = sub;
-  for (const [label, fn, off] of btns) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (off ? ' no' : ''); b.textContent = label; b.addEventListener('click', () => { fn(); renderMarket(); if (padSeen) updatePadFocus(); }); d.lastChild.appendChild(b); }
+  for (const [label, fn, off] of btns) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (off ? ' no' : ''); b.textContent = label; b.addEventListener('click', () => { fn(); if (S.mode === 'machine') renderMachine(); else renderMarket(); if (padSeen) updatePadFocus(); }); d.lastChild.appendChild(b); }
   return d;
 }
 function renderMarket() {
@@ -1917,16 +2252,19 @@ function renderMarket() {
   // selling
   head('Sell');
   const sellIds = Object.keys(SELL).map(Number).filter(id => countItem(id) > 0);
-  if (!sellIds.length) { const p = document.createElement('p'); p.className = 'small'; p.textContent = 'Nothing to sell yet. The market buys crops, eggs, milk and metal bars.'; L.appendChild(p); }
+  if (!sellIds.length) { const p = document.createElement('p'); p.className = 'small'; p.textContent = 'Nothing to sell yet. The market buys crops, eggs, milk, metal bars, wine, preserves and cheese.'; L.appendChild(p); }
   else {
     const total = sellIds.reduce((s, id) => s + countItem(id) * SELL[id], 0);
-    L.appendChild(mkRow(icon(GBAR), 'Sell everything', 'Crops, eggs, milk and bars, all in one go.', [['Sell all (' + total + ')', sellEverything]]));
+    L.appendChild(mkRow(icon(GBAR), 'Sell everything', 'Everything the market buys, all in one go.', [['Sell all (' + total + ')', sellEverything]]));
     for (const id of sellIds) { const n = countItem(id);
       L.appendChild(mkRow(icon(id), itemName(id) + ' \u00d7' + n, SELL[id] + ' coins each', [['Sell 1', () => sellItem(id, false)], n > 1 ? ['Sell all (' + n * SELL[id] + ')', () => sellItem(id, true)] : null].filter(Boolean))); } }
   // seeds and hay
   head('Seeds and hay');
-  CROPS.forEach((cr, ci) => L.appendChild(mkRow(icon(SEED0 + ci), cr.name + ' seeds', seedCost(ci) + ' coins each. Grows in ' + cr.days + ' days and sells for ' + cr.sell + (cr.regrow ? ', then more every ' + cr.regrow + ' days.' : '.'),
-    [['Buy 1', () => buySeed(ci, 1), S.money < seedCost(ci)], ['Buy 10 (' + seedCost(ci) * 10 + ')', () => buySeed(ci, 10), S.money < seedCost(ci) * 10]])));
+  const sNow = calNow().s, order = CROPS.map((c, ci) => ci).sort((a, b) => (CROPS[a].si === sNow ? 0 : 1) - (CROPS[b].si === sNow ? 0 : 1) || CROPS[a].si - CROPS[b].si || a - b);   // this season's seeds first
+  if (sNow === 3) { const p = document.createElement('p'); p.className = 'small'; p.textContent = 'No seeds in winter: nothing grows in the snow. Use the quiet month for machines, mining and building. Spring comes in ' + (calNow().left + 1) + (calNow().left ? ' days.' : ' day.'); L.appendChild(p); }
+  for (const ci of order) { const cr = CROPS[ci], ok = cr.si === sNow;
+    L.appendChild(mkRow(icon(seedOf(ci)), cr.name + ' seeds', ok ? seedCost(ci) + ' coins each. Ripe in ' + cr.days + ' watered days and sells for ' + cr.sell + (cr.regrow ? ', then more every ' + cr.regrow + ' days.' : '.') : SEASONS[cr.si] + ' crop. Sold in ' + SEASONS[cr.si] + '.',
+      ok ? [['Buy 1', () => buySeed(ci, 1), S.money < seedCost(ci)], ['Buy 10 (' + seedCost(ci) * 10 + ')', () => buySeed(ci, 10), S.money < seedCost(ci) * 10]] : [])); }
   L.appendChild(mkRow(icon(HAY), 'Hay', HAY_PRICE + ' coins each. Feeds a chicken or a cow for a day. Long grass gives it free.', [['Buy 1', () => buyHay(1), S.money < HAY_PRICE], ['Buy 10 (' + HAY_PRICE * 10 + ')', () => buyHay(10), S.money < HAY_PRICE * 10]]));
   // animals
   head('Animals (' + animals.length + ' of ' + MAX_ANIMALS + ')');
@@ -1935,6 +2273,34 @@ function renderMarket() {
   panel.scrollTop = scroll;
 }
 $('mkClose').addEventListener('click', () => setMode('play'));
+
+// ------------------------------------------------------------------ stage 5: the machine screen
+// Use a keg, preserves jar or cheese press to open it. Load crops (or milk), collect what is ready. The rules are in 05e_seasons.js.
+function openMachine(x, y, z) { S.mach = idx(x, y, z); setMode('machine'); }
+function renderMachine() {
+  const i = S.mach, M = machInfo(i), L = $('mcList'), panel = $('ovMachine').firstElementChild, scroll = panel.scrollTop; L.innerHTML = '';
+  if (!M) { $('mcTitle').textContent = 'Machine'; $('mcInfo').textContent = ''; return; }
+  const b = world[i], m = machines.get(i), busy = m && m.n > 0;
+  $('mcTitle').textContent = M.name;
+  $('mcInfo').textContent = 'Turns ' + M.what + ' in ' + M.days + (M.days === 1 ? ' day' : ' days') + '. Worth ' + M.mult + ' times as much. Holds ' + M.cap + ' at a time.';
+  const head = t => { const h = document.createElement('h3'); h.textContent = t; L.appendChild(h); };
+  head(busy ? 'Inside' : 'Empty');
+  if (busy) {
+    const d = m.ready - S.lastDay, name = itemName(m.out) + ' \u00d7' + m.n;
+    if (machReady(m)) L.appendChild(mkRow(icon(m.out), name, 'Ready! Worth ' + SELL[m.out] + ' coins each at the market.', [['Collect', () => { collectMachine(i); }]]));
+    else L.appendChild(mkRow(icon(m.out), name, 'Ready in ' + d + (d === 1 ? ' day' : ' days') + '. Each is worth ' + SELL[m.out] + ' coins.', []));
+  } else { const p = document.createElement('p'); p.className = 'small'; p.textContent = 'Nothing inside. Load something from your bag.'; L.appendChild(p); }
+  head('Load from your bag');
+  const ids = b === B.PRESS ? [MILK] : CROPS.map((c, ci) => vegOf(ci)), have = ids.filter(id => countItem(id) > 0);
+  if (!have.length) { const p = document.createElement('p'); p.className = 'small'; p.textContent = b === B.PRESS ? 'You have no milk. Feed a cow and collect its milk in the morning.' : 'You have no crops. Harvest some, then bring them here.'; L.appendChild(p); }
+  const room = M.cap - (busy ? m.n : 0), blocked = busy && (machReady(m));
+  for (const id of have) { const n = countItem(id), k = Math.min(n, room), out = machMakes(b, id), same = !busy || m.in === id;
+    const go = cnt => () => { const r = loadMachine(i, id, cnt); if (typeof r === 'string') toast(r, 2.4); else toast('Loaded ' + r + ' ' + itemName(id).toLowerCase() + '.', 1.6); };
+    L.appendChild(mkRow(icon(id), itemName(id) + ' \u00d7' + n, 'Makes ' + itemName(out).toLowerCase() + ', worth ' + SELL[out] + ' each (the ' + (b === B.PRESS ? 'milk' : 'crop') + ' sells for ' + SELL[id] + ').',
+      [['Load 1', go(1), blocked || !same || room < 1], k > 1 ? ['Load ' + k, go(k), blocked || !same] : null].filter(Boolean))); }
+  panel.scrollTop = scroll;
+}
+$('mcClose').addEventListener('click', () => setMode('play'));
 
 // ------------------------------------------------------------------ keyboard and mouse
 let locked = false, lockWorked = false, dragMode = false, lastTouch = 0;
@@ -1953,7 +2319,7 @@ addEventListener('keydown', e => {
     input.keys.add(c);
     if (c.startsWith('Digit')) { const n = +c.slice(5); if (n >= 1 && n <= 9) selectSlot(n - 1); }
     else if (c === 'KeyE' || c === 'KeyI') setMode('bag'); else if (c === 'KeyC' && !e.repeat) openCraft(false); else if (c === 'KeyV' && !e.repeat) toggleView(); else if (c === 'KeyF' && !e.repeat) placeBlock(); else if (c === 'Escape' || c === 'KeyP') setMode('menu');
-  } else if (S.mode === 'bag' || S.mode === 'chest' || S.mode === 'market') { if (c === 'KeyE' || c === 'KeyI' || c === 'Escape') setMode('play'); }
+  } else if (S.mode === 'bag' || S.mode === 'chest' || S.mode === 'market' || S.mode === 'machine') { if (c === 'KeyE' || c === 'KeyI' || c === 'Escape') setMode('play'); }
   else if (S.mode === 'craft') { if (c === 'KeyE' || c === 'KeyI' || c === 'KeyC' || c === 'Escape') setMode('play'); }
   else if (S.mode === 'menu') { if (c === 'Escape') setMode('play'); }
   else if (S.mode === 'help') { if (c === 'Escape') setMode(S.back || 'title'); }
@@ -2026,7 +2392,7 @@ function pollPad(dt) {
       if (edge(12)) mv = slot ? -9 : -1; if (edge(13)) mv = slot ? 9 : 1; if (edge(14)) mv = -1; if (edge(15)) mv = 1;
       if (mv) { if (cur && cur.type === 'range' && (edge(14) || edge(15))) { cur.value = +cur.value + (edge(15) ? .1 : -.1); cur.dispatchEvent(new Event('input')); } else padFocus = clamp(padFocus + mv, 0, f.length - 1); updatePadFocus(); }
       if (edge(0) && cur) cur.click(); }
-    if (edge(1) || edge(9) || ((S.mode === 'bag' || S.mode === 'chest') && edge(2))) { if (S.mode === 'bag' || S.mode === 'menu' || S.mode === 'craft' || S.mode === 'chest' || S.mode === 'market') setMode('play'); else if (S.mode === 'help') setMode(S.back || 'title'); }
+    if (edge(1) || edge(9) || ((S.mode === 'bag' || S.mode === 'chest') && edge(2))) { if (S.mode === 'bag' || S.mode === 'menu' || S.mode === 'craft' || S.mode === 'chest' || S.mode === 'market' || S.mode === 'machine') setMode('play'); else if (S.mode === 'help') setMode(S.back || 'title'); }
   }
   for (let i = 0; i < now.length; i++) padPrev[i] = now[i];
 }
@@ -2050,7 +2416,7 @@ function step(dt) {
     saveAcc += dt; if (saveAcc > 40) { saveAcc = 0; save(); }
   } else computeCam(tt);
   partTick(dt); rebuildDirty(S.mode === 'play' ? 4 : 64);
-  hudAcc += dt; if (hudAcc > .25) { hudAcc = 0; $('clockT').textContent = clockText(); $('wet').style.display = S.camWet && S.mode === 'play' ? 'block' : 'none'; updateCoinHud(); }
+  hudAcc += dt; if (hudAcc > .25) { hudAcc = 0; $('clockT').textContent = clockText(); $('clockS').textContent = clockSub(); $('wet').style.display = S.camWet && S.mode === 'play' ? 'block' : 'none'; updateCoinHud(); }
 }
 function frame(now) { requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000); last = now; step(dt); render(tt); }
 // for testing: window.__jose lets a test drive the game without a screen
@@ -2058,7 +2424,10 @@ window.__jose = { S, P, B, get, setBlock, get inv() { return inv; }, step: n => 
   crops, CROPS, HOE, CAN, SEED0, VEG0, idx, rainHere, newDay, checkNewDay, snapshot, applySave, atlas, giveStarterKit,
   ITEMS, BD, RECIPES, STICK, BAR, AXE, PICK, SHOVEL, COAL, craft, whyNot, countItem, openCraft, openChest, chests, torches, light, lightAt, lightTick, rebuildLighting, toolMult, canMax, chunks, buildChunk, ents, dig, world: () => world,
   animals, ANI, SELL, HAY, EGG, MILK, SBAR, GBAR, ANIMAL0, LEVEL_NAMES, LEVEL_R, toolAt, sellItem, sellEverything, buySeed, buyHay, buyAnimal, placeAnimal, liftAnimal, openMarket, animalUse, animalTick, animalHits, pickAnimal, animalsNewDay,
-  toggleGate, wtFor, takeItem, upgradeStage4, addDeepOres, get money() { return S.money; }, set money(v) { S.money = v; updateCoinHud(); } };
+  toggleGate, wtFor, takeItem, upgradeStage4, addDeepOres,
+  SEASONS, SEASON_LEN, GROW_DAYS, calOf, calNow, seasonDate, seasonSync, setIce, changeSeason, seedOf, vegOf, cropOfSeed, cropOfVeg, plantWhy, rainWaters, MACH, machines, loadMachine, collectMachine, openMachine, renderMachine, machReady, machMakes, machTakes, isMachine, WINE0, JAM0, CHEESE, upgradeStage5, SEA, rainVB,
+  T, cropTileName, breakBlock, waterInSight, machineAim, aimText, clockText, clockSub, grassDrop, xyzOf, spillMachine, machinesNewDay, seasonLook, hits, itemName,
+  setSeason: (si, day) => { S.cal0 = S.lastDay - (si * SEASON_LEN + (day || 1) - 1); seasonSync(); }, get money() { return S.money; }, set money(v) { S.money = v; updateCoinHud(); } };
 
 // ------------------------------------------------------------------ start
 if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');

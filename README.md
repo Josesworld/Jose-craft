@@ -14,7 +14,16 @@ A blocky 3D farming and building game starring Jose, the farmer from *Jose's Hid
 - Day and night (a day lasts 12 minutes). No monsters.
 - Keyboard and mouse, touch screen, or gamepad.
 
-## Stage 4 (this version): market, animals, silver and gold
+## Stage 5 (this version): seasons, more crops and machines
+
+- **Four seasons:** Spring, Summer, Fall and Winter, 10 days each (a year is 40 days). The date is in the top-left box, with the days left in the season.
+- **Each crop has its season.** It only grows then, its seeds are only sold then, and it dies when the season ends. The market lists this season's seeds first. Plant by day 7 of a season so the crop can ripen.
+- **Winter** is a quiet month: nothing grows, the pond freezes into ice (dig a block of ice to make a hole and fill the can) and it snows instead of rains. The grass and the leaves change colour with the season.
+- **15 crops:** the 8 from before plus pineapple, eggplant, sweet potato, green pepper, strawberry, pumpkin and spinach, with the 2D game's prices. Every crop ripens after 3 watered days.
+- **Machines** made at the workbench: a keg (crops into wine in 2 days, worth 3 times), a preserves jar (crops into preserves in 1 day, worth 2 times) and a cheese press (milk into cheese in 1 day, worth 2.5 times). Use one to load it and to collect. They work in winter too. Sell the results at the market.
+- Worlds saved in earlier stages still load. They start a calendar on the day you load them (Spring 1).
+
+## Stage 4: market, animals, silver and gold
 
 - A market stall stands next to the cabin. Use it to sell crops, eggs, milk and metal bars, and to buy seeds and hay. You start with 200 coins, shown at the top left.
 - Buy a chicken or a cow, hold it and Use it inside a fenced pen to set it down. Feed each animal hay every day and it gives an egg or milk the next morning (Use on it to collect). Hold Dig on an animal to pick it up again.
@@ -44,7 +53,7 @@ A blocky 3D farming and building game starring Jose, the farmer from *Jose's Hid
 
 ## Coming next
 
-- Seasons (only the season's crops grow) and a furnace.
+- A furnace, and more animals or shop items.
 
 ## Files
 
@@ -52,4 +61,4 @@ A blocky 3D farming and building game starring Jose, the farmer from *Jose's Hid
 - `src/` holds the same game split into smaller parts, which are easier to change.
 - `build.sh` joins the parts in `src/` back into `index.html`.
 - `NOTES.md` is a short summary for whoever works on the game next.
-- `tests/stage4.js` is an automatic check of stage 4 (runs the game in a headless browser).
+- `tests/stage4.js`, `tests/stage5.js` and `tests/phone.js` are automatic checks (they run the game in a headless browser; `phone.js` plays it on a phone-sized touch screen).

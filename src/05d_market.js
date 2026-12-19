@@ -8,7 +8,9 @@ function addMoney(n) { S.money += n; updateCoinHud(); }
 function coinSound() { tone(988, .07, .05); setTimeout(() => tone(1319, .1, .05), 70); }
 
 // long grass gives hay a third of the time and now and then hides a seed
-function grassDrop() { const v = Math.random(); return v < .35 ? HAY : v < .40 ? SEED0 + (Math.random() * CROPS.length | 0) : 0; }
+function grassDrop() {                                        // a seed from the long grass is always one that can be planted right now (none in winter)
+  const v = Math.random(); if (v < .35) return HAY; if (v >= .40) return 0;
+  const now = CROPS.map((c, ci) => ci).filter(ci => CROPS[ci].si === calNow().s); return now.length ? seedOf(now[Math.random() * now.length | 0]) : 0; }
 
 // ---- selling and buying
 function sellItem(id, all) {
@@ -27,7 +29,9 @@ function buyStack(id, n, unit) {                              // pays only for w
   if (got <= 0) { toast('Your bag is full.', 2); return false; }
   addMoney(-got * unit); coinSound(); popSlot(id); toast('Bought ' + got + ' ' + itemName(id).toLowerCase() + ' for ' + coinText(got * unit) + '.', 2); return true;
 }
-const buySeed = (ci, n) => buyStack(SEED0 + ci, n, seedCost(ci));
+function buySeed(ci, n) {                                     // seeds are only for sale in their own season (like the 2D game)
+  if (CROPS[ci].si !== calNow().s) { toast(CROPS[ci].name + ' seeds are only sold in ' + SEASONS[CROPS[ci].si] + '.', 2.4); return false; }
+  return buyStack(seedOf(ci), n, seedCost(ci)); }
 const buyHay = n => buyStack(HAY, n, HAY_PRICE);
 function buyAnimal(k) {                                       // an animal is bought as an item: carry it to your pen, then use it there
   const A = ANI[k];

@@ -16,7 +16,7 @@ addEventListener('keydown', e => {
     input.keys.add(c);
     if (c.startsWith('Digit')) { const n = +c.slice(5); if (n >= 1 && n <= 9) selectSlot(n - 1); }
     else if (c === 'KeyE' || c === 'KeyI') setMode('bag'); else if (c === 'KeyC' && !e.repeat) openCraft(false); else if (c === 'KeyV' && !e.repeat) toggleView(); else if (c === 'KeyF' && !e.repeat) placeBlock(); else if (c === 'Escape' || c === 'KeyP') setMode('menu');
-  } else if (S.mode === 'bag' || S.mode === 'chest' || S.mode === 'market') { if (c === 'KeyE' || c === 'KeyI' || c === 'Escape') setMode('play'); }
+  } else if (S.mode === 'bag' || S.mode === 'chest' || S.mode === 'market' || S.mode === 'machine') { if (c === 'KeyE' || c === 'KeyI' || c === 'Escape') setMode('play'); }
   else if (S.mode === 'craft') { if (c === 'KeyE' || c === 'KeyI' || c === 'KeyC' || c === 'Escape') setMode('play'); }
   else if (S.mode === 'menu') { if (c === 'Escape') setMode('play'); }
   else if (S.mode === 'help') { if (c === 'Escape') setMode(S.back || 'title'); }
@@ -89,7 +89,7 @@ function pollPad(dt) {
       if (edge(12)) mv = slot ? -9 : -1; if (edge(13)) mv = slot ? 9 : 1; if (edge(14)) mv = -1; if (edge(15)) mv = 1;
       if (mv) { if (cur && cur.type === 'range' && (edge(14) || edge(15))) { cur.value = +cur.value + (edge(15) ? .1 : -.1); cur.dispatchEvent(new Event('input')); } else padFocus = clamp(padFocus + mv, 0, f.length - 1); updatePadFocus(); }
       if (edge(0) && cur) cur.click(); }
-    if (edge(1) || edge(9) || ((S.mode === 'bag' || S.mode === 'chest') && edge(2))) { if (S.mode === 'bag' || S.mode === 'menu' || S.mode === 'craft' || S.mode === 'chest' || S.mode === 'market') setMode('play'); else if (S.mode === 'help') setMode(S.back || 'title'); }
+    if (edge(1) || edge(9) || ((S.mode === 'bag' || S.mode === 'chest') && edge(2))) { if (S.mode === 'bag' || S.mode === 'menu' || S.mode === 'craft' || S.mode === 'chest' || S.mode === 'market' || S.mode === 'machine') setMode('play'); else if (S.mode === 'help') setMode(S.back || 'title'); }
   }
   for (let i = 0; i < now.length; i++) padPrev[i] = now[i];
 }
@@ -113,7 +113,7 @@ function step(dt) {
     saveAcc += dt; if (saveAcc > 40) { saveAcc = 0; save(); }
   } else computeCam(tt);
   partTick(dt); rebuildDirty(S.mode === 'play' ? 4 : 64);
-  hudAcc += dt; if (hudAcc > .25) { hudAcc = 0; $('clockT').textContent = clockText(); $('wet').style.display = S.camWet && S.mode === 'play' ? 'block' : 'none'; updateCoinHud(); }
+  hudAcc += dt; if (hudAcc > .25) { hudAcc = 0; $('clockT').textContent = clockText(); $('clockS').textContent = clockSub(); $('wet').style.display = S.camWet && S.mode === 'play' ? 'block' : 'none'; updateCoinHud(); }
 }
 function frame(now) { requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000); last = now; step(dt); render(tt); }
 // for testing: window.__jose lets a test drive the game without a screen
@@ -121,7 +121,10 @@ window.__jose = { S, P, B, get, setBlock, get inv() { return inv; }, step: n => 
   crops, CROPS, HOE, CAN, SEED0, VEG0, idx, rainHere, newDay, checkNewDay, snapshot, applySave, atlas, giveStarterKit,
   ITEMS, BD, RECIPES, STICK, BAR, AXE, PICK, SHOVEL, COAL, craft, whyNot, countItem, openCraft, openChest, chests, torches, light, lightAt, lightTick, rebuildLighting, toolMult, canMax, chunks, buildChunk, ents, dig, world: () => world,
   animals, ANI, SELL, HAY, EGG, MILK, SBAR, GBAR, ANIMAL0, LEVEL_NAMES, LEVEL_R, toolAt, sellItem, sellEverything, buySeed, buyHay, buyAnimal, placeAnimal, liftAnimal, openMarket, animalUse, animalTick, animalHits, pickAnimal, animalsNewDay,
-  toggleGate, wtFor, takeItem, upgradeStage4, addDeepOres, get money() { return S.money; }, set money(v) { S.money = v; updateCoinHud(); } };
+  toggleGate, wtFor, takeItem, upgradeStage4, addDeepOres,
+  SEASONS, SEASON_LEN, GROW_DAYS, calOf, calNow, seasonDate, seasonSync, setIce, changeSeason, seedOf, vegOf, cropOfSeed, cropOfVeg, plantWhy, rainWaters, MACH, machines, loadMachine, collectMachine, openMachine, renderMachine, machReady, machMakes, machTakes, isMachine, WINE0, JAM0, CHEESE, upgradeStage5, SEA, rainVB,
+  T, cropTileName, breakBlock, waterInSight, machineAim, aimText, clockText, clockSub, grassDrop, xyzOf, spillMachine, machinesNewDay, seasonLook, hits, itemName,
+  setSeason: (si, day) => { S.cal0 = S.lastDay - (si * SEASON_LEN + (day || 1) - 1); seasonSync(); }, get money() { return S.money; }, set money(v) { S.money = v; updateCoinHud(); } };
 
 // ------------------------------------------------------------------ start
 if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');

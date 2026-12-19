@@ -26,7 +26,7 @@ ITEMS[GBAR] = { name: 'Gold bar', tile: 'barG' };
 
 // ---- prices
 const SELL = { [EGG]: 40, [MILK]: 130, [BAR]: 100, [SBAR]: 250, [GBAR]: 600 };                // what the market pays for each one
-CROPS.forEach((cr, ci) => SELL[VEG0 + ci] = cr.sell);
+CROPS.forEach((cr, ci) => SELL[vegOf(ci)] = cr.sell);
 const seedCost = ci => Math.round(CROPS[ci].seedPrice / 10);                                    // the 2D game's seed price was for a packet of ten
 const HAY_PRICE = 4;
 const ANI = [      // w: half width, h: height (for bumping into things), aim: how fat the animal is when Jose points at it

@@ -41,7 +41,7 @@ const itemName = id => id >= 100 ? ITEMS[id].name : BD[id].name;
 const placeable = id => id < 100 && id !== B.WATER && id !== B.OUT && id !== B.AIR && id !== B.CROP && id !== B.FARM_DRY && id !== B.FARM_WET && !BD[id].noPlace;
 
 // ------------------------------------------------------------------ texture atlas (16x16 pixel tiles)
-const TS = 16, AT = 16, TU = 1 / AT, EPS = .0006;
+const TS = 16, AT = 32, TU = 1 / AT, EPS = .0006;       // the atlas is 32 x 32 tiles (512 px) since stage 5; the original pictures stay in rows 0-11 of the first 16 columns
 const T = {};
 ['grassTop', 'grassSide', 'dirt', 'stone', 'sand', 'water', 'logSide', 'logTop', 'leaves', 'planks', 'mud', 'sproutTop', 'sproutSide', 'coalOre', 'copperOre', 'bedrock'].forEach((n, i) => T[n] = [i, 0]);
 ['sapling', 'tallgrass', 'flower', 'coal', 'white', 'black', 'sun', 'moon', 'sea'].forEach((n, i) => T[n] = [i, 1]);

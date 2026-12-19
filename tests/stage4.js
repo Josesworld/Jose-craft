@@ -30,7 +30,7 @@ const check = (name, ok, extra) => { if (ok) pass++; else fail++; console.log((o
     out.soldAll = J.sellItem(J.VEG0, true); out.m2 = J.money;                       // 4 more: 240
     out.all = J.sellEverything(); out.m3 = J.money;                                 // 2 cabbage 500 + 3 eggs 120 + bar 100 = 720
     out.left = J.countItem(J.VEG0) + J.countItem(J.VEG0 + 3) + J.countItem(J.EGG) + J.countItem(J.BAR);
-    J.money = 1000; const s0 = J.countItem(J.SEED0 + 7); J.buySeed(7, 10); out.carrotSeeds = J.countItem(J.SEED0 + 7) - s0; out.m4 = J.money;     // carrot seed: 30 coins each
+    J.setSeason(2, 1); J.money = 1000; const s0 = J.countItem(J.SEED0 + 7); J.buySeed(7, 10); out.carrotSeeds = J.countItem(J.SEED0 + 7) - s0; out.m4 = J.money; J.setSeason(0, 1);     // carrot seed: 30 coins each
     J.buyHay(10); out.hay = J.countItem(J.HAY); out.m5 = J.money;
     J.money = 5; out.cantBuy = J.buyAnimal(0); out.mNo = J.money; return out;
   });
@@ -207,7 +207,7 @@ const check = (name, ok, extra) => { if (ok) pass++; else fail++; console.log((o
     out.hoeLvl = (J.toolAt(J.HOE, 3) || {}).lvl; out.gateBlock = J.get(51, 23, 73) === J.B.GATE; out.fence = J.get(49, 23, 75) === J.B.FENCE; out.shopIntro = !!J.S.shopIntro;
     return out;
   });
-  check('v4 save keeps money, animals (fed / ready), levels and the pen', sv.v === 4 && sv.money === 777 && sv.n === 2 && sv.flags[0][1] === true && sv.flags[1][2] === true && sv.hoeLvl === 3 && sv.gateBlock && sv.fence && !sv.shopIntro, sv);
+  check('v4 save keeps money, animals (fed / ready), levels and the pen', sv.v >= 4 && sv.money === 777 && sv.n === 2 && sv.flags[0][1] === true && sv.flags[1][2] === true && sv.hoeLvl === 3 && sv.gateBlock && sv.fence && !sv.shopIntro, sv);
   // ---- 10. pictures: a dusk screenshot of the pen, torches and the market stall
   await ev(() => {
     const J = window.__jose, B = J.B; J.setMode('play'); J.S.time = 1190;

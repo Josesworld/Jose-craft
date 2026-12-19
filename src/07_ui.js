@@ -30,7 +30,8 @@ function moveSlot(fromArr, fi, toArr, ti) {
 let toastT = 0, nameT = 0;
 function toast(msg, secs) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), (secs || 3.5) * 1000); }
 function showName(s) { const n = $('itemName'); n.textContent = s; n.style.opacity = 1; clearTimeout(nameT); nameT = setTimeout(() => n.style.opacity = 0, 1400); }
-function clockText() { const m = Math.floor(S.time % 1440), day = Math.floor(S.time / 1440) + 1; let h = Math.floor(m / 60); const mi = Math.floor(m % 60 / 10) * 10, ap = h < 12 ? 'am' : 'pm'; h = h % 12 || 12; return 'Day ' + day + ', ' + h + ':' + String(mi).padStart(2, '0') + ' ' + ap + (S.rain ? ', rain' : ''); }
+function clockText() { const m = Math.floor(S.time % 1440), cal = calOf(Math.floor(S.time / 1440)); let h = Math.floor(m / 60); const mi = Math.floor(m % 60 / 10) * 10, ap = h < 12 ? 'am' : 'pm'; h = h % 12 || 12; return SEASONS[cal.s] + ' ' + cal.d + ', ' + h + ':' + String(mi).padStart(2, '0') + ' ' + ap + (S.rain ? (cal.s === 3 ? ', snow' : ', rain') : ''); }
+function clockSub() { const c = calOf(Math.floor(S.time / 1440)); return 'Year ' + c.y + ' \u00b7 ' + (c.left ? c.left + (c.left === 1 ? ' day' : ' days') + ' left in ' : 'last day of ') + SEASONS[c.s]; }
 const isTouchUI = () => document.body.classList.contains('touch');
 function firstHints() {
   const t = isTouchUI(), pad = !!padSeen;
@@ -38,7 +39,7 @@ function firstHints() {
   toast("Welcome to Jose's hideout! " + dig + ' on a tree trunk to collect logs.', 6);
   setTimeout(() => S.mode === 'play' && toast('Then ' + place + ' to build with what you collect.', 5), 6500);
   setTimeout(() => S.mode === 'play' && toast("Dig mud from the pond's edge. On dry ground it grows into grass.", 6), 12500);
-  farmHints(19000); craftHints(42000); S.toldCraft = true; shopHints(66000);
+  farmHints(19000); craftHints(42000); S.toldCraft = true; shopHints(66000); seasonHints(92000);
 }
 function shopHints(delay) {
   const d = delay || 0, t = isTouchUI(), use = t ? 'tap Use' : padSeen ? 'press LT' : 'right-click';
@@ -72,6 +73,7 @@ function setMode(m) {
   else if (m === 'craft') { renderCraft(); openOv('ovCraft'); }
   else if (m === 'chest') { chHeld = null; renderChest(); openOv('ovChest'); }
   else if (m === 'market') { renderMarket(); openOv('ovMarket'); }
+  else if (m === 'machine') { renderMachine(); openOv('ovMachine'); }
   else if (m === 'help') { S.back = was === 'help' ? S.back : was; openOv('ovHelp'); }
   else if (m === 'title') openOv('ovTitle');
   updateClickHint();
@@ -83,7 +85,7 @@ function syncMenu() {
 }
 const confirmBtn = (el, label, ask, fn) => { let armed = 0; el.textContent = label; el.addEventListener('click', () => { if (armed) { clearTimeout(armed); armed = 0; el.textContent = label; fn(); } else { el.textContent = ask; armed = setTimeout(() => { armed = 0; el.textContent = label; }, 3500); } }); };
 $('bPlay').addEventListener('click', () => { audio(); setMode('play'); if (!S.started) { S.started = true; save(); firstHints(); }
-  else if (S.farmIntro || S.craftIntro || S.shopIntro) { let d = 1500; if (S.farmIntro) { farmHints(d); d += 23000; } if (S.craftIntro) { craftHints(d); d += 23000; } if (S.shopIntro) shopHints(d); S.farmIntro = S.craftIntro = S.shopIntro = false; S.toldCraft = true; save(); } });
+  else if (S.farmIntro || S.craftIntro || S.shopIntro || S.seasonIntro) { let d = 1500; if (S.farmIntro) { farmHints(d); d += 23000; } if (S.craftIntro) { craftHints(d); d += 23000; } if (S.shopIntro) { shopHints(d); d += 25000; } if (S.seasonIntro) seasonHints(d); S.farmIntro = S.craftIntro = S.shopIntro = S.seasonIntro = false; S.toldCraft = true; save(); } });
 $('bHow').addEventListener('click', () => setMode('help'));
 confirmBtn($('bNew'), 'New world', 'Tap again: this replaces your saved world', () => { newWorld(); audio(); setMode('play'); firstHints(); });
 $('mResume').addEventListener('click', () => setMode('play'));
@@ -111,7 +113,7 @@ function rleDecode(s) { const u = unb64(s), w = new Uint8Array(WX * WY * WZ); le
 // A slot is saved as [item, count] or, for tools, [item, count, water in the can or null, tool level]. Saves from before stage 3 only have the short forms.
 const slotOut = s => !s ? 0 : s.w != null || s.lvl > 0 ? [s.id, s.n, s.w != null ? s.w : null, s.lvl > 0 ? s.lvl : 0] : [s.id, s.n];
 const slotIn = a => { if (!a) return null; const s = { id: a[0], n: a[1] }; if (a[2] != null) s.w = a[2]; if (a[3] > 0) s.lvl = a[3]; return s; };
-function snapshot() { return { v: 4, money: S.money, animals: animals.map(a => [a.k, +a.x.toFixed(2), +a.y.toFixed(2), +a.z.toFixed(2), a.fed ? 1 : 0, a.ready ? 1 : 0, +a.hx.toFixed(1), +a.hz.toFixed(1)]), game: 'jose-hideout-3d', seed: S.seed, time: S.time, spawn: S.spawn, world: rleEncode(), p: [P.x, P.y, P.z, P.yaw, P.pitch], inv: inv.map(slotOut), sel,
+function snapshot() { return { v: 5, cal0: S.cal0 | 0, mach: [...machines].filter(([i, m]) => m.n > 0).map(([i, m]) => [i, m.in, m.out, m.n, m.ready]), money: S.money, animals: animals.map(a => [a.k, +a.x.toFixed(2), +a.y.toFixed(2), +a.z.toFixed(2), a.fed ? 1 : 0, a.ready ? 1 : 0, +a.hx.toFixed(1), +a.hz.toFixed(1)]), game: 'jose-hideout-3d', seed: S.seed, time: S.time, spawn: S.spawn, world: rleEncode(), p: [P.x, P.y, P.z, P.yaw, P.pitch], inv: inv.map(slotOut), sel,
   farm: { crops: [...crops].map(([i, c]) => [i, c.t, c.d]), rain: !!S.rain, toldWater: !!S.toldWater },
   chests: [...chests].map(([i, c]) => [i, c.map(slotOut)]), toldCraft: !!S.toldCraft,
   active: [...active].map(([i, a]) => [i, Math.round(a.t * 10) / 10, Math.round(a.g)]),
@@ -135,6 +137,10 @@ function applySave(o) {
   animals.length = 0; S.money = 200;
   if (o.v >= 4) { S.money = o.money | 0; (o.animals || []).forEach(([k, x, y, z, fed, ready, hx, hz]) => { if (ANI[k]) { const a = newAnimal(k, x, y, z); a.fed = !!fed; a.ready = !!ready; a.hx = hx; a.hz = hz; animals.push(a); } }); }
   else upgradeStage4();                                     // a world saved before stage 4: some coins, silver and gold ore, a market stall
+  S.cal0 = 0; machines.clear();
+  if (o.v >= 5) { S.cal0 = o.cal0 | 0; (o.mach || []).forEach(([i, a, b2, n, ready]) => { if (isMachine(world[i]) && ITEMS[a] && ITEMS[b2] && n > 0) machines.set(i, { in: a, out: b2, n: Math.min(n, MACH[world[i]].cap), ready }); }); }
+  else upgradeStage5();                                     // a world saved before stage 5: today becomes Spring 1
+  lookSeason = -1; seasonSync();                            // grass colours and the frozen pond follow the date
   updateCoinHud(); resetWorldState();
   let guard = 0; while (hits(P.x, P.y, P.z) && guard++ < 70) P.y += 1;
 }
@@ -142,7 +148,7 @@ function resetWorldState() { waterQ.length = 0; decay.length = 0; parts.length =
 function newWorld() {
   S.seed = (Math.random() * 1e9) | 0; S.spawn = generate(S.seed); S.time = 420; inv = new Array(27).fill(null); sel = 0; active.clear(); ents.length = 0; S.toldMud = false; chests.clear(); S.craftIntro = false;
   crops.clear(); S.rain = false; S.lastDay = 0; S.sleepT = 0; S.toldWater = false; $('fade').classList.remove('on'); giveStarterKit();
-  animals.length = 0; S.money = 200; S.shopIntro = false; updateCoinHud();
+  animals.length = 0; S.money = 200; S.shopIntro = false; S.cal0 = 0; S.seasonIntro = false; machines.clear(); seasonSync(); updateCoinHud();
   [P.x, P.y, P.z] = S.spawn; P.yaw = P.bodyYaw = Math.PI; P.pitch = -.15; S.started = true; resetWorldState(); save();
 }
 addEventListener('pagehide', () => save());
