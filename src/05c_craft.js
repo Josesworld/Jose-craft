@@ -11,19 +11,21 @@ function toolMult(b) {
 // ---- crafting
 const countItem = id => { let n = 0; for (const s of inv) if (s && s.id === id) n += s.n; return n; };
 function takeItem(id, n) { for (let i = 0; i < inv.length && n > 0; i++) { const s = inv[i]; if (s && s.id === id) { const k = Math.min(s.n, n); s.n -= k; n -= k; if (s.n <= 0) inv[i] = null; } } }
-const plainTool = id => inv.find(s => s && s.id === id && !(s.lvl > 0));        // a standard tool that can still be upgraded
+const toolAt = (id, lvl) => inv.find(s => s && s.id === id && (s.lvl | 0) === lvl);          // the tool of that kind and level, if Jose carries it
+const plainTool = id => toolAt(id, 0);
+const upTo = r => r.to || 1;                                                    // the level an upgrade recipe makes (1 copper, 2 silver, 3 gold)
 const recipeOut = r => r.up || r.out[0];
-const recipeTitle = r => r.up ? 'Copper ' + itemName(r.up).toLowerCase() : itemName(r.out[0]) + (r.out[1] > 1 ? ' \u00d7' + r.out[1] : '');
+const recipeTitle = r => r.up ? LEVEL_NAMES[upTo(r)] + ' ' + itemName(r.up).toLowerCase() : itemName(r.out[0]) + (r.out[1] > 1 ? ' \u00d7' + r.out[1] : '');
 function whyNot(r) {                                                            // '' when Jose can make it right now
   if (r.bench && !S.bench) return 'You need a workbench for that';
-  if (r.up && !plainTool(r.up)) return 'You need a standard ' + itemName(r.up).toLowerCase() + ' to upgrade';
+  if (r.up && !toolAt(r.up, upTo(r) - 1)) return 'You need a ' + LEVEL_NAMES[upTo(r) - 1].toLowerCase() + ' ' + itemName(r.up).toLowerCase() + ' to upgrade';
   for (const [id, n] of r.cost) if (countItem(id) < n) return 'Not enough ' + itemName(id).toLowerCase();
   return '';
 }
 function craft(r) {
   const why = whyNot(r); if (why) { toast(why + '.', 2.4); return false; }
   for (const [id, n] of r.cost) takeItem(id, n);
-  if (r.up) { const s = plainTool(r.up); s.lvl = 1; if (r.up === CAN) s.w = canMax(s); toast('Your ' + itemName(r.up).toLowerCase() + ' is now copper.', 2.4); }
+  if (r.up) { const s = toolAt(r.up, upTo(r) - 1); s.lvl = upTo(r); if (r.up === CAN) s.w = canMax(s); toast('Your ' + itemName(r.up).toLowerCase() + ' is now ' + LEVEL_NAMES[s.lvl].toLowerCase() + '.', 2.4); }
   else { const [id, n] = r.out, left = addItem(id, n); if (left > 0) { spawnItem(id, left, P.x, P.y + 1, P.z); toast('Your bag is full. The rest is on the ground.'); } else toast('Made ' + recipeTitle(r).toLowerCase() + '.', 1.8); }
   pickupSound(); renderHotbar(); return true;
 }
@@ -60,6 +62,6 @@ function nearTorch(x, y, z) { for (const i of torches) { const [tx, ty, tz] = xy
 function lightTick() { for (let n = 0; n < 2 && lightQ.length; n++) { const [x, y, z] = lightQ.shift(); relightAround(x, y, z); } }
 function rebuildLighting() {                                                    // after a world is made or loaded: find the torches and light everything
   torches.clear(); light.fill(0); lightQ.length = 0;
-  for (let i = 0; i < world.length; i++) if (world[i] === B.TORCH) torches.add(i);
+  for (let i = 0; i < world.length; i++) if (isTorchB(world[i])) torches.add(i);
   for (const i of torches) { const [x, y, z] = xyzOf(i); lightFlood(x, y, z); }
 }

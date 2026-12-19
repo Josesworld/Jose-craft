@@ -14,7 +14,17 @@ A blocky 3D farming and building game starring Jose, the farmer from *Jose's Hid
 - Day and night (a day lasts 12 minutes). No monsters.
 - Keyboard and mouse, touch screen, or gamepad.
 
-## Stage 3 (this version): tools and crafting
+## Stage 4 (this version): market, animals, silver and gold
+
+- A market stall stands next to the cabin. Use it to sell crops, eggs, milk and metal bars, and to buy seeds and hay. You start with 200 coins, shown at the top left.
+- Buy a chicken or a cow, hold it and Use it inside a fenced pen to set it down. Feed each animal hay every day and it gives an egg or milk the next morning (Use on it to collect). Hold Dig on an animal to pick it up again.
+- Fence gates (2 planks and 4 sticks at the workbench). Use opens and shuts them. Animals can't climb fences or pass a shut gate.
+- Silver and gold ore deep in the mountain. Melt it into bars at the workbench and upgrade tools to Silver and then Gold. Better tools dig faster, and the hoe and can cover more: Silver 5 x 5, Gold 7 x 7.
+- Torches can now be stuck on the side of a wall.
+- Seeds from harvests and long grass are rarer now that seeds can be bought.
+- Worlds saved in earlier stages still load and get the market, 200 coins and the new ore.
+
+## Stage 3: tools and crafting
 
 - A crafting screen (press C, or Bag then Crafting). By hand: logs make planks, planks make sticks and a workbench, coal and a stick make torches.
 - A workbench makes an axe, pickaxe, shovel, chest and fence. The right tool digs much faster: an axe on wood, a pickaxe on stone and ore, a shovel on dirt, grass, sand and mud.
@@ -34,7 +44,7 @@ A blocky 3D farming and building game starring Jose, the farmer from *Jose's Hid
 
 ## Coming next
 
-- Stage 4: extras (selling crops, animals, seasons, silver and gold tools).
+- Seasons (only the season's crops grow) and a furnace.
 
 ## Files
 
@@ -42,3 +52,4 @@ A blocky 3D farming and building game starring Jose, the farmer from *Jose's Hid
 - `src/` holds the same game split into smaller parts, which are easier to change.
 - `build.sh` joins the parts in `src/` back into `index.html`.
 - `NOTES.md` is a short summary for whoever works on the game next.
+- `tests/stage4.js` is an automatic check of stage 4 (runs the game in a headless browser).

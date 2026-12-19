@@ -2,15 +2,15 @@
 
 Read this first instead of the whole game. Edit the parts in `src/`, then run `./build.sh` to rebuild `index.html`.
 
-**Status: stages 1, 2 and 3 are done.** Next up is stage 4 (selling crops, animals, seasons), see the end of this file.
+**Status: stages 1, 2, 3 and 4 are done.** Left for later: seasons and a furnace, see the end of this file.
 
 ## How it's built
 
-- Plain WebGL 1, no libraries, no image files. All textures are painted by code into a 16x16-pixel tile atlas (16 x 16 tiles; rows 0-9 are used).
+- Plain WebGL 1, no libraries, no image files. All textures are painted by code into a 16x16-pixel tile atlas (16 x 16 tiles; rows 0-11 are used).
 - World: 128 x 128 x 64 blocks, one byte per block, island in the sea. Spawn at (64.5, 23, 62.5). Sea level y=18, farm ground top block y=22.
 - Chunks are 16 x 16 columns, rebuilt when a block in or next to them changes.
 - Every vertex is 7 numbers: x y z, u v, shade, torch light. Chunk meshes are built with all 7 (`upload(arr, old, 7)`); the small meshes (Jose, items, sky) are built with 6 and `upload` pads them.
-- Save: run-length-encoded world plus player, bag, growth timers, crops, chests, rain, in localStorage key `jose-hideout-3d-v1` (save format `v: 3`; `v: 1` and `v: 2` saves are upgraded on load). Also export/import as a JSON file.
+- Save: run-length-encoded world plus player, bag, growth timers, crops, chests, rain, in localStorage key `jose-hideout-3d-v1` (save format `v: 4`; older saves are upgraded on load). Also export/import as a JSON file.
 
 ## Files in src/
 
@@ -28,6 +28,9 @@ Read this first instead of the whole game. Edit the parts in `src/`, then run `.
 | 06_render.js | Drawing a frame (sky, world, Jose, water, rain), sounds |
 | 07_ui.js | Hotbar, bag, toasts, menus, hints, save/load |
 | 07b_craft_ui.js | Crafting screen, chest screen, `openCraft`, `openChest` |
+| 02d_market.js | Stage 4 data and art: blocks 26-34, items 104-108 and 115-116, `SELL` prices, `ANI` animal table, silver/gold recipes, atlas rows 10-11 |
+| 05d_market.js | Stage 4 rules: money, selling, buying, animals (place, lift, wander, feed, produce), gate, `upgradeStage4()` for old saves |
+| 07c_market_ui.js | The market screen |
 | 08_input.js | Keyboard, mouse, touch, gamepad, main loop, start-up |
 
 ## Rules worth knowing
@@ -66,6 +69,20 @@ Read this first instead of the whole game. Edit the parts in `src/`, then run `.
 - **Torch:** floor only (needs a solid block below; it drops if the block is dug away). Not solid. Light is level 12 at the torch, 1 less per block, stopped by opaque blocks (`light` array, `lightFlood`). A new torch floods light; removing a torch or changing a wall near a torch re-lights the area (`relightAround`, queued in `lightQ` and run by `lightTick()`). The shader shows the brighter of sun/night and torch light, so torches only show at dusk and night. `rebuildLighting()` rebuilds everything after a load (torches are found by scanning the world, so they are not in the save).
 - Dropped tools keep their level and water (`ents[i].ex = { lvl, w }`, `addItem(id, n, ex)`).
 
+### Market, animals, silver and gold (stage 4)
+
+- **Build order in `build.sh`** matters: the new files are `02d_market.js`, `05d_market.js`, `07c_market_ui.js`.
+- **Block ids:** 26 market stall, 27 gate (closed), 28 gate (open, `noPlace`), 29 silver ore, 30 gold ore, 31-34 wall torches facing +x, -x, +z, -z (`WTXP WTXM WTZP WTZM`, `noPlace`, drop a normal torch). `placeable` now also needs `!BD[id].noPlace`. Block ids must stay below 256 (one byte per block).
+- **Item ids:** 104 hay, 105 egg, 106 milk, 107 silver bar, 108 gold bar, 115 chicken, 116 cow (`ANIMAL0 + k`, an animal in the bag).
+- **Money:** `S.money`, starts at 200, shown in the HUD (`updateCoinHud()`). Use on the market opens the market screen (`openMarket()`, mode `'market'`, closed with Esc, E or the button).
+- **Prices:** `SELL` in 02d_market.js: egg 40, milk 130, copper bar 100, silver bar 250, gold bar 600, crops use `CROPS[i].sell`. Seed cost is the 2D game's `seedPrice / 10` rounded (turnip 12, potato 15, ... cabbage 50). Hay is 4. Chicken 300, cow 1000. Max 12 animals.
+- **Animals:** an array `animals` of `{k, x, y, z, yaw, fed, ready, hx, hz, ...}`. They are bought as bag items and set down inside a pen (Use while holding one, aimed at the ground), because they can't be herded. Hold Dig on one for 0.8 s to pick it up. They wander (`animalTick`), stay within 10 blocks of where they were set down, can't enter water, and can't cross a fence or a shut gate (`animalHits`: fence/closed gate count as 1.5 high). Use on an animal with hay feeds it (once a day). At the next midnight (`animalsNewDay`) fed animals become `ready` (an egg or milk icon floats above them) and the fed flag resets. Use on a ready animal collects the product. Unfed animals give nothing but never die.
+- **Gate:** Use toggles `GATE` / `GATE_OPEN`. Closed it blocks like a fence; open it can be walked through. It can't be shut while Jose or an animal stands in it. It draws as two posts with rails, or the panel swung open.
+- **Wall torch:** a torch aimed at the side of a solid block becomes a wall torch (`wtFor(nx, nz)`). Same light as a floor torch. It drops if the block behind it is dug away (`detachTorches`).
+- **Silver and gold:** `addDeepOres()` in 03_world.js puts silver at y 12 and below and gold at y 9 and below (about 700 and 330 blocks). Silver and gold bars are made at the workbench (silver: 2 ore + 1 coal, gold: 2 ore + 2 coal). Upgrades are `{ up, to: 2 }` (silver bars: hoe 2, can 3, axe 3, pickaxe 3, shovel 2) and `{ up, to: 3 }` (gold bars: hoe 3, can 4, axe 4, pickaxe 4, shovel 3). Levels 0 to 3: Standard, Copper, Silver, Gold. `TOOL_SPEED = [2.5, 4, 5.5, 7.5]`. `LEVEL_R = [0, 1, 2, 3]`: the hoe tills and the can waters a (2r+1) x (2r+1) patch (1, 3, 5, 7). Can sizes 20, 40, 60, 80 (`canMax`).
+- **Seed drops lowered:** harvest gives a seed back 25% of the time (was 50%). Long grass now drops hay 35% and a seed 5% (`grassDrop()`).
+- **Save `v: 4`** adds `money` and `animals: [[k, x, y, z, fed, ready, hx, hz], ...]`. Loading an older save calls `upgradeStage4()`: 200 coins, silver and gold ore added into the old world with a seeded random, a market stall near the cabin (or in the bag if there is no room), and a one-off intro hint.
+
 ## Jose's colours (from the 2D game)
 
 Skin #e0ae84, hair and beard #5a3b26, hat #8a5a2b / #6b4420 / #b9824a, plaid #a23b32 / #7d2a25 / #c75a4e, braces #3a2a1e, jeans #3d4f73, boots #4a3020.
@@ -74,15 +91,15 @@ Skin #e0ae84, hair and beard #5a3b26, hat #8a5a2b / #6b4420 / #b9824a, plaid #a2
 
 Crops (season, seed price, days, regrow days, sell): turnip (spring, 120, 4, 0, 60), potato (spring, 150, 7, 0, 80), cucumber (spring, 200, 9, 5, 60), cabbage (spring, 500, 14, 0, 250), tomato (summer, 200, 9, 3, 60), corn (summer, 300, 14, 3, 100), onion (summer, 150, 7, 0, 80), carrot (autumn, 300, 7, 0, 120). Watering can holds 20 splashes, refilled at the pond. Rain chance 20% waters everything. Tool levels: Standard, Copper, Silver, Gold.
 
-**Not enforced yet:** seasons (every crop grows any time), prices (no shop, no money), silver and gold tool levels. `CROPS` already stores `season`, `seedPrice` and `sell` for stage 4.
+**Not enforced yet:** seasons (every crop grows any time; `CROPS[i].season` is stored but unused).
 
 ## Testing
 
-Headless Chrome with Playwright works (`/usr/bin/google-chrome`, args `--no-sandbox --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist`). Open `index.html` with `file://`, wait for `window.__jose`, then drive the game: set `P.x/y/z/yaw/pitch`, call `__jose.step(n)` (n frames of 1/30 s, also renders) so `__jose.target` updates, then `placeBlock()` or hold `input.digBtn`. Other hooks: `crops`, `newDay()`, `snapshot()`, `applySave()`, `atlas`, and for stage 3 `RECIPES`, `craft(r)`, `whyNot(r)`, `countItem(id)`, `openCraft(bench)`, `openChest(x,y,z)`, `chests`, `torches`, `lightAt(x,y,z)`, `toolMult(block)`, `ents`, `dig`. Pin the rain dice by replacing `Math.random` around `newDay()`.
+Headless Chrome with Playwright works (`/usr/bin/google-chrome`, args `--no-sandbox --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist`). Open `index.html` with `file://`, wait for `window.__jose`, then drive the game: set `P.x/y/z/yaw/pitch`, call `__jose.step(n)` (n frames of 1/30 s, also renders) so `__jose.target` updates, then `placeBlock()` or hold `input.digBtn`. Other hooks: `crops`, `newDay()`, `snapshot()`, `applySave()`, `atlas`, and for stage 3 `RECIPES`, `craft(r)`, `whyNot(r)`, `countItem(id)`, `openCraft(bench)`, `openChest(x,y,z)`, `chests`, `torches`, `lightAt(x,y,z)`, `toolMult(block)`, `ents`, `dig`. Stage 4 adds `animals`, `money` (get/set), `ANI`, `SELL`, `sellItem(id, all)`, `sellEverything()`, `buySeed`, `buyHay`, `buyAnimal(k)`, `placeAnimal`, `liftAnimal`, `animalUse(animal)`, `pickAnimal(maxDist)`, `animalsNewDay()`, `toggleGate`, `upgradeStage4()`. Pin the rain dice by replacing `Math.random` around `newDay()`.
 
 Tips: `inv[sel]` is the held slot, so a test that overwrites a hotbar slot also removes the tool that was there. Stage 3 was tested with a script that crafts the whole chain, times digging with each tool, tills and waters 3 x 3, places torches and checks the light numbers, walks into a fence and stands on top of it, uses the chest through real clicks, and saves and loads (including a stage 2 save).
 
-## Decisions made in stages 2 and 3 (change if you disagree)
+## Decisions made in stages 2, 3 and 4 (change if you disagree)
 
 - Seasons, prices and selling were left for stage 4, as in the README plan.
 - Harvests give a seed back 50% of the time and long grass drops seeds, so there is no shop yet but Jose never gets stuck without seeds. In stage 4 consider lowering this once seeds can be bought.
@@ -92,7 +109,16 @@ Tips: `inv[sel]` is the held slot, so a test that overwrites a hotbar slot also 
 - Stage 3: no furnace. Copper bars are a workbench recipe. A furnace block would be an easy later addition (one more recipe station).
 - Stage 3: torches are floor-only (no wall torches), chests and workbenches have no facing, fences have no gate yet.
 - Stage 3: tools never wear out.
+- Stage 4: seasons were NOT built (the user picked market, animals and metals). Every crop still grows all year.
+- Stage 4: animals are bought as items and placed in a pen (no herding), and are picked up by holding Dig. One feeding per day, product next morning.
+- Stage 4: seeds cost the 2D game's price divided by 10, so a turnip crop (sells 60) is clearly worth it. Free seeds are rarer.
+- Stage 4: no furnace; silver and gold bars are workbench recipes like copper.
+- Stage 4: wall torches only point at the four sides of a block (no ceiling torches).
 
-## Stage 4 ideas (extras)
+## Testing stage 4
 
-Selling crops (a shipping box or a shop with money), buying seeds, seasons (only the season's crops grow, tool levels cost money in the 2D game), animals (the fence is ready for a pen; a gate would help), silver and gold ore for the top tool levels, wall torches. Consider lowering the free seed drops once seeds can be bought.
+`tests/stage4.js` drives the game in headless Chrome (needs Playwright, set `PLAYWRIGHT=` if it isn't in `/opt/npm-tools`). Run `node tests/stage4.js`: it prints PASS or FAIL for 33 checks (selling and buying through real button clicks, pen and gate rules, feeding and produce, lifting an animal, wall torches, all 15 upgrade recipes, speeds, patch sizes, v3 and v4 saves). Animals wander at random, so a test that aims at one has to park the other animals out of the way and reset `P.y`, velocity and pitch (compute pitch from `S.eye`).
+
+## Ideas for stage 5
+
+Seasons (only the season's crops grow, `CROPS[i].season` is ready), a furnace block for the metal bars, animal breeding or more animals (sheep, pigs), selling by chest or shipping box, tool upgrade costs in coins, more shop items (fertiliser, bigger bag).

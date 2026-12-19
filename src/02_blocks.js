@@ -38,7 +38,7 @@ def(B.FLOWER, 'Buttercup', 'flower', { solid: false, opaque: false, cross: true,
 def(B.OUT, 'Edge', null, { hard: -1, drop: 0 });
 const ITEMS = { [COAL]: { name: 'Coal', tile: 'coal' } };
 const itemName = id => id >= 100 ? ITEMS[id].name : BD[id].name;
-const placeable = id => id < 100 && id !== B.WATER && id !== B.OUT && id !== B.AIR && id !== B.CROP && id !== B.FARM_DRY && id !== B.FARM_WET;
+const placeable = id => id < 100 && id !== B.WATER && id !== B.OUT && id !== B.AIR && id !== B.CROP && id !== B.FARM_DRY && id !== B.FARM_WET && !BD[id].noPlace;
 
 // ------------------------------------------------------------------ texture atlas (16x16 pixel tiles)
 const TS = 16, AT = 16, TU = 1 / AT, EPS = .0006;
@@ -130,7 +130,7 @@ paint('hatSide', px => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x+
 
 // little isometric pictures of items for the hotbar
 const iconCache = {};
-const itemTile = (id, lvl) => lvl > 0 && ITEMS[id].tileC ? ITEMS[id].tileC : ITEMS[id].tile;      // a tool's picture depends on its level
+const itemTile = (id, lvl) => { const I = ITEMS[id]; return lvl > 0 && I.tileL ? I.tileL[Math.min(lvl, I.tileL.length - 1)] : lvl > 0 && I.tileC ? I.tileC : I.tile; };      // a tool's picture depends on its level
 function icon(id, lvl) {
   const key = id + '_' + (lvl > 0 ? lvl : 0);
   if (iconCache[key]) return iconCache[key];

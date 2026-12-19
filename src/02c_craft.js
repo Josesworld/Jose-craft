@@ -3,8 +3,9 @@
 // New blocks, items, recipes and all their little pictures. The rules are in 05c_craft.js, the screens in 07b_craft_ui.js.
 Object.assign(B, { WORKBENCH: 22, FENCE: 23, TORCH: 24, CHEST: 25 });
 const STICK = 102, BAR = 103, AXE = 112, PICK = 113, SHOVEL = 114;
-const LEVEL_NAMES = ['Standard', 'Copper'];      // tool levels; silver and gold wait for silver and gold ore
-const TOOL_SPEED = [2.5, 4];                      // digging speed with the matching tool, by level (bare hands are 1)
+const LEVEL_NAMES = ['Standard', 'Copper', 'Silver', 'Gold'];      // tool levels
+const TOOL_SPEED = [2.5, 4, 5.5, 7.5];                              // digging speed with the matching tool, by level (bare hands are 1)
+const LEVEL_R = [0, 1, 2, 3];                                       // a hoe tills and a can waters a square this far out from the aimed block: 1x1, 3x3, 5x5, 7x7
 
 def(B.WORKBENCH, 'Workbench', ['benchTop', 'planks', 'benchSide'], { hard: 1.4, sound: 'wood' });
 def(B.FENCE, 'Fence', 'planks', { opaque: false, hard: 1, sound: 'wood', shape: 'fence', icon: 'fenceIcon' });

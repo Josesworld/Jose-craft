@@ -93,10 +93,24 @@ function emitBox(a, x, y, z, b0, b1, tile, lv, dk) {
     for (const i of [0, 1, 2, 0, 2, 3]) { const c = F.c[i], p = [b0[0] + (b1[0] - b0[0]) * c[0], b0[1] + (b1[1] - b0[1]) * c[1], b0[2] + (b1[2] - b0[2]) * c[2]];
       a.push(x + p[0], y + p[1], z + p[2], u0 + (c0[ua] ? 1 - p[ua] : p[ua]) * du, v1 - (c1[va] ? 1 - p[va] : p[va]) * dv, F.s * dk, lv); } }
 }
-const fenceJoins = b => b === B.FENCE || (BD[b].solid && BD[b].opaque);
+const fenceJoins = b => b === B.FENCE || b === B.GATE || b === B.GATE_OPEN || (BD[b].solid && BD[b].opaque);
+function gateAxis(x, y, z) { const j = (dx, dz) => fenceJoins(get(x + dx, y, z + dz)); return j(1, 0) || j(-1, 0) ? 0 : j(0, 1) || j(0, -1) ? 1 : 0; }    // 0: the gate spans along x, 1: along z
 function emitShape(a, x, y, z, b, dk, lit) {
   const lv = lit ? lightCurve(lightAt(x, y, z)) : 0;
   if (b === B.TORCH) { emitBox(a, x, y, z, [.4375, 0, .4375], [.5625, .6, .5625], T.torch, 1, 1); emitBox(a, x, y, z, [.4375, .6, .4375], [.5625, .75, .5625], T.flame, 1, 1); return; }
+  if (isWT(b)) {                                                      // a torch on a wall: a stick set against the wall, with a little bracket
+    const n = WTN[b], cx = .5 - n[0] * .3, cz = .5 - n[1] * .3, wx = n[0] ? (n[0] > 0 ? 0 : 1) : cx, wz = n[1] ? (n[1] > 0 ? 0 : 1) : cz;
+    emitBox(a, x, y, z, [cx - .0625, .3, cz - .0625], [cx + .0625, .78, cz + .0625], T.torch, 1, 1);
+    emitBox(a, x, y, z, [cx - .0625, .78, cz - .0625], [cx + .0625, .93, cz + .0625], T.flame, 1, 1);
+    emitBox(a, x, y, z, [Math.min(wx, cx) - (n[0] ? 0 : .03), .3, Math.min(wz, cz) - (n[1] ? 0 : .03)], [Math.max(wx, cx) + (n[0] ? 0 : .03), .37, Math.max(wz, cz) + (n[1] ? 0 : .03)], T.planks, lv, dk);
+    return; }
+  if (b === B.GATE || b === B.GATE_OPEN) {                            // two posts, and between them a panel that is shut or swung open against the hinge post
+    const ax = gateAxis(x, y, z), open = b === B.GATE_OPEN;
+    const box = (lo, hi, tile) => emitBox(a, x, y, z, ax ? [lo[2], lo[1], lo[0]] : lo, ax ? [hi[2], hi[1], hi[0]] : hi, tile, lv, dk);
+    box([0, 0, .375], [.2, 1, .625], T.planks); box([.8, 0, .375], [1, 1, .625], T.planks);
+    if (!open) { box([.2, .28, .4375], [.8, .44, .5625], T.gateWood); box([.2, .66, .4375], [.8, .82, .5625], T.gateWood); box([.45, .44, .4375], [.55, .66, .5625], T.gateWood); }
+    else { box([.0625, .28, .625], [.1375, .44, 1], T.gateWood); box([.0625, .66, .625], [.1375, .82, 1], T.gateWood); box([.0625, .44, .9], [.1375, .66, 1], T.gateWood); }
+    return; }
   emitBox(a, x, y, z, [.375, 0, .375], [.625, 1, .625], T.planks, lv, dk);                                    // fence post
   for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { if (!fenceJoins(get(x + dx, y, z + dz))) continue;      // rails reach out to a neighbouring fence or wall
     for (const [r0, r1] of [[.28, .44], [.66, .82]]) {
@@ -161,3 +175,17 @@ const crackVB = [0, 1, 2, 3, 4].map(s => upload(boxArr([], -.002, -.002, -.002, 
 // rain: short falling streaks inside a box round the camera (drawn twice, one box above the other, so it can loop)
 const rainVB = (() => { const a = [], r = mulberry32(5), [u0, u1, v0, v1] = uvOf(T.white), u = (u0 + u1) / 2, v = (v0 + v1) / 2;
   for (let i = 0; i < 700; i++) { const x = (r() - .5) * 30, z = (r() - .5) * 30, y = r() * 22; a.push(x, y, z, u, v, .8, x - .06, y - 1.3, z, u, v, 1); } return upload(a); })();
+// animals (stage 4): boxes in block units, facing +z. Legs hang from a pivot at the top so they can swing.
+const AM = {
+  chicken: { body: upload(boxArr([], -.14, .2, -.2, .14, .42, .2, 'chickenBody')),
+    head: upload(boxArr([], -.08, .38, .1, .08, .58, .26, ['chickenBody', 'chickenBody', 'chickenBody', 'chickenBody', 'chkFace', 'chickenBody'])),
+    beak: upload(boxArr([], -.035, .44, .26, .035, .5, .34, 'chkLeg')), comb: upload(boxArr([], -.015, .58, .12, .015, .65, .24, 'comb')),
+    tail: upload(boxArr([], -.04, .3, -.27, .04, .52, -.2, 'chickenBody')),
+    wingR: upload(boxArr([], .14, .24, -.12, .17, .4, .12, 'chkWing')), wingL: upload(boxArr([], -.17, .24, -.12, -.14, .4, .12, 'chkWing')),
+    leg: upload(boxArr([], -.02, -.2, -.02, .02, 0, .02, 'chkLeg')) },
+  cow: { body: upload(boxArr([], -.3, .55, -.5, .3, 1.05, .5, ['cowSide', 'cowSide', 'cowTop', 'cowSide', 'cowSide', 'cowSide'])),
+    head: upload(boxArr([], -.2, .85, .5, .2, 1.25, .8, ['cowSide', 'cowSide', 'cowSide', 'cowSide', 'cowFace', 'cowSide'])),
+    nose: upload(boxArr([], -.14, .85, .8, .14, 1, .86, 'cowNose')), udder: upload(boxArr([], -.1, .47, -.2, .1, .55, .05, 'cowNose')),
+    hornL: upload(boxArr([], -.26, 1.22, .55, -.2, 1.34, .6, 'horn')), hornR: upload(boxArr([], .2, 1.22, .55, .26, 1.34, .6, 'horn')),
+    tail: upload(boxArr([], -.03, .6, -.56, .03, 1, -.5, 'cowLeg')),
+    leg: upload(boxArr([], -.07, -.55, -.07, .07, 0, .07, 'cowLeg')) } };

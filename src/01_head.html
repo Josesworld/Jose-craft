@@ -20,6 +20,8 @@ button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-co
 body[data-mode=title] #hud{display:none}
 #clock{position:absolute;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));padding:.35em .75em;background:rgba(14,14,18,.62);border:1px solid rgba(255,255,255,.14);border-radius:.5em;font:700 16px/1.2 var(--display);letter-spacing:.03em;text-shadow:0 1px 0 #000}
 #clock small{display:block;font:400 12px/1.3 var(--body);color:var(--dim)}
+#coinLine{margin-top:2px;font:700 15px/1.2 var(--display);color:#f6d860}
+.coin{display:inline-block;width:.75em;height:.75em;margin-right:.35em;border-radius:50%;background:#f0c23a;border:2px solid #b08a1a;vertical-align:-.05em}
 #cross{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px}
 #cross:before,#cross:after{content:"";position:absolute;background:rgba(255,255,255,.9);box-shadow:0 0 2px #000}
 #cross:before{left:10px;top:2px;width:2px;height:18px}#cross:after{top:10px;left:2px;height:2px;width:18px}
@@ -91,6 +93,16 @@ body.touch[data-mode=play] #touch{display:block}
 #chBag .slot.hot{margin-top:10px;border-color:rgba(239,163,59,.45)}
 #chBag .slot.hot.sel{border-color:var(--straw)}
 #ovChest h3{margin:12px 0 6px}
+#ovMarket .panel{width:min(96vw,580px)}
+#mkList h3{margin:14px 0 2px}
+.mrow{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-top:6px;padding:6px 10px;border-radius:9px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14)}
+.mrow img{width:42px;height:42px;image-rendering:pixelated;flex:none}
+.mrow>span{flex:1 1 150px;min-width:0}
+.mrow b{display:block;font:700 17px var(--display);letter-spacing:.02em}
+.mrow small{display:block;color:var(--dim);font-size:13px;line-height:1.35}
+.mrow .bts{display:flex;gap:6px;flex:none}
+.mrow .btn{width:auto;margin:0;padding:.4em .7em;font-size:15px}
+.mrow .btn.no{opacity:.55}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:4px 0}
 .keys b{color:var(--chalk);white-space:nowrap}.keys span{color:var(--dim)}
 </style>
@@ -99,7 +111,7 @@ body.touch[data-mode=play] #touch{display:block}
 <canvas id="gl" tabindex="0"></canvas>
 <div id="wet"></div>
 <div id="hud">
-  <div id="clock"><span id="clockT">Day 1, 6:00 am</span><small>Jose's Hideout 3D</small></div>
+  <div id="clock"><span id="clockT">Day 1, 6:00 am</span><div id="coinLine"><i class="coin"></i><span id="coinT">200</span></div><small>Jose's Hideout 3D</small></div>
   <div id="cross"></div>
   <div id="aim"></div>
   <div id="clickHint">Click to play</div>
@@ -117,7 +129,7 @@ body.touch[data-mode=play] #touch{display:block}
 </div>
 <div class="ov open" id="ovTitle"><div class="panel">
   <h1>Jose's Hideout <span>3D</span></h1>
-  <p class="sub">Stage 3: tools and crafting</p>
+  <p class="sub">Stage 4: market, animals, silver and gold</p>
   <button class="btn main" id="bPlay" type="button">Play</button>
   <button class="btn" id="bNew" type="button" hidden>New world</button>
   <button class="btn" id="bHow" type="button">How to play</button>
@@ -153,6 +165,12 @@ body.touch[data-mode=play] #touch{display:block}
   <p class="small" id="chInfo"></p>
   <button class="btn main" id="chClose" type="button">Close</button>
 </div></div>
+<div class="ov" id="ovMarket"><div class="panel">
+  <h2>Market</h2>
+  <p class="sub" id="mkCoins"></p>
+  <div id="mkList"></div>
+  <button class="btn main" id="mkClose" type="button">Close</button>
+</div></div>
 <div class="ov" id="ovHelp"><div class="panel">
   <h2>How to play</h2>
   <ul>
@@ -177,12 +195,21 @@ body.touch[data-mode=play] #touch{display:block}
     <li><b>Craft:</b> open the crafting screen (C, or Bag then Crafting). By hand: logs make planks, planks make sticks and a workbench, coal and a stick make torches.</li>
     <li><b>Workbench:</b> place it and press Use on it. It makes axes, pickaxes, shovels, chests and fences. Crafting also works when you stand within a few steps of one.</li>
     <li><b>Tools dig faster:</b> an axe on wood, a pickaxe on stone and ore, a shovel on dirt, grass, sand and mud. Hold the tool and hold Dig.</li>
-    <li><b>Copper:</b> dig copper ore deep in the stone. At the workbench melt 2 ore and 1 coal into a copper bar. Bars upgrade a hoe, can, axe, pickaxe or shovel. A copper hoe tills and a copper can waters a 3 x 3 patch, and the can holds 40.</li>
+    <li><b>Copper:</b> dig copper ore deep in the stone. At the workbench melt 2 ore and 1 coal into a copper bar. Bars upgrade a hoe, can, axe, pickaxe or shovel. A copper hoe tills and a copper can waters a 3 x 3 patch, and the can holds 40. Silver and gold come later (see below).</li>
     <li><b>Chest:</b> press Use on it to store things. Dig it up and everything inside drops out.</li>
     <li><b>Torch:</b> stands on solid ground and lights up the night around it. Fences are one and a half blocks high, so Jose can't hop over them.</li>
   </ul>
+  <h3>Market, animals and metals</h3>
+  <ul>
+    <li><b>Market stall:</b> the red and white stall by the cabin. Press Use on it to sell crops, eggs, milk and bars for coins, and to buy seeds, hay, chickens and cows. You can craft more stalls at a workbench.</li>
+    <li><b>Seeds</b> now cost coins, so fewer come back for free. Long grass gives hay, and sometimes a seed.</li>
+    <li><b>Animals:</b> buy one at the market, build a fence pen, hold the animal and press Use on the ground inside. Hold hay and press Use on it to feed it. Next morning it has an egg or milk (a bottle or egg floats above it): press Use on it to collect. Hold Dig on an animal to pick it up.</li>
+    <li><b>Gate:</b> craft it at a workbench and set it into a fence line. Press Use on it to open or shut it. Animals can't pass a shut gate.</li>
+    <li><b>Silver and gold ore</b> hide deep in the stone. Melt them into bars at the workbench and upgrade tools again: silver, then gold. A silver hoe tills and a silver can waters 5 x 5, gold does 7 x 7. The can holds 60 and 80.</li>
+    <li><b>Wall torches:</b> aim at the side of a solid block with a torch in hand and press Use.</li>
+  </ul>
   <h3>Keyboard and mouse</h3>
-  <div class="keys"><b>W A S D / arrows</b><span>Walk</span><b>Mouse</b><span>Look around</span><b>Space</b><span>Jump, swim up</span><b>Shift</b><span>Run</span><b>Hold left button</b><span>Dig</span><b>Right button or F</b><span>Use: place, till, plant, water, sleep, open a workbench or chest</span><b>1 to 9, wheel</b><span>Pick a hotbar slot</span><b>E</b><span>Bag</span><b>C</b><span>Crafting</span><b>V</b><span>Camera: behind Jose or his eyes</span><b>Esc</b><span>Pause menu</span></div>
+  <div class="keys"><b>W A S D / arrows</b><span>Walk</span><b>Mouse</b><span>Look around</span><b>Space</b><span>Jump, swim up</span><b>Shift</b><span>Run</span><b>Hold left button</b><span>Dig</span><b>Right button or F</b><span>Use: place, till, plant, water, sleep, feed, open a workbench, chest, market or gate</span><b>1 to 9, wheel</b><span>Pick a hotbar slot</span><b>E</b><span>Bag</span><b>C</b><span>Crafting</span><b>V</b><span>Camera: behind Jose or his eyes</span><b>Esc</b><span>Pause menu</span></div>
   <h3>Touch</h3>
   <div class="keys"><b>Left thumb</b><span>Walk (drag anywhere on the left)</span><b>Right thumb</b><span>Drag to look</span><b>Dig</b><span>Hold to dig</span><b>Use</b><span>Tap to place, till, plant, water or sleep (hold for the hoe and can)</span><b>Hotbar</b><span>Tap a slot</span><b>Bag, View, &#9776;</b><span>Top right</span></div>
   <h3>Gamepad</h3>
