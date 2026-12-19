@@ -161,10 +161,10 @@ const check = (name, ok, extra) => { if (ok) pass++; else fail++; console.log((o
     J.takeItem(veg(0), 2); const m0 = J.money; J.sellEverything(); out.earned = J.money - m0; out.left = J.countItem(J.WINE0 + 4) + J.countItem(J.JAM0 + 4) + J.countItem(J.CHEESE);
     return out;
   });
-  check('machine prices: wine 3x, preserves 2x, cheese 2.5x of the crop (milk 130 -> 325)', mc.sell.wine === 180 && mc.sell.jam === 120 && mc.sell.cheese === 325 && mc.sell.tomato === 60 && mc.sell.pineapple.join() === '1500,1000', mc.sell);
+  check('machine prices: wine 3x, preserves 2x, cheese 2.5x of the crop (milk 130 -> 325)', mc.sell.wine === 120 && mc.sell.jam === 80 && mc.sell.cheese === 325 && mc.sell.tomato === 40 && mc.sell.pineapple.join() === '360,240', mc.sell);
   check('loading: 6 at a time, right things only, one kind at a time', mc.cap === 6 && mc.tomatoLeft === 3 && /wine|crops/.test(mc.kegMilk) && /milk|cheese/.test(mc.pressTomato) && /busy/.test(mc.otherBusy) && /full/.test(mc.full) && mc.jarLoad === 3 && mc.pressLoad === 3, mc);
   check('keg takes 2 days, jar and press 1 day; collecting gives the right things', mc.ready0.every(x => !x) && mc.ready1.join() === 'false,true,true' && mc.collectKegEarly === 0 && mc.jam === 3 && mc.cheese === 3 && mc.ready2 && mc.wine === 6 && /machine/.test(mc.msg1) && /machine/.test(mc.msg2) && /making/.test(mc.aimBusy), mc);
-  check('selling the products pays 6x180 + 3x120 + 3x325 = 2415 and the bag is clear', mc.earned === 2415 && mc.left === 0 && /use it to turn/.test(mc.aimEmpty), mc);
+  check('selling the products pays 6x120 + 3x80 + 3x325 = 1935 and the bag is clear', mc.earned === 1935 && mc.left === 0 && /use it to turn/.test(mc.aimEmpty), mc);
 
   // ---- 9. machines are craftable, work in winter, spill when broken, the screen works
   const m3 = await ev(() => {
@@ -224,7 +224,7 @@ const check = (name, ok, extra) => { if (ok) pass++; else fail++; console.log((o
     J.applySave(ws); ni = 0; const w2 = J.world(); for (let k = 0; k < w2.length; k++) if (w2[k] === B.ICE) ni++; out.iceAfter = ni; out.winterDate = J.seasonDate(J.S.lastDay);
     J.setSeason(0, 1); return out;
   });
-  check('save v5 keeps the calendar, machines and crops', sv.v === 5 && sv.cal0 && sv.mach.length === 1 && sv.restored && sv.date === 'Fall 6' && sv.crop === 2 && !sv.intro, sv);
+  check('save v6 (the stage 5 data inside it) keeps the calendar, machines and crops', sv.v === 6 && sv.cal0 && sv.mach.length === 1 && sv.restored && sv.date === 'Fall 6' && sv.crop === 2 && !sv.intro, sv);
   check('a v4 save loads as Spring 1, with the intro hint, no machines, and keeps its crops', sv.oldDate === 'Spring 1' && sv.oldIntro && sv.oldMach === 0 && sv.oldCropKept, sv);
   check('a world saved in winter loads with the pond frozen', sv.iceBefore === 0 && sv.iceAfter > 20 && sv.winterDate === 'Winter 2', sv);
 

@@ -123,6 +123,7 @@ window.__jose = { S, P, B, get, setBlock, get inv() { return inv; }, step: n => 
   animals, ANI, SELL, HAY, EGG, MILK, SBAR, GBAR, ANIMAL0, LEVEL_NAMES, LEVEL_R, toolAt, sellItem, sellEverything, buySeed, buyHay, buyAnimal, placeAnimal, liftAnimal, openMarket, animalUse, animalTick, animalHits, pickAnimal, animalsNewDay,
   toggleGate, wtFor, takeItem, upgradeStage4, addDeepOres,
   SEASONS, SEASON_LEN, GROW_DAYS, calOf, calNow, seasonDate, seasonSync, setIce, changeSeason, seedOf, vegOf, cropOfSeed, cropOfVeg, plantWhy, rainWaters, MACH, machines, loadMachine, collectMachine, openMachine, renderMachine, machReady, machMakes, machTakes, isMachine, WINE0, JAM0, CHEESE, upgradeStage5, SEA, rainVB,
+  FERT, WOOL, TRUFFLE, SHEEP_ITEM, PIG_ITEM, BABY_DAYS, BREED_CHANCE, BREED_DIST, FERT_PRICE, BAG_PRICE, BAG_STEP, BAG_MAX_UP, TOOL_COINS, SELL_3D, animalOf, animalNews, newAnimal, fertUse, shipNewDay, shipWaiting, shipOk, buyFert, buyBag, bagSize, nearFurnace, recipeNeed, upgradeStage6, renderChest, renderMarket, renderBag, renderCraft, chestTap, paintSlot, upTo,
   T, cropTileName, breakBlock, waterInSight, machineAim, aimText, clockText, clockSub, grassDrop, xyzOf, spillMachine, machinesNewDay, seasonLook, hits, itemName,
   setSeason: (si, day) => { S.cal0 = S.lastDay - (si * SEASON_LEN + (day || 1) - 1); seasonSync(); }, get money() { return S.money; }, set money(v) { S.money = v; updateCoinHud(); } };
 

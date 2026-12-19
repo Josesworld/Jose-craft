@@ -21,7 +21,7 @@ function renderMarket() {
   // selling
   head('Sell');
   const sellIds = Object.keys(SELL).map(Number).filter(id => countItem(id) > 0);
-  if (!sellIds.length) { const p = document.createElement('p'); p.className = 'small'; p.textContent = 'Nothing to sell yet. The market buys crops, eggs, milk, metal bars, wine, preserves and cheese.'; L.appendChild(p); }
+  if (!sellIds.length) { const p = document.createElement('p'); p.className = 'small'; p.textContent = 'Nothing to sell yet. The market buys crops, eggs, milk, wool, truffles, metal bars, wine, preserves and cheese. A shipping box sells for you at midnight.'; L.appendChild(p); }
   else {
     const total = sellIds.reduce((s, id) => s + countItem(id) * SELL[id], 0);
     L.appendChild(mkRow(icon(GBAR), 'Sell everything', 'Everything the market buys, all in one go.', [['Sell all (' + total + ')', sellEverything]]));
@@ -34,11 +34,17 @@ function renderMarket() {
   for (const ci of order) { const cr = CROPS[ci], ok = cr.si === sNow;
     L.appendChild(mkRow(icon(seedOf(ci)), cr.name + ' seeds', ok ? seedCost(ci) + ' coins each. Ripe in ' + cr.days + ' watered days and sells for ' + cr.sell + (cr.regrow ? ', then more every ' + cr.regrow + ' days.' : '.') : SEASONS[cr.si] + ' crop. Sold in ' + SEASONS[cr.si] + '.',
       ok ? [['Buy 1', () => buySeed(ci, 1), S.money < seedCost(ci)], ['Buy 10 (' + seedCost(ci) * 10 + ')', () => buySeed(ci, 10), S.money < seedCost(ci) * 10]] : [])); }
-  L.appendChild(mkRow(icon(HAY), 'Hay', HAY_PRICE + ' coins each. Feeds a chicken or a cow for a day. Long grass gives it free.', [['Buy 1', () => buyHay(1), S.money < HAY_PRICE], ['Buy 10 (' + HAY_PRICE * 10 + ')', () => buyHay(10), S.money < HAY_PRICE * 10]]));
+  L.appendChild(mkRow(icon(HAY), 'Hay', HAY_PRICE + ' coins each. Feeds any animal for a day. Long grass gives it free.', [['Buy 1', () => buyHay(1), S.money < HAY_PRICE], ['Buy 10 (' + HAY_PRICE * 10 + ')', () => buyHay(10), S.money < HAY_PRICE * 10]]));
+  // shop: fertiliser and a bigger bag
+  head('Shop');
+  L.appendChild(mkRow(icon(FERT), 'Fertiliser', FERT_PRICE + ' coins each. A fertilised plant grows 2 days for each watered night, so a crop ripens in 2 days instead of 3. You can also make it from hay at a workbench.', [['Buy 1', () => buyFert(1), S.money < FERT_PRICE], ['Buy 10 (' + FERT_PRICE * 10 + ')', () => buyFert(10), S.money < FERT_PRICE * 10]]));
+  const bu = S.bagUp | 0;
+  L.appendChild(mkRow(icon(B.CHEST), bu >= BAG_MAX_UP ? 'Bigger bag (bought)' : 'Bigger bag', bu >= BAG_MAX_UP ? 'Your bag holds ' + bagSize() + ' stacks. That is as big as it gets.' : 'A new row of ' + BAG_STEP + ' slots: ' + bagSize() + ' stacks now, ' + (bagSize() + BAG_STEP) + ' after.', bu >= BAG_MAX_UP ? [] : [['Buy (' + BAG_PRICE[bu] + ')', buyBag, S.money < BAG_PRICE[bu]]]));
   // animals
   head('Animals (' + animals.length + ' of ' + MAX_ANIMALS + ')');
-  ANI.forEach((A, k) => L.appendChild(mkRow(tileIcon(k ? 'cowFace' : 'chkFace'), A.name, A.price + ' coins. Feed it hay each day and it gives ' + itemName(A.prod).toLowerCase() + ' next morning, worth ' + SELL[A.prod] + '. You get it as an item: build a fence pen, then hold it and use it inside the pen. Hold Dig on an animal to pick it up again.',
+  ANI.forEach((A, k) => L.appendChild(mkRow(tileIcon(A.face), A.name, A.price + ' coins. Feed it hay each day and it gives ' + itemName(A.prod).toLowerCase() + ' next morning, worth ' + SELL[A.prod] + '. You get it as an item: build a fence pen, then hold it and use it inside the pen. Hold Dig on an animal to pick it up again.',
     [['Buy', () => buyAnimal(k), S.money < A.price]])));
+  { const p = document.createElement('p'); p.className = 'small'; p.textContent = 'Babies: if two fed animals of the same kind are close together, they may have a baby overnight. It grows up in ' + BABY_DAYS + ' days and gives nothing until then.'; L.appendChild(p); }
   panel.scrollTop = scroll;
 }
 $('mkClose').addEventListener('click', () => setMode('play'));

@@ -17,7 +17,10 @@ const cropOfVeg = id => id >= VEG0 && id < VEG0 + NCROP_A ? id - VEG0 : id >= VE
 const GROW_DAYS = 3;
 const SEASON_KEYS = ['spring', 'summer', 'autumn', 'winter'];
 const regrowFor = r2d => r2d >= 3 ? 2 : r2d > 0 ? 1 : 0;
-const mkCrop = (key, name, season, seedPrice, days2d, regrow2d, sell, color) => ({ key, name, season, si: SEASON_KEYS.indexOf(season), seedPrice, days: GROW_DAYS, days2d, regrow: regrowFor(regrow2d), regrow2d, sell, color });
+// Stage 6 price rebalance: the 2D game's sell values (sell2d) belong to crops that take 4 to 20 days. Here every crop takes 3 days, so the slow
+// crops would pay far too much (a pineapple was 500 coins every 2 days). `sell` is what the 3D game pays now. Seed prices are unchanged (2D price / 10).
+const SELL_3D = { turnip: 45, potato: 55, cucumber: 40, cabbage: 90, tomato: 40, corn: 55, onion: 55, carrot: 70, pineapple: 120, eggplant: 50, sweetpot: 65, pepper: 30, strawberry: 25, pumpkin: 100, spinach: 55 };
+const mkCrop = (key, name, season, seedPrice, days2d, regrow2d, sell2d, color) => ({ key, name, season, si: SEASON_KEYS.indexOf(season), seedPrice, days: GROW_DAYS, days2d, regrow: regrowFor(regrow2d), regrow2d, sell: SELL_3D[key], sell2d, color });
 const CROPS = [
   mkCrop('turnip',   'Turnip',   'spring', 120,  4,  0, 60,  '#f4f1e4'),
   mkCrop('potato',   'Potato',   'spring', 150,  7,  0, 80,  '#c9a25e'),

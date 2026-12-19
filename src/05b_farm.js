@@ -27,7 +27,7 @@ function digCrop(x, y, z) {                                   // Jose digs at th
   const cr = CROPS[c.t];
   if (cropReady(c)) {
     giveOrDrop(vegOf(c.t), 1, x + .5, y + .5, z + .5); if (Math.random() < .25) seedBack(c.t, x, y, z); pickupSound();     // seeds can be bought now, so fewer come back for free
-    if (cr.regrow) { c.d = cr.days - cr.regrow; markDirty(x, z); hint(cr.name + ' plants keep growing. More in ' + cr.regrow + ' watered days.'); }
+    if (cr.regrow) { c.d = cr.days - cr.regrow; c.f = 0; markDirty(x, z); hint(cr.name + ' plants keep growing. More in ' + cr.regrow + ' watered days.'); }
     else setBlock(x, y, z, B.AIR);
   } else { seedBack(c.t, x, y, z); setBlock(x, y, z, B.AIR); }        // pulled up early: Jose gets the seed back
 }
@@ -45,6 +45,7 @@ function useFarmItem(it, tg) {                                // returns true if
   if (it.id === HOE) { hoeUse(tg, it); return true; }
   if (it.id === CAN) { canUse(it, tg); return true; }
   if (isSeed(it.id)) { plantSeed(it, tg); return true; }
+  if (it.id === FERT) { fertUse(it, tg); return true; }
   return false;
 }
 function tillOne(x, y, z) {                                   // tills one block. Returns true, or the reason it can't
@@ -96,7 +97,7 @@ function newDay() {                                           // called once at 
   let grew = 0, ready = 0;
   for (const [i, c] of crops) {
     if (world[i] !== B.CROP) { crops.delete(i); continue; }
-    if (!cropReady(c) && CROPS[c.t].si === cal.s && world[i - 1] === B.FARM_WET) { c.d++; grew++; const p = xyzOf(i); markDirty(p[0], p[2]); }     // only this season's crops grow
+    if (!cropReady(c) && CROPS[c.t].si === cal.s && world[i - 1] === B.FARM_WET) { c.d = Math.min(CROPS[c.t].days, c.d + (c.f ? 2 : 1)); grew++; const p = xyzOf(i); markDirty(p[0], p[2]); }     // only this season's crops grow
     if (cropReady(c)) ready++;
   }
   const wasRain = S.rain; S.rain = Math.random() < .2;        // 1 day in 5 it rains (snows in winter). Rain waters every open field, snow does not.
@@ -108,7 +109,9 @@ function newDay() {                                           // called once at 
   if (wx) msg += (msg ? ' ' : '') + wx;
   if (crops.size) { msg += (msg ? ' ' : '') + (grew ? grew + (grew === 1 ? ' crop grew' : ' crops grew') + ' overnight.' : 'Nothing grew overnight. Crops need watering every day.'); if (ready) msg += ' ' + ready + ' ready to harvest.'; }
   if (cal.left === 0 && cal.s !== 3 && crops.size) msg += ' Last day of ' + SEASONS[cal.s] + '! Crops die at midnight, so harvest now.';
-  const prod = animalsNewDay(); if (prod) msg += (msg ? ' ' : '') + prod + (prod === 1 ? ' animal has' : ' animals have') + ' an egg or milk for you.';
+  const prod = animalsNewDay(); if (prod) msg += (msg ? ' ' : '') + prod + (prod === 1 ? ' animal has' : ' animals have') + ' something for you (egg, milk, wool or truffle).';
+  const bn = animalNews(); if (bn) msg += (msg ? ' ' : '') + bn;
+  const sh = shipNewDay(); if (sh) msg += (msg ? ' ' : '') + sh;
   const mk = machinesNewDay(); if (mk) msg += (msg ? ' ' : '') + mk + (mk === 1 ? ' machine is' : ' machines are') + ' ready to collect.';
   return msg;
 }
@@ -151,11 +154,13 @@ function upgradeOldSave() {
 // ---- what Jose is looking at, shown under the crosshair
 function aimText() {
   const tg = S.target, an = pickAnimal(tg ? tg.t + .3 : 5);
-  if (an) { const A = ANI[an.k]; return an.ready ? A.name + ': has ' + itemName(A.prod).toLowerCase() + ' (use to collect)' : an.fed ? A.name + ': fed, back tomorrow' : A.name + ': hungry (use hay)'; }
+  if (an) { const A = ANI[an.k]; if (an.baby > 0) return 'Baby ' + A.name.toLowerCase() + ': grows up in ' + an.baby + (an.baby === 1 ? ' day' : ' days'); return an.ready ? A.name + ': has ' + itemName(A.prod).toLowerCase() + ' (use to collect)' : an.fed ? A.name + ': fed, back tomorrow' : A.name + ': hungry (use hay)'; }
   if (!tg) return '';
   if (tg.b === B.CROP) { const c = crops.get(idx(tg.x, tg.y, tg.z)); if (!c) return ''; const cr = CROPS[c.t];
-    return cropReady(c) ? cr.name + ': ready to harvest' : cr.si !== calNow().s ? cr.name + ': wrong season, it will not grow (' + SEASONS[cr.si] + ' crop)' : cr.name + ': day ' + c.d + ' of ' + cr.days + (get(tg.x, tg.y - 1, tg.z) === B.FARM_WET ? '' : ' (needs water)'); }
+    return cropReady(c) ? cr.name + ': ready to harvest' : cr.si !== calNow().s ? cr.name + ': wrong season, it will not grow (' + SEASONS[cr.si] + ' crop)' : cr.name + ': day ' + c.d + ' of ' + cr.days + (c.f ? ', fertilised' : '') + (get(tg.x, tg.y - 1, tg.z) === B.FARM_WET ? '' : ' (needs water)'); }
   if (isMachine(tg.b)) return machineAim(tg);
+  if (tg.b === B.FURNACE) return 'Furnace: use it to melt ore into bars';
+  if (tg.b === B.SHIPBOX) return 'Shipping box: use it, paid at midnight';
   if (tg.b === B.ICE) return 'Ice: dig it to open the pond';
   if (tg.b === B.FARM_DRY) return 'Dry soil';
   if (tg.b === B.FARM_WET) return 'Watered soil';

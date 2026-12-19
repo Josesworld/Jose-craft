@@ -5,7 +5,7 @@ Object.assign(B, { MARKET: 26, GATE: 27, GATE_OPEN: 28, SILVER_ORE: 29, GOLD_ORE
 const HAY = 104, EGG = 105, MILK = 106, SBAR = 107, GBAR = 108;
 const WTN = { [B.WTXP]: [1, 0], [B.WTXM]: [-1, 0], [B.WTZP]: [0, 1], [B.WTZM]: [0, -1] };     // which way a wall torch points away from its wall
 const isWT = b => b >= B.WTXP && b <= B.WTZM;
-const isTorchB = b => b === B.TORCH || isWT(b);                                                // anything that gives light
+const isTorchB = b => b === B.TORCH || isWT(b) || b === B.FURNACE;                            // anything that gives light (a furnace glows like a torch)
 const isFenceB = b => b === B.FENCE || b === B.GATE;                                           // a closed gate is as tall as a fence
 const wtFor = (nx, nz) => nx > 0 ? B.WTXP : nx < 0 ? B.WTXM : nz > 0 ? B.WTZP : B.WTZM;
 
@@ -30,12 +30,13 @@ CROPS.forEach((cr, ci) => SELL[vegOf(ci)] = cr.sell);
 const seedCost = ci => Math.round(CROPS[ci].seedPrice / 10);                                    // the 2D game's seed price was for a packet of ten
 const HAY_PRICE = 4;
 const ANI = [      // w: half width, h: height (for bumping into things), aim: how fat the animal is when Jose points at it
-  { key: 'chicken', name: 'Chicken', price: 300, prod: EGG, w: .17, h: .62, spd: .95, aim: .42 },
-  { key: 'cow', name: 'Cow', price: 1000, prod: MILK, w: .42, h: 1.35, spd: .7, aim: .95 }];
-const MAX_ANIMALS = 12;
-const ANIMAL0 = 115;                                            // a bought animal is an item (115 chicken, 116 cow): hold it and use it to set it down inside a pen
+  { key: 'chicken', name: 'Chicken', price: 300, prod: EGG, w: .17, h: .62, spd: .95, aim: .42, item: 115, face: 'chkFace' },
+  { key: 'cow', name: 'Cow', price: 1000, prod: MILK, w: .42, h: 1.35, spd: .7, aim: .95, item: 116, face: 'cowFace' }];      // stage 6 adds the sheep and the pig (02f_stage6.js)
+const MAX_ANIMALS = 16;
+const ANIMAL0 = 115;                                            // a bought animal is an item: hold it and use it to set it down inside a pen. Each kind has its own item number, ANI[k].item (115 chicken, 116 cow, 196 sheep, 197 pig)
 ITEMS[ANIMAL0] = { name: 'Chicken', tile: 'chkFace' }; ITEMS[ANIMAL0 + 1] = { name: 'Cow', tile: 'cowFace' };
-const isAnimalItem = id => id >= ANIMAL0 && id < ANIMAL0 + ANI.length;
+const animalOf = id => ANI.findIndex(A => A.item === id);       // which kind an item is, or -1
+const isAnimalItem = id => animalOf(id) >= 0;
 
 // ---- new recipes, added to the crafting list
 RECIPES.push(

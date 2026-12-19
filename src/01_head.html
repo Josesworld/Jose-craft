@@ -163,7 +163,7 @@ body.touch[data-mode=play] #touch{display:block}
   <button class="btn main" id="craftClose" type="button">Close</button>
 </div></div>
 <div class="ov" id="ovChest"><div class="panel">
-  <h2>Chest</h2>
+  <h2 id="chTitle">Chest</h2>
   <div id="chGrid"></div>
   <h3>Your bag</h3>
   <div id="chBag"></div>
@@ -218,17 +218,22 @@ body.touch[data-mode=play] #touch{display:block}
     <li><b>Craft:</b> open the crafting screen (C, or Bag then Crafting). By hand: logs make planks, planks make sticks and a workbench, coal and a stick make torches.</li>
     <li><b>Workbench:</b> place it and press Use on it. It makes axes, pickaxes, shovels, chests and fences. Crafting also works when you stand within a few steps of one.</li>
     <li><b>Tools dig faster:</b> an axe on wood, a pickaxe on stone and ore, a shovel on dirt, grass, sand and mud. Hold the tool and hold Dig.</li>
-    <li><b>Copper:</b> dig copper ore deep in the stone. At the workbench melt 2 ore and 1 coal into a copper bar. Bars upgrade a hoe, can, axe, pickaxe or shovel. A copper hoe tills and a copper can waters a 3 x 3 patch, and the can holds 40. Silver and gold come later (see below).</li>
+    <li><b>Furnace:</b> make it at a workbench from 8 stone and 2 coal. Place it and press Use on it, or stand within a few steps of it. It glows like a torch. Metal bars are made at a furnace, not at a workbench.</li>
+    <li><b>Copper:</b> dig copper ore deep in the stone. At the furnace melt 2 ore and 1 coal into a copper bar. Bars upgrade a hoe, can, axe, pickaxe or shovel, and the upgrade also costs coins: copper 100, silver 250, gold 600. A copper hoe tills and a copper can waters a 3 x 3 patch, and the can holds 40. Silver and gold come later (see below).</li>
     <li><b>Chest:</b> press Use on it to store things. Dig it up and everything inside drops out.</li>
+    <li><b>Shipping box:</b> make it at a workbench (10 planks and 1 copper bar). Put in anything the market buys: crops, eggs, milk, wool, truffles, bars and machine goods. At midnight it pays full market price for everything inside and empties itself. Tools and other things are refused.</li>
     <li><b>Torch:</b> stands on solid ground and lights up the night around it. Fences are one and a half blocks high, so Jose can't hop over them.</li>
   </ul>
   <h3>Market, animals and metals</h3>
   <ul>
-    <li><b>Market stall:</b> the red and white stall by the cabin. Press Use on it to sell crops, eggs, milk and bars for coins, and to buy seeds, hay, chickens and cows. You can craft more stalls at a workbench.</li>
+    <li><b>Market stall:</b> the red and white stall by the cabin. Press Use on it to sell crops, eggs, milk and bars for coins, and to buy seeds, hay, fertiliser, a bigger bag, and chickens, cows, sheep and pigs. You can craft more stalls at a workbench.</li>
     <li><b>Seeds</b> now cost coins, so fewer come back for free. Long grass gives hay, and sometimes a seed.</li>
-    <li><b>Animals:</b> buy one at the market, build a fence pen, hold the animal and press Use on the ground inside. Hold hay and press Use on it to feed it. Next morning it has an egg or milk (a bottle or egg floats above it): press Use on it to collect. Hold Dig on an animal to pick it up.</li>
+    <li><b>Animals:</b> buy one at the market, build a fence pen, hold the animal and press Use on the ground inside. Hold hay and press Use on it to feed it. Next morning it has an egg, milk, wool or a truffle (something floats above it): press Use on it to collect. Hold Dig on an animal to pick it up. Chickens give eggs, cows milk, sheep wool (85 coins) and pigs truffles (120 coins).</li>
+    <li><b>Babies:</b> when two fed animals of the same kind stand close together (within 6 blocks), there is a 4 in 10 chance of a baby overnight. A baby is small. It can't be fed or picked up, and it grows up after 3 nights. The farm holds up to 16 animals.</li>
+    <li><b>Fertiliser:</b> buy it at the market (30 coins) or make 2 from 6 hay at a workbench. Hold it and press Use on a plant, or on the soil under one. A fertilised plant grows 2 days for each watered night, so a crop ripens in 2 days instead of 3. It is refused on a ripe plant or when the crop would be ripe tomorrow anyway.</li>
+    <li><b>Bigger bag:</b> the market sells two extra rows of 9 slots, 400 coins and then 1200 (27, 36, then 45 slots).</li>
     <li><b>Gate:</b> craft it at a workbench and set it into a fence line. Press Use on it to open or shut it. Animals can't pass a shut gate.</li>
-    <li><b>Silver and gold ore</b> hide deep in the stone. Melt them into bars at the workbench and upgrade tools again: silver, then gold. A silver hoe tills and a silver can waters 5 x 5, gold does 7 x 7. The can holds 60 and 80.</li>
+    <li><b>Silver and gold ore</b> hide deep in the stone. Melt them into bars at the furnace and upgrade tools again: silver, then gold. A silver hoe tills and a silver can waters 5 x 5, gold does 7 x 7. The can holds 60 and 80.</li>
     <li><b>Wall torches:</b> aim at the side of a solid block with a torch in hand and press Use.</li>
   </ul>
   <h3>Keyboard and mouse</h3>

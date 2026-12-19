@@ -26,17 +26,17 @@ const check = (name, ok, extra) => { if (ok) pass++; else fail++; console.log((o
     const J = window.__jose, out = {};
     J.money = 100;
     J.addItem(J.VEG0, 5); J.addItem(J.VEG0 + 3, 2); J.addItem(J.EGG, 3); J.addItem(J.BAR, 1);
-    out.sold1 = J.sellItem(J.VEG0, false); out.m1 = J.money;                       // 1 turnip: 60
-    out.soldAll = J.sellItem(J.VEG0, true); out.m2 = J.money;                       // 4 more: 240
-    out.all = J.sellEverything(); out.m3 = J.money;                                 // 2 cabbage 500 + 3 eggs 120 + bar 100 = 720
+    out.sold1 = J.sellItem(J.VEG0, false); out.m1 = J.money;                       // 1 turnip: 45 (stage 6 prices)
+    out.soldAll = J.sellItem(J.VEG0, true); out.m2 = J.money;                       // 4 more: 180
+    out.all = J.sellEverything(); out.m3 = J.money;                                 // 2 cabbage 180 + 3 eggs 120 + bar 100 = 400
     out.left = J.countItem(J.VEG0) + J.countItem(J.VEG0 + 3) + J.countItem(J.EGG) + J.countItem(J.BAR);
     J.setSeason(2, 1); J.money = 1000; const s0 = J.countItem(J.SEED0 + 7); J.buySeed(7, 10); out.carrotSeeds = J.countItem(J.SEED0 + 7) - s0; out.m4 = J.money; J.setSeason(0, 1);     // carrot seed: 30 coins each
     J.buyHay(10); out.hay = J.countItem(J.HAY); out.m5 = J.money;
     J.money = 5; out.cantBuy = J.buyAnimal(0); out.mNo = J.money; return out;
   });
-  check('sell 1 turnip = 60', m1.sold1 === 60 && m1.m1 === 160, m1);
-  check('sell all turnips = 240', m1.soldAll === 240 && m1.m2 === 400);
-  check('sell everything = 720 and bag empty of sellables', m1.all === 720 && m1.m3 === 1120 && m1.left === 0, [m1.all, m1.m3, m1.left]);
+  check('sell 1 turnip = 45', m1.sold1 === 45 && m1.m1 === 145, m1);
+  check('sell all turnips = 180', m1.soldAll === 180 && m1.m2 === 325);
+  check('sell everything = 400 and bag empty of sellables', m1.all === 400 && m1.m3 === 725 && m1.left === 0, [m1.all, m1.m3, m1.left]);
   check('buy 10 carrot seeds for 300', m1.carrotSeeds === 10 && m1.m4 === 700, [m1.carrotSeeds, m1.m4]);
   check('buy 10 hay for 40', m1.hay === 10 && m1.m5 === 660, [m1.hay, m1.m5]);
   check('cannot buy chicken with 5 coins', m1.cantBuy === false && m1.mNo === 5);
@@ -50,7 +50,7 @@ const check = (name, ok, extra) => { if (ok) pass++; else fail++; console.log((o
   await rowBtn('Turnip seeds', 0);
   await rowBtn('Potato \u00d7', 1);
   const after = await ev(() => ({ m: window.__jose.money, s: window.__jose.countItem(window.__jose.SEED0), p: window.__jose.countItem(window.__jose.VEG0 + 1), hud: document.getElementById('coinT').textContent }));
-  check('click Buy 1 turnip seeds (-12) and Sell all potatoes (+240)', after.s === before.s + 1 && after.p === 0 && after.m === before.m - 12 + 240 && after.hud === String(after.m), [before, after]);
+  check('click Buy 1 turnip seeds (-12) and Sell all potatoes (+165)', after.s === before.s + 1 && after.p === 0 && after.m === before.m - 12 + 165 && after.hud === String(after.m), [before, after]);
   await rowBtn(/^Chicken$/, 0);
   const bought = await ev(() => ({ item: window.__jose.countItem(window.__jose.ANIMAL0), m: window.__jose.money }));
   check('click Buy chicken: item in bag, 300 coins paid', bought.item === 1 && bought.m === after.m - 300, bought);
@@ -166,14 +166,14 @@ const check = (name, ok, extra) => { if (ok) pass++; else fail++; console.log((o
   // ---- 8. silver and gold: bars, upgrades, bigger hoe and can
   const tools = await ev(() => {
     const J = window.__jose, B = J.B, out = { lv: {} };
-    J.S.bench = true;
+    J.S.bench = true; J.S.furnace = true; J.money = 10000;                      // stage 6: bars are melted at a furnace and upgrades cost coins
     for (const id of [J.AXE, J.PICK, J.SHOVEL]) J.addItem(id, 1);
     J.addItem(J.BAR, 20); J.addItem(J.SBAR, 40); J.addItem(J.GBAR, 40);
     const ups = [J.HOE, J.CAN, J.AXE, J.PICK, J.SHOVEL];
     for (const lvl of [1, 2, 3]) { for (const id of ups) { const r = J.RECIPES.find(r => r.up === id && (r.to || 1) === lvl); if (!r) { out.missing = [id, lvl]; return out; }
         const why = J.whyNot(r); if (why) { out.why = why + ' @' + id + ',' + lvl; return out; } J.craft(r); }
       out.lv[lvl] = ups.map(id => (J.toolAt(id, lvl) || {}).lvl); }
-    out.names = J.LEVEL_NAMES;
+    out.names = J.LEVEL_NAMES; out.coinsPaid = 10000 - J.money;
     // ore into bars
     J.addItem(B.SILVER_ORE, 4); J.addItem(B.GOLD_ORE, 4); J.addItem(J.COAL, 5);
     const rs = J.RECIPES.find(r => r.out && r.out[0] === J.SBAR), rg = J.RECIPES.find(r => r.out && r.out[0] === J.GBAR), s0 = J.countItem(J.SBAR), g0 = J.countItem(J.GBAR);
@@ -185,6 +185,7 @@ const check = (name, ok, extra) => { if (ok) pass++; else fail++; console.log((o
     return out;
   });
   check('every upgrade recipe works: copper, silver, gold on all five tools', tools.lv && [1, 2, 3].every(l => (tools.lv[l] || []).join() === [l, l, l, l, l].join()), tools);
+  check('upgrades cost coins too: 5 tools x (100 + 250 + 600) = 4750', tools.coinsPaid === 4750, tools.coinsPaid);
   check('silver and gold ore melt into bars', tools.bars && tools.bars.join() === '1,1', tools.bars);
   check('gold pickaxe digs 7.5x, wrong tool 1x', tools.pickSpeed === 7.5 && tools.axeOnStone === 1, [tools.pickSpeed, tools.axeOnStone]);
   const area = await ev(() => {

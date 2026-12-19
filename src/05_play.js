@@ -173,7 +173,7 @@ function updateDig(dt) {
 function giveOrDrop(id, n, x, y, z) { const left = addItem(id, n); if (left > 0) { spawnItem(id, left, x, y, z); toast('Your bag is full.'); } else popSlot(id); }
 function breakBlock(x, y, z) {
   const b = get(x, y, z), d = BD[b]; if (b === B.CROP) { digCrop(x, y, z); return; }
-  if (b === B.CHEST) dropChest(x, y, z);                                                   // whatever was inside spills out
+  if (b === B.CHEST || b === B.SHIPBOX) dropChest(x, y, z);                                                   // whatever was inside spills out
   if (b === B.ICE) { setBlock(x, y, z, B.WATER); spawnParticles(x, y, z, b, 10); digSound(b, true); return; }      // a hole in the ice: the pond underneath is still there
   if (isMachine(b)) spillMachine(x, y, z);                                                 // a machine that is broken gives back what is inside it
   setBlock(x, y, z, B.AIR); spawnParticles(x, y, z, b); digSound(b, true);
@@ -193,6 +193,8 @@ function placeBlock() {
   if (tg && tg.b === B.BED && !(it && it.id === B.BED)) { trySleep(); return; }
   if (tg && tg.b === B.WORKBENCH && !(it && it.id === B.WORKBENCH)) { openCraft(true); return; }
   if (tg && tg.b === B.CHEST && !(it && it.id === B.CHEST)) { openChest(tg.x, tg.y, tg.z); return; }
+  if (tg && tg.b === B.SHIPBOX && !(it && it.id === B.SHIPBOX)) { openChest(tg.x, tg.y, tg.z); return; }
+  if (tg && tg.b === B.FURNACE && !(it && it.id === B.FURNACE)) { openCraft(false, true); return; }
   if (tg && tg.b === B.MARKET && !(it && it.id === B.MARKET)) { openMarket(); return; }
   if (tg && isMachine(tg.b) && !(it && it.id === tg.b)) { openMachine(tg.x, tg.y, tg.z); return; }
   if (tg && (tg.b === B.GATE || tg.b === B.GATE_OPEN) && !(it && it.id === B.GATE)) { toggleGate(tg.x, tg.y, tg.z); return; }
@@ -200,7 +202,7 @@ function placeBlock() {
   if (it && isAnimalItem(it.id)) { placeAnimal(it, tg); return; }
   if (!tg) return;
   if (!it) { toast('Pick something from your hotbar to place.'); return; }
-  if (!placeable(it.id)) { toast(it.id === HAY ? 'Hold hay and use it on a chicken or a cow to feed it.' : SELL[it.id] ? 'Sell your ' + itemName(it.id).toLowerCase() + ' at the market stall.' : TOOLKIND[it.id] ? 'Hold Dig to use the ' + itemName(it.id).toLowerCase() + ' on ' + (TOOLKIND[it.id] === 'axe' ? 'wood' : TOOLKIND[it.id] === 'pick' ? 'stone and ore' : 'dirt, grass, sand and mud') + '.' : itemName(it.id) + " can't be placed. It's for crafting."); return; }
+  if (!placeable(it.id)) { toast(it.id === HAY ? 'Hold hay and use it on an animal to feed it.' : it.id === FERT ? 'Hold the fertiliser and use it on a young plant.' : SELL[it.id] ? 'Sell your ' + itemName(it.id).toLowerCase() + ' at the market stall, or put it in a shipping box.' : TOOLKIND[it.id] ? 'Hold Dig to use the ' + itemName(it.id).toLowerCase() + ' on ' + (TOOLKIND[it.id] === 'axe' ? 'wood' : TOOLKIND[it.id] === 'pick' ? 'stone and ore' : 'dirt, grass, sand and mud') + '.' : itemName(it.id) + " can't be placed. It's for crafting."); return; }
   let x = tg.x + tg.nx, y = tg.y + tg.ny, z = tg.z + tg.nz;
   if (tg.b === B.TALLGRASS) { x = tg.x; y = tg.y; z = tg.z; }
   if (!inb(x, y, z)) return; const cur = get(x, y, z); if (cur !== B.AIR && cur !== B.WATER && cur !== B.TALLGRASS) return;

@@ -10,8 +10,8 @@ function popSlot(id) { const i = inv.findIndex(s => s && s.id === id); if (i >= 
 let held = -1;
 function renderBag() {
   const g = $('bagGrid');
-  if (!g.children.length) { const order = []; for (let i = 9; i < 27; i++) order.push(i); for (let i = 0; i < 9; i++) order.push(i);
-    order.forEach((k, j) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'slot' + (j >= 18 ? ' hot' : ''); b.dataset.slot = k; b.innerHTML = '<img alt=""><b></b>'; b.addEventListener('click', () => bagTap(k)); g.appendChild(b); }); }
+  if (g.children.length !== inv.length) { g.innerHTML = ''; const order = []; for (let i = 9; i < inv.length; i++) order.push(i); for (let i = 0; i < 9; i++) order.push(i);
+    order.forEach((k, j) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'slot' + (j >= inv.length - 9 ? ' hot' : ''); b.dataset.slot = k; b.innerHTML = '<img alt=""><b></b>'; b.addEventListener('click', () => bagTap(k)); g.appendChild(b); }); }
   for (const b of g.children) { const k = +b.dataset.slot; paintSlot(b, inv[k]); b.classList.toggle('held', k === held); b.classList.toggle('sel', k === sel); }
   const h = held >= 0 && inv[held];
   $('bagInfo').textContent = h ? 'Holding ' + itemLabel(h) + (h.n > 1 ? ' \u00d7' + h.n : '') + '. Tap another slot to move it there.' : 'Tap an item, then tap another slot to move it. The bottom row is your hotbar.';
@@ -39,7 +39,7 @@ function firstHints() {
   toast("Welcome to Jose's hideout! " + dig + ' on a tree trunk to collect logs.', 6);
   setTimeout(() => S.mode === 'play' && toast('Then ' + place + ' to build with what you collect.', 5), 6500);
   setTimeout(() => S.mode === 'play' && toast("Dig mud from the pond's edge. On dry ground it grows into grass.", 6), 12500);
-  farmHints(19000); craftHints(42000); S.toldCraft = true; shopHints(66000); seasonHints(92000);
+  farmHints(19000); craftHints(42000); S.toldCraft = true; shopHints(66000); seasonHints(92000); stage6Hints(120000);
 }
 function shopHints(delay) {
   const d = delay || 0, t = isTouchUI(), use = t ? 'tap Use' : padSeen ? 'press LT' : 'right-click';
@@ -51,7 +51,7 @@ function craftHints(delay) {
   const d = delay || 0, t = isTouchUI(), open = t ? 'tap Bag, then Crafting' : padSeen ? 'press X, then choose Crafting' : 'press C';
   setTimeout(() => S.mode === 'play' && toast('Logs make planks, planks make sticks and a workbench. ' + open[0].toUpperCase() + open.slice(1) + ' to craft.', 7), d);
   setTimeout(() => S.mode === 'play' && toast('Place the workbench and use it to make an axe, pickaxe, shovel, chest and fence. Tools dig faster.', 7), d + 7500);
-  setTimeout(() => S.mode === 'play' && toast('Coal and a stick make torches. Copper ore hides deep in the stone: melt it into bars at the workbench to upgrade tools.', 8), d + 15000);
+  setTimeout(() => S.mode === 'play' && toast('Coal and a stick make torches. Copper ore hides deep in the stone: melt it into bars at a furnace to upgrade tools.', 8), d + 15000);
 }
 function farmHints(delay) {
   const d = delay || 0, t = isTouchUI(), use = t ? 'tap Use' : padSeen ? 'press LT' : 'right-click';
@@ -85,7 +85,7 @@ function syncMenu() {
 }
 const confirmBtn = (el, label, ask, fn) => { let armed = 0; el.textContent = label; el.addEventListener('click', () => { if (armed) { clearTimeout(armed); armed = 0; el.textContent = label; fn(); } else { el.textContent = ask; armed = setTimeout(() => { armed = 0; el.textContent = label; }, 3500); } }); };
 $('bPlay').addEventListener('click', () => { audio(); setMode('play'); if (!S.started) { S.started = true; save(); firstHints(); }
-  else if (S.farmIntro || S.craftIntro || S.shopIntro || S.seasonIntro) { let d = 1500; if (S.farmIntro) { farmHints(d); d += 23000; } if (S.craftIntro) { craftHints(d); d += 23000; } if (S.shopIntro) { shopHints(d); d += 25000; } if (S.seasonIntro) seasonHints(d); S.farmIntro = S.craftIntro = S.shopIntro = S.seasonIntro = false; S.toldCraft = true; save(); } });
+  else if (S.farmIntro || S.craftIntro || S.shopIntro || S.seasonIntro || S.stage6Intro) { let d = 1500; if (S.farmIntro) { farmHints(d); d += 23000; } if (S.craftIntro) { craftHints(d); d += 23000; } if (S.shopIntro) { shopHints(d); d += 25000; } if (S.seasonIntro) { seasonHints(d); d += 26000; } if (S.stage6Intro) stage6Hints(d); S.farmIntro = S.craftIntro = S.shopIntro = S.seasonIntro = S.stage6Intro = false; S.toldCraft = true; save(); } });
 $('bHow').addEventListener('click', () => setMode('help'));
 confirmBtn($('bNew'), 'New world', 'Tap again: this replaces your saved world', () => { newWorld(); audio(); setMode('play'); firstHints(); });
 $('mResume').addEventListener('click', () => setMode('play'));
@@ -113,8 +113,8 @@ function rleDecode(s) { const u = unb64(s), w = new Uint8Array(WX * WY * WZ); le
 // A slot is saved as [item, count] or, for tools, [item, count, water in the can or null, tool level]. Saves from before stage 3 only have the short forms.
 const slotOut = s => !s ? 0 : s.w != null || s.lvl > 0 ? [s.id, s.n, s.w != null ? s.w : null, s.lvl > 0 ? s.lvl : 0] : [s.id, s.n];
 const slotIn = a => { if (!a) return null; const s = { id: a[0], n: a[1] }; if (a[2] != null) s.w = a[2]; if (a[3] > 0) s.lvl = a[3]; return s; };
-function snapshot() { return { v: 5, cal0: S.cal0 | 0, mach: [...machines].filter(([i, m]) => m.n > 0).map(([i, m]) => [i, m.in, m.out, m.n, m.ready]), money: S.money, animals: animals.map(a => [a.k, +a.x.toFixed(2), +a.y.toFixed(2), +a.z.toFixed(2), a.fed ? 1 : 0, a.ready ? 1 : 0, +a.hx.toFixed(1), +a.hz.toFixed(1)]), game: 'jose-hideout-3d', seed: S.seed, time: S.time, spawn: S.spawn, world: rleEncode(), p: [P.x, P.y, P.z, P.yaw, P.pitch], inv: inv.map(slotOut), sel,
-  farm: { crops: [...crops].map(([i, c]) => [i, c.t, c.d]), rain: !!S.rain, toldWater: !!S.toldWater },
+function snapshot() { return { v: 6, bagUp: S.bagUp | 0, cal0: S.cal0 | 0, mach: [...machines].filter(([i, m]) => m.n > 0).map(([i, m]) => [i, m.in, m.out, m.n, m.ready]), money: S.money, animals: animals.map(a => [a.k, +a.x.toFixed(2), +a.y.toFixed(2), +a.z.toFixed(2), a.fed ? 1 : 0, a.ready ? 1 : 0, +a.hx.toFixed(1), +a.hz.toFixed(1), a.baby | 0]), game: 'jose-hideout-3d', seed: S.seed, time: S.time, spawn: S.spawn, world: rleEncode(), p: [P.x, P.y, P.z, P.yaw, P.pitch], inv: inv.map(slotOut), sel,
+  farm: { crops: [...crops].map(([i, c]) => c.f ? [i, c.t, c.d, 1] : [i, c.t, c.d]), rain: !!S.rain, toldWater: !!S.toldWater },
   chests: [...chests].map(([i, c]) => [i, c.map(slotOut)]), toldCraft: !!S.toldCraft,
   active: [...active].map(([i, a]) => [i, Math.round(a.t * 10) / 10, Math.round(a.g)]),
   ents: ents.map(e => { const x = e.ex || {}; return [e.id, e.n, +e.x.toFixed(2), +e.y.toFixed(2), +e.z.toFixed(2), x.w != null ? x.w : null, x.lvl > 0 ? x.lvl : 0]; }), opts, toldMud: !!S.toldMud }; }
@@ -123,32 +123,33 @@ function save() { if (!S.started) return false; try { localStorage.setItem(SAVE_
 function applySave(o) {
   if (!o || o.game !== 'jose-hideout-3d') throw new Error('not a save');
   world = rleDecode(o.world); S.seed = o.seed; S.time = o.time; S.spawn = o.spawn; [P.x, P.y, P.z, P.yaw, P.pitch] = o.p; P.bodyYaw = P.yaw;
-  inv = (o.inv || []).map(slotIn); while (inv.length < 27) inv.push(null); sel = o.sel || 0;
+  inv = (o.inv || []).map(slotIn); S.bagUp = Math.max(0, Math.min(BAG_MAX_UP, o.bagUp | 0)); while (inv.length < bagSize()) inv.push(null); sel = o.sel || 0;
   active.clear(); (o.active || []).forEach(([i, t, g]) => active.set(i, { t, g }));
   ents.length = 0; (o.ents || []).forEach(([id, n, x, y, z, w, lvl]) => { const ex = {}; if (w != null) ex.w = w; if (lvl > 0) ex.lvl = lvl;
     ents.push({ id, n, x, y, z, ex: w != null || lvl > 0 ? ex : null, vx: 0, vy: 0, vz: 0, age: 1, spin: Math.random() * 6 }); });
-  chests.clear(); (o.chests || []).forEach(([i, sl]) => { if (world[i] === B.CHEST) { const c = sl.map(slotIn); while (c.length < 27) c.push(null); chests.set(i, c); } });
+  chests.clear(); (o.chests || []).forEach(([i, sl]) => { if (world[i] === B.CHEST || world[i] === B.SHIPBOX) { const c = sl.map(slotIn); while (c.length < 27) c.push(null); chests.set(i, c); } });
   S.toldCraft = !!o.toldCraft; S.craftIntro = !o.toldCraft;                // worlds from before stage 3 get the crafting hints once
   Object.assign(opts, o.opts || {}); S.toldMud = !!o.toldMud; S.started = true;
   S.lastDay = Math.floor(S.time / 1440); S.sleepT = 0; $('fade').classList.remove('on');
   crops.clear(); const f = o.farm; S.rain = !!(f && f.rain); S.toldWater = !!(f && f.toldWater);
-  if (f) (f.crops || []).forEach(([i, t, d]) => { if (world[i] === B.CROP && CROPS[t]) crops.set(i, { t, d }); });
+  if (f) (f.crops || []).forEach(([i, t, d, fe]) => { if (world[i] === B.CROP && CROPS[t]) { const c = { t, d }; if (fe) c.f = 1; crops.set(i, c); } });
   else upgradeOldSave();                                    // a world saved in stage 1: add the hoe, can, seeds and a bed
   animals.length = 0; S.money = 200;
-  if (o.v >= 4) { S.money = o.money | 0; (o.animals || []).forEach(([k, x, y, z, fed, ready, hx, hz]) => { if (ANI[k]) { const a = newAnimal(k, x, y, z); a.fed = !!fed; a.ready = !!ready; a.hx = hx; a.hz = hz; animals.push(a); } }); }
+  if (o.v >= 4) { S.money = o.money | 0; (o.animals || []).forEach(([k, x, y, z, fed, ready, hx, hz, baby]) => { if (ANI[k]) { const a = newAnimal(k, x, y, z, baby); a.fed = !!fed; a.ready = !!ready && !(baby > 0); a.hx = hx; a.hz = hz; animals.push(a); } }); }
   else upgradeStage4();                                     // a world saved before stage 4: some coins, silver and gold ore, a market stall
   S.cal0 = 0; machines.clear();
   if (o.v >= 5) { S.cal0 = o.cal0 | 0; (o.mach || []).forEach(([i, a, b2, n, ready]) => { if (isMachine(world[i]) && ITEMS[a] && ITEMS[b2] && n > 0) machines.set(i, { in: a, out: b2, n: Math.min(n, MACH[world[i]].cap), ready }); }); }
   else upgradeStage5();                                     // a world saved before stage 5: today becomes Spring 1
+  if (!(o.v >= 6)) upgradeStage6();                         // a world saved before stage 6: the same bag, one-off hints
   lookSeason = -1; seasonSync();                            // grass colours and the frozen pond follow the date
   updateCoinHud(); resetWorldState();
   let guard = 0; while (hits(P.x, P.y, P.z) && guard++ < 70) P.y += 1;
 }
 function resetWorldState() { waterQ.length = 0; decay.length = 0; parts.length = 0; P.vx = P.vy = P.vz = 0; rebuildLighting(); for (const c of chunks) buildChunk(c); renderHotbar(); }
 function newWorld() {
-  S.seed = (Math.random() * 1e9) | 0; S.spawn = generate(S.seed); S.time = 420; inv = new Array(27).fill(null); sel = 0; active.clear(); ents.length = 0; S.toldMud = false; chests.clear(); S.craftIntro = false;
+  S.seed = (Math.random() * 1e9) | 0; S.spawn = generate(S.seed); S.time = 420; S.bagUp = 0; inv = new Array(27).fill(null); sel = 0; active.clear(); ents.length = 0; S.toldMud = false; chests.clear(); S.craftIntro = false;
   crops.clear(); S.rain = false; S.lastDay = 0; S.sleepT = 0; S.toldWater = false; $('fade').classList.remove('on'); giveStarterKit();
-  animals.length = 0; S.money = 200; S.shopIntro = false; S.cal0 = 0; S.seasonIntro = false; machines.clear(); seasonSync(); updateCoinHud();
+  animals.length = 0; S.money = 200; S.shopIntro = false; S.cal0 = 0; S.seasonIntro = false; S.stage6Intro = false; machines.clear(); seasonSync(); updateCoinHud();
   [P.x, P.y, P.z] = S.spawn; P.yaw = P.bodyYaw = Math.PI; P.pitch = -.15; S.started = true; resetWorldState(); save();
 }
 addEventListener('pagehide', () => save());
