@@ -14,7 +14,16 @@ A blocky 3D farming and building game starring Jose, the farmer from *Jose's Hid
 - Day and night (a day lasts 12 minutes). No monsters.
 - Keyboard and mouse, touch screen, or gamepad.
 
-## Stage 6 (this version): furnace, sheep and pigs, shipping box and shop upgrades
+## Stage 7 (this version): fishing, loom and mill, coop and barn
+
+- **Fishing.** A fishing rod (4 sticks and 2 planks at the workbench). Hold it, aim at the pond or the sea and Use to cast. Wait for the float to dip, then Use again within a second or two to reel the fish in. Too early and you lose the cast, too slow and the fish gets away. The pond has carp, perch, trout and a rare golden carp. The sea has sardines, sea bass, tuna and a rare swordfish. Sell fish at the market or in the shipping box. In winter the pond is frozen: dig a hole in the ice first, or fish in the sea.
+- **A loom** (8 planks, 4 sticks and 2 copper bars) turns wool into cloth in a day. Cloth sells for 200.
+- **A mill** (10 planks, 8 stone and 3 copper bars) grinds potatoes, corn and sweet potatoes into flour in a day. Flour sells for 200.
+- **A coop** (12 planks and 4 sticks) holds 6 chickens and **a barn** (20 planks, 8 stone and 2 copper bars) holds 6 cows, sheep and pigs. No fence needed. Hold an animal and Use the building to put it inside, hold hay and Use to feed everybody, or Use with an empty hand to open the building's screen (feed, collect, take out, put in). Animals inside still need hay each day, still count towards the 16 animal limit, and can have babies.
+- **Shipping box bonus:** the box now pays 10% more than the market.
+- Worlds saved in earlier stages still load. They get one free fishing rod.
+
+## Stage 6: furnace, sheep and pigs, shipping box and shop upgrades
 
 - **A furnace** (10 stone at the workbench). Use it to melt ore into copper, silver and gold bars. The workbench no longer makes bars. A furnace glows like a torch.
 - **Sheep and pigs.** Sheep (600 coins) give wool, pigs (1200 coins) dig up truffles. Feed them hay like the other animals. The farm now holds up to 16 animals.
@@ -63,7 +72,7 @@ A blocky 3D farming and building game starring Jose, the farmer from *Jose's Hid
 
 ## Coming next
 
-- A loom for wool, more machines, fishing, and a bigger farm shop.
+- A bakery that turns flour into bread and cakes, better fishing rods, and more things to build and place.
 
 ## Files
 
@@ -71,4 +80,4 @@ A blocky 3D farming and building game starring Jose, the farmer from *Jose's Hid
 - `src/` holds the same game split into smaller parts, which are easier to change.
 - `build.sh` joins the parts in `src/` back into `index.html`.
 - `NOTES.md` is a short summary for whoever works on the game next.
-- `tests/stage4.js`, `tests/stage5.js`, `tests/stage6.js` and `tests/phone.js` are automatic checks (they run the game in a headless browser; `phone.js` plays it on a phone-sized touch screen).
+- `tests/stage4.js`, `tests/stage5.js`, `tests/stage6.js`, `tests/stage7.js` and `tests/phone.js` are automatic checks (they run the game in a headless browser; `phone.js` plays it on a phone-sized touch screen).

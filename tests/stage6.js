@@ -161,9 +161,9 @@ const check = (name, ok, extra) => { if (ok) pass++; else fail++; console.log((o
     const m0 = J.money; const msg = window.__night(); out.paid = J.money - m0; out.msg = msg; out.poolAfter = J.shipCount(); out.hud = document.getElementById('coinT').textContent === String(J.money);
     return out;
   });
-  check('Take back 1 and Ship everything work; coal stays in the bag; the box holds 3 potatoes, 2 eggs and wool worth 400', s2.pool === '105:2,131:3,195:1' && s2.count === 6 && s2.value === 400 && s2.bagLeft.join() === '0,0,0,2' && /6 things/.test(s2.info) && /400 coins/.test(s2.info), s2);
-  check('the shipping box has an aim label, closes with Esc, and its contents survive a save', /Shipping box: 6 waiting, 400 coins at midnight/.test(s2.aim) && s2.closed === 'play' && s2.v === 6 && s2.snapShip === 3 && s2.restored === 6, s2);
-  check('at midnight the box pays 400 coins, says so, and is empty; the coin counter follows', s2.paid === 400 && /The shipping box paid 400 coins for 6 things\./.test(s2.msg) && s2.poolAfter === 0 && s2.hud, s2);
+  check('Take back 1 and Ship everything work; coal stays in the bag; the box holds 3 potatoes, 2 eggs and wool worth 440 (the market price 400 plus the 10% shipping bonus from stage 7)', s2.pool === '105:2,131:3,195:1' && s2.count === 6 && s2.value === 440 && s2.bagLeft.join() === '0,0,0,2' && /6 things/.test(s2.info) && /440 coins/.test(s2.info), s2);
+  check('the shipping box has an aim label, closes with Esc, and its contents survive a save', /Shipping box: 6 waiting, 440 coins at midnight/.test(s2.aim) && s2.closed === 'play' && s2.v >= 6 && s2.snapShip === 3 && s2.restored === 6, s2);
+  check('at midnight the box pays 440 coins, says so, and is empty; the coin counter follows', s2.paid === 440 && /The shipping box paid 440 coins for 6 things/.test(s2.msg) && s2.poolAfter === 0 && s2.hud, s2);
 
   // ---- 6. fertiliser: bought in the market, used on a young plant
   await ev(() => { const J = window.__jose; J.inv.fill(null); J.money = 1000; J.setSeason(0, 2); J.openMarket(); });
@@ -255,7 +255,7 @@ const check = (name, ok, extra) => { if (ok) pass++; else fail++; console.log((o
     J.ship.set(J.EGG, 1); J.newWorld(); out.newFurnace = J.countItem(B.FURNACE); out.newIntro = !!J.S.stage6Intro; out.newShip = J.ship.size; out.newBag = J.inv.length;
     return out;
   });
-  check('save v6 keeps the shipping box, the bag size, a fertilised crop and a baby animal', sv.v === 6 && sv.cropRow.join() === sv.cropRow[0] + ',0,1,1' && sv.ship.length === 2 && sv.bag === 36 && sv.shipBack.join() === '4,1' && sv.fert === 1 && sv.animals.join() === '3:2:0,2:0:1', sv);
+  check('save keeps the shipping box, the bag size, a fertilised crop and a baby animal', sv.v >= 6 && sv.cropRow.join() === sv.cropRow[0] + ',0,1,1' && sv.ship.length === 2 && sv.bag === 36 && sv.shipBack.join() === '4,1' && sv.fert === 1 && sv.animals.join() === '3:2:0,2:0:1', sv);
   check('a world saved after stage 6 gets no free furnace or intro', sv.furnaces === 0 && sv.intro === false, sv);
   check('a v5 save loads: one furnace in the bag, a one-off intro, an empty box, grown animals, unfertilised crops', sv.oldFurnace === 1 && sv.oldIntro && sv.oldShip === 0 && sv.oldBaby === '0,0' && sv.oldCrop === 0 && sv.oldBag === 36, sv);
   check('a new world starts with no furnace, no intro, an empty box and 27 slots', sv.newFurnace === 0 && !sv.newIntro && sv.newShip === 0 && sv.newBag === 27, sv);

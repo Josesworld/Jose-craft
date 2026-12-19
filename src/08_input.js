@@ -16,7 +16,7 @@ addEventListener('keydown', e => {
     input.keys.add(c);
     if (c.startsWith('Digit')) { const n = +c.slice(5); if (n >= 1 && n <= 9) selectSlot(n - 1); }
     else if (c === 'KeyE' || c === 'KeyI') setMode('bag'); else if (c === 'KeyC' && !e.repeat) openCraft(false); else if (c === 'KeyV' && !e.repeat) toggleView(); else if (c === 'KeyF' && !e.repeat) placeBlock(); else if (c === 'Escape' || c === 'KeyP') setMode('menu');
-  } else if (S.mode === 'bag' || S.mode === 'chest' || S.mode === 'market' || S.mode === 'machine' || S.mode === 'ship') { if (c === 'KeyE' || c === 'KeyI' || c === 'Escape') setMode('play'); }
+  } else if (S.mode === 'bag' || S.mode === 'chest' || S.mode === 'market' || S.mode === 'machine' || S.mode === 'ship' || S.mode === 'barn') { if (c === 'KeyE' || c === 'KeyI' || c === 'Escape') setMode('play'); }
   else if (S.mode === 'craft') { if (c === 'KeyE' || c === 'KeyI' || c === 'KeyC' || c === 'Escape') setMode('play'); }
   else if (S.mode === 'menu') { if (c === 'Escape') setMode('play'); }
   else if (S.mode === 'help') { if (c === 'Escape') setMode(S.back || 'title'); }
@@ -89,7 +89,7 @@ function pollPad(dt) {
       if (edge(12)) mv = slot ? -9 : -1; if (edge(13)) mv = slot ? 9 : 1; if (edge(14)) mv = -1; if (edge(15)) mv = 1;
       if (mv) { if (cur && cur.type === 'range' && (edge(14) || edge(15))) { cur.value = +cur.value + (edge(15) ? .1 : -.1); cur.dispatchEvent(new Event('input')); } else padFocus = clamp(padFocus + mv, 0, f.length - 1); updatePadFocus(); }
       if (edge(0) && cur) cur.click(); }
-    if (edge(1) || edge(9) || ((S.mode === 'bag' || S.mode === 'chest') && edge(2))) { if (S.mode === 'bag' || S.mode === 'menu' || S.mode === 'craft' || S.mode === 'chest' || S.mode === 'market' || S.mode === 'machine' || S.mode === 'ship') setMode('play'); else if (S.mode === 'help') setMode(S.back || 'title'); }
+    if (edge(1) || edge(9) || ((S.mode === 'bag' || S.mode === 'chest') && edge(2))) { if (S.mode === 'bag' || S.mode === 'menu' || S.mode === 'craft' || S.mode === 'chest' || S.mode === 'market' || S.mode === 'machine' || S.mode === 'ship' || S.mode === 'barn') setMode('play'); else if (S.mode === 'help') setMode(S.back || 'title'); }
   }
   for (let i = 0; i < now.length; i++) padPrev[i] = now[i];
 }
@@ -107,7 +107,7 @@ function step(dt) {
     updatePlayer(dt); computeCam(tt);
     S.target = raycast(S.eye[0], S.eye[1], S.eye[2], S.dir[0], S.dir[1], S.dir[2], 5);
     useCool -= dt; if ((input.useHeld || input.padUse) && useCool <= 0 && inv[sel] && (inv[sel].id === HOE || inv[sel].id === CAN)) { placeBlock(); useCool = .2; }   // hold to keep tilling or watering
-    updateDig(dt); waterTick(dt); decayTick(dt); lightTick(); entTick(dt); animalTick(dt); animJose(dt);
+    updateDig(dt); waterTick(dt); decayTick(dt); lightTick(); entTick(dt); animalTick(dt); fishTick(dt); animJose(dt);
     const aim = aimText(); if (aim !== aimShown) { aimShown = aim; $('aim').textContent = aim; }
     growAcc += dt; if (growAcc >= .5) { growTick(growAcc); growAcc = 0; }
     saveAcc += dt; if (saveAcc > 40) { saveAcc = 0; save(); }
@@ -126,6 +126,8 @@ window.__jose = { S, P, B, get, setBlock, get inv() { return inv; }, step: n => 
   T, cropTileName, breakBlock, waterInSight, machineAim, aimText, clockText, clockSub, grassDrop, xyzOf, spillMachine, machinesNewDay, seasonLook, hits, itemName,
   FERT, WOOL, TRUFFLE, FERT_PRICE, BAG_STEPS, BIRTH_CHANCE, GROW_NIGHTS, MAX_ANIMALS, ship, shipCount, shipValue, shipPut, shipPutAll, shipTake, shipPay, openShip, renderShip, fertUse, buyFert, bagStep, buyBag, upgradeCoins, upgradeRecipes, buyToolUpgrade,
   upgradeStage6, animalOfItem, nearFurnace, nearBench, renderMarket, renderCraft, get births() { return births; }, upTo, recipeTitle, newAnimal,
+  ROD, CLOTH, FLOUR, FISH0, FISH, FISH_WAIT, BITE_WINDOW, SHIP_BONUS, MILL_CROPS, BARNS, isBarnB, barns, barnAnimals, barnTotal, animalTotal, barnPut, barnFeed, barnCollect, barnTake, barnUse, barnAim, barnsNewDay, spillBarn, renderBarn, upgradeStage7,
+  waterAim, rodUse, fishTick, fishCatch, pickFish, fishLine, shipPrice,
   setSeason: (si, day) => { S.cal0 = S.lastDay - (si * SEASON_LEN + (day || 1) - 1); seasonSync(); }, get money() { return S.money; }, set money(v) { S.money = v; updateCoinHud(); } };
 
 // ------------------------------------------------------------------ start

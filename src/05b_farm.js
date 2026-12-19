@@ -46,6 +46,7 @@ function useFarmItem(it, tg) {                                // returns true if
   if (it.id === CAN) { canUse(it, tg); return true; }
   if (isSeed(it.id)) { plantSeed(it, tg); return true; }
   if (it.id === FERT) { fertUse(it, tg); return true; }
+  if (it.id === ROD) { rodUse(it, tg); return true; }
   return false;
 }
 function tillOne(x, y, z) {                                   // tills one block. Returns true, or the reason it can't
@@ -109,7 +110,7 @@ function newDay() {                                           // called once at 
   if (wx) msg += (msg ? ' ' : '') + wx;
   if (crops.size) { msg += (msg ? ' ' : '') + (grew ? grew + (grew === 1 ? ' crop grew' : ' crops grew') + ' overnight.' : 'Nothing grew overnight. Crops need watering every day.'); if (ready) msg += ' ' + ready + ' ready to harvest.'; }
   if (cal.left === 0 && cal.s !== 3 && crops.size) msg += ' Last day of ' + SEASONS[cal.s] + '! Crops die at midnight, so harvest now.';
-  const prod = animalsNewDay(); if (prod) msg += (msg ? ' ' : '') + prod + (prod === 1 ? ' animal has' : ' animals have') + ' something to collect.';
+  const prod = animalsNewDay() + barnsNewDay(); if (prod) msg += (msg ? ' ' : '') + prod + (prod === 1 ? ' animal has' : ' animals have') + ' something to collect.';
   const mk = machinesNewDay(); if (mk) msg += (msg ? ' ' : '') + mk + (mk === 1 ? ' machine is' : ' machines are') + ' ready to collect.';
   if (births.length) msg += (msg ? ' ' : '') + births.map(k => 'A baby ' + ANI[k].kid + ' was born!').join(' ');
   const shipMsg = shipPay(); if (shipMsg) msg += (msg ? ' ' : '') + shipMsg;
@@ -154,11 +155,13 @@ function upgradeOldSave() {
 // ---- what Jose is looking at, shown under the crosshair
 function aimText() {
   const tg = S.target, an = pickAnimal(tg ? tg.t + .3 : 5);
+  if (S.fish) return S.fish.phase ? 'A BITE! Use the rod now!' : 'Waiting for a bite...';
   if (an) { const A = ANI[an.k]; if (an.baby > 0) return 'Baby ' + A.kid + ': grows up in ' + an.baby + (an.baby === 1 ? ' day' : ' days'); return an.ready ? A.name + ': has ' + itemName(A.prod).toLowerCase() + ' (use to collect)' : an.fed ? A.name + ': fed, back tomorrow' : A.name + ': hungry (use hay)'; }
   if (!tg) return '';
   if (tg.b === B.CROP) { const c = crops.get(idx(tg.x, tg.y, tg.z)); if (!c) return ''; const cr = CROPS[c.t];
     return cropReady(c) ? cr.name + ': ready to harvest' : cr.si !== calNow().s ? cr.name + ': wrong season, it will not grow (' + SEASONS[cr.si] + ' crop)' : cr.name + ': day ' + c.d + ' of ' + cr.days + (c.f ? ', fertilised' : '') + (get(tg.x, tg.y - 1, tg.z) === B.FARM_WET ? '' : ' (needs water)'); }
   if (isMachine(tg.b)) return machineAim(tg);
+  if (isBarnB(tg.b)) return barnAim(tg);
   if (tg.b === B.ICE) return 'Ice: dig it to open the pond';
   if (tg.b === B.FARM_DRY) return 'Dry soil';
   if (tg.b === B.FARM_WET) return 'Watered soil';
@@ -167,7 +170,7 @@ function aimText() {
   if (tg.b === B.CHEST) return 'Chest: use it to open';
   if (tg.b === B.MARKET) return 'Market: use it to buy and sell';
   if (tg.b === B.FURNACE) return 'Furnace: use it to melt ore into bars';
-  if (tg.b === B.SHIPBOX) return ship.size ? 'Shipping box: ' + shipCount() + ' waiting, ' + shipValue() + ' coins at midnight' : 'Shipping box: use it to ship things, paid at midnight';
+  if (tg.b === B.SHIPBOX) return ship.size ? 'Shipping box: ' + shipCount() + ' waiting, ' + shipValue() + ' coins at midnight (' + Math.round(SHIP_BONUS * 100) + '% bonus)' : 'Shipping box: use it to ship things, paid at midnight';
   if (tg.b === B.GATE) return 'Gate: use it to open';
   if (tg.b === B.GATE_OPEN) return 'Gate: use it to close';
   return '';

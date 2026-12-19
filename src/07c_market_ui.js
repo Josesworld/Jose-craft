@@ -11,7 +11,7 @@ function tileIcon(name) {                                       // a picture str
 function mkRow(img, title, sub, btns) {
   const d = document.createElement('div'); d.className = 'mrow'; d.innerHTML = '<img alt=""><span><b></b><small></small></span><div class="bts"></div>';
   d.firstChild.src = img; d.querySelector('b').textContent = title; d.querySelector('small').textContent = sub;
-  for (const [label, fn, off] of btns) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (off ? ' no' : ''); b.textContent = label; b.addEventListener('click', () => { fn(); if (S.mode === 'machine') renderMachine(); else if (S.mode === 'ship') renderShip(); else renderMarket(); if (padSeen) updatePadFocus(); }); d.lastChild.appendChild(b); }
+  for (const [label, fn, off] of btns) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (off ? ' no' : ''); b.textContent = label; b.addEventListener('click', () => { fn(); if (S.mode === 'machine') renderMachine(); else if (S.mode === 'ship') renderShip(); else if (S.mode === 'barn') renderBarn(); else renderMarket(); if (padSeen) updatePadFocus(); }); d.lastChild.appendChild(b); }
   return d;
 }
 function renderMarket() {
@@ -21,7 +21,7 @@ function renderMarket() {
   // selling
   head('Sell');
   const sellIds = Object.keys(SELL).map(Number).filter(id => countItem(id) > 0);
-  if (!sellIds.length) { const p = document.createElement('p'); p.className = 'small'; p.textContent = 'Nothing to sell yet. The market buys crops, eggs, milk, wool, truffles, metal bars, wine, preserves and cheese.'; L.appendChild(p); }
+  if (!sellIds.length) { const p = document.createElement('p'); p.className = 'small'; p.textContent = 'Nothing to sell yet. The market buys crops, fish, eggs, milk, wool, truffles, metal bars, wine, preserves, cheese, cloth and flour.'; L.appendChild(p); }
   else {
     const total = sellIds.reduce((s, id) => s + countItem(id) * SELL[id], 0);
     L.appendChild(mkRow(icon(GBAR), 'Sell everything', 'Everything the market buys, all in one go.', [['Sell all (' + total + ')', sellEverything]]));
@@ -46,8 +46,8 @@ function renderMarket() {
   for (const r of ups) { const price = upgradeCoins(r);
     L.appendChild(mkRow(icon(r.up, upTo(r)), recipeTitle(r), 'Your ' + LEVEL_NAMES[upTo(r) - 1].toLowerCase() + ' ' + itemName(r.up).toLowerCase() + ' becomes ' + LEVEL_NAMES[upTo(r)].toLowerCase() + '.', [['Pay ' + price, () => buyToolUpgrade(r), S.money < price]])); }
   // animals
-  head('Animals (' + animals.length + ' of ' + MAX_ANIMALS + ')');
-  ANI.forEach((A, k) => L.appendChild(mkRow(tileIcon(A.face), A.name, A.price + ' coins. Feed it hay each day and it gives ' + itemName(A.prod).toLowerCase() + ' next morning, worth ' + SELL[A.prod] + '. You get it as an item: build a fence pen, then hold it and use it inside the pen. Two fed grown ones in one pen can have a baby. Hold Dig on an animal to pick it up again.',
+  head('Animals (' + animalTotal() + ' of ' + MAX_ANIMALS + ')');
+  ANI.forEach((A, k) => L.appendChild(mkRow(tileIcon(A.face), A.name, A.price + ' coins. Feed it hay each day and it gives ' + itemName(A.prod).toLowerCase() + ' next morning, worth ' + SELL[A.prod] + '. You get it as an item: set it down inside a fence pen, or put it in a ' + (k === 0 ? 'coop' : 'barn') + ' (made at the workbench, no fence needed). Two fed grown ones together can have a baby. Hold Dig on an animal in a pen to pick it up again.',
     [['Buy', () => buyAnimal(k), S.money < A.price]])));
   panel.scrollTop = scroll;
 }

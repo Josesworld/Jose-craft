@@ -12,8 +12,8 @@ const MACH = {
   [B.JAR]:   { key: 'jar',   name: 'Preserves jar', days: 1, mult: 2,   cap: 6, what: 'crops into preserves' },
   [B.PRESS]: { key: 'press', name: 'Cheese press',  days: 1, mult: 2.5, cap: 6, what: 'milk into cheese' } };
 const isMachine = b => !!MACH[b];
-const machTakes = (b, id) => b === B.PRESS ? id === MILK : cropOfVeg(id) >= 0;                          // what each machine accepts
-const machMakes = (b, id) => b === B.KEG ? WINE0 + cropOfVeg(id) : b === B.JAR ? JAM0 + cropOfVeg(id) : CHEESE;   // and what comes out
+const machTakes = (b, id) => MACH[b].takes ? MACH[b].takes(id) : b === B.PRESS ? id === MILK : cropOfVeg(id) >= 0;                          // what each machine accepts (stage 7: the loom and mill say so themselves)
+const machMakes = (b, id) => MACH[b].makes ? MACH[b].makes(id) : b === B.KEG ? WINE0 + cropOfVeg(id) : b === B.JAR ? JAM0 + cropOfVeg(id) : CHEESE;   // and what comes out
 
 def(B.KEG, 'Keg', ['kegTop', 'kegTop', 'kegSide'], { hard: 1.4, sound: 'wood', tool: 'axe' });
 def(B.JAR, 'Preserves jar', ['jarTop', 'jarTop', 'jarSide'], { hard: 1.2, sound: 'stone', tool: 'pick' });

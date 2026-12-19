@@ -97,8 +97,8 @@ body.touch[data-mode=play] #touch{display:block}
 #chBag .slot.hot.sel{border-color:var(--straw)}
 #ovChest h3{margin:12px 0 6px}
 #ovMarket .panel{width:min(96vw,580px)}
-#ovMachine .panel,#ovShip .panel{width:min(96vw,540px)}
-#mcList h3,#shList h3{margin:14px 0 2px}
+#ovMachine .panel,#ovShip .panel,#ovBarn .panel{width:min(96vw,540px)}
+#mcList h3,#shList h3,#baList h3{margin:14px 0 2px}
 #mkList h3{margin:14px 0 2px}
 .mrow{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-top:6px;padding:6px 10px;border-radius:9px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14)}
 .mrow img{width:42px;height:42px;image-rendering:pixelated;flex:none}
@@ -134,7 +134,7 @@ body.touch[data-mode=play] #touch{display:block}
 </div>
 <div class="ov open" id="ovTitle"><div class="panel">
   <h1>Jose's Hideout <span>3D</span></h1>
-  <p class="sub">Stage 6: furnace, sheep and pigs, shipping box and shop upgrades</p>
+  <p class="sub">Stage 7: fishing, loom and mill, coop and barn</p>
   <button class="btn main" id="bPlay" type="button">Play</button>
   <button class="btn" id="bNew" type="button" hidden>New world</button>
   <button class="btn" id="bHow" type="button">How to play</button>
@@ -188,6 +188,12 @@ body.touch[data-mode=play] #touch{display:block}
   <div id="shList"></div>
   <button class="btn main" id="shClose" type="button">Close</button>
 </div></div>
+<div class="ov" id="ovBarn"><div class="panel">
+  <h2 id="baTitle">Barn</h2>
+  <p class="sub" id="baInfo"></p>
+  <div id="baList"></div>
+  <button class="btn main" id="baClose" type="button">Close</button>
+</div></div>
 <div class="ov" id="ovHelp"><div class="panel">
   <h2>How to play</h2>
   <ul>
@@ -222,9 +228,15 @@ body.touch[data-mode=play] #touch{display:block}
   <h3>Furnace, shipping box and shop</h3>
   <ul>
     <li><b>Furnace:</b> craft it at a workbench from 10 stone, place it and press Use on it. It melts copper, silver and gold ore (with coal) into bars. It glows at night like a torch.</li>
-    <li><b>Shipping box:</b> craft it at a workbench. Press Use on it and put in crops, eggs, wool and the rest. At midnight it pays what the market would. You can take things back out until then.</li>
+    <li><b>Shipping box:</b> craft it at a workbench. Press Use on it and put in crops, eggs, wool and the rest. At midnight it pays what the market would plus 10% extra. You can take things back out until then.</li>
     <li><b>Babies:</b> two grown animals of one kind in the same pen, both fed that day, can have a baby overnight. A baby grows up in 3 nights and gives nothing until then. You can't pick a baby up. A farm holds 16 animals.</li>
     <li><b>Farm shop</b> (at the market): fertiliser (use it on a young plant and it grows 2 days in one night), a bigger bag (36 slots, then 45) and tool upgrades paid in coins instead of bars.</li>
+  </ul>
+  <h3>Fishing, loom, mill, coop and barn</h3>
+  <ul>
+    <li><b>Fishing:</b> craft a fishing rod at a workbench (4 sticks and 2 planks). Hold it, aim at the pond or the sea and press Use to cast. After a few seconds the float dips and a message says there is a bite. Press Use again right away to reel the fish in. Press it too early, or too late, and you lose the fish. The pond and the sea have different fish, and some are rare. Sell fish at the market or ship them. In winter the pond is frozen, so dig a hole in the ice or fish in the sea.</li>
+    <li><b>Loom:</b> turns wool into cloth in 1 day (cloth sells for 2.5 times as much). <b>Mill:</b> turns potatoes, corn and sweet potatoes into flour in 1 day. They work like the keg: press Use, load, come back, collect. Both are made at a workbench.</li>
+    <li><b>Coop and barn:</b> made at a workbench. A coop holds up to 6 chickens and a barn holds up to 6 cows, sheep and pigs, with no fence. Hold an animal and press Use on the building to put it inside. Hold hay and press Use to feed everyone. With an empty hand, press Use to open its screen: feed, collect eggs, milk, wool and truffles, take animals out. Babies are born inside too. Animals inside count towards the farm's limit of 16.</li>
   </ul>
   <h3>Tools and crafting</h3>
   <ul>

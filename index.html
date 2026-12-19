@@ -97,8 +97,8 @@ body.touch[data-mode=play] #touch{display:block}
 #chBag .slot.hot.sel{border-color:var(--straw)}
 #ovChest h3{margin:12px 0 6px}
 #ovMarket .panel{width:min(96vw,580px)}
-#ovMachine .panel,#ovShip .panel{width:min(96vw,540px)}
-#mcList h3,#shList h3{margin:14px 0 2px}
+#ovMachine .panel,#ovShip .panel,#ovBarn .panel{width:min(96vw,540px)}
+#mcList h3,#shList h3,#baList h3{margin:14px 0 2px}
 #mkList h3{margin:14px 0 2px}
 .mrow{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-top:6px;padding:6px 10px;border-radius:9px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14)}
 .mrow img{width:42px;height:42px;image-rendering:pixelated;flex:none}
@@ -134,7 +134,7 @@ body.touch[data-mode=play] #touch{display:block}
 </div>
 <div class="ov open" id="ovTitle"><div class="panel">
   <h1>Jose's Hideout <span>3D</span></h1>
-  <p class="sub">Stage 6: furnace, sheep and pigs, shipping box and shop upgrades</p>
+  <p class="sub">Stage 7: fishing, loom and mill, coop and barn</p>
   <button class="btn main" id="bPlay" type="button">Play</button>
   <button class="btn" id="bNew" type="button" hidden>New world</button>
   <button class="btn" id="bHow" type="button">How to play</button>
@@ -188,6 +188,12 @@ body.touch[data-mode=play] #touch{display:block}
   <div id="shList"></div>
   <button class="btn main" id="shClose" type="button">Close</button>
 </div></div>
+<div class="ov" id="ovBarn"><div class="panel">
+  <h2 id="baTitle">Barn</h2>
+  <p class="sub" id="baInfo"></p>
+  <div id="baList"></div>
+  <button class="btn main" id="baClose" type="button">Close</button>
+</div></div>
 <div class="ov" id="ovHelp"><div class="panel">
   <h2>How to play</h2>
   <ul>
@@ -222,9 +228,15 @@ body.touch[data-mode=play] #touch{display:block}
   <h3>Furnace, shipping box and shop</h3>
   <ul>
     <li><b>Furnace:</b> craft it at a workbench from 10 stone, place it and press Use on it. It melts copper, silver and gold ore (with coal) into bars. It glows at night like a torch.</li>
-    <li><b>Shipping box:</b> craft it at a workbench. Press Use on it and put in crops, eggs, wool and the rest. At midnight it pays what the market would. You can take things back out until then.</li>
+    <li><b>Shipping box:</b> craft it at a workbench. Press Use on it and put in crops, eggs, wool and the rest. At midnight it pays what the market would plus 10% extra. You can take things back out until then.</li>
     <li><b>Babies:</b> two grown animals of one kind in the same pen, both fed that day, can have a baby overnight. A baby grows up in 3 nights and gives nothing until then. You can't pick a baby up. A farm holds 16 animals.</li>
     <li><b>Farm shop</b> (at the market): fertiliser (use it on a young plant and it grows 2 days in one night), a bigger bag (36 slots, then 45) and tool upgrades paid in coins instead of bars.</li>
+  </ul>
+  <h3>Fishing, loom, mill, coop and barn</h3>
+  <ul>
+    <li><b>Fishing:</b> craft a fishing rod at a workbench (4 sticks and 2 planks). Hold it, aim at the pond or the sea and press Use to cast. After a few seconds the float dips and a message says there is a bite. Press Use again right away to reel the fish in. Press it too early, or too late, and you lose the fish. The pond and the sea have different fish, and some are rare. Sell fish at the market or ship them. In winter the pond is frozen, so dig a hole in the ice or fish in the sea.</li>
+    <li><b>Loom:</b> turns wool into cloth in 1 day (cloth sells for 2.5 times as much). <b>Mill:</b> turns potatoes, corn and sweet potatoes into flour in 1 day. They work like the keg: press Use, load, come back, collect. Both are made at a workbench.</li>
+    <li><b>Coop and barn:</b> made at a workbench. A coop holds up to 6 chickens and a barn holds up to 6 cows, sheep and pigs, with no fence. Hold an animal and press Use on the building to put it inside. Hold hay and press Use to feed everyone. With an empty hand, press Use to open its screen: feed, collect eggs, milk, wool and truffles, take animals out. Babies are born inside too. Animals inside count towards the farm's limit of 16.</li>
   </ul>
   <h3>Tools and crafting</h3>
   <ul>
@@ -880,8 +892,8 @@ const MACH = {
   [B.JAR]:   { key: 'jar',   name: 'Preserves jar', days: 1, mult: 2,   cap: 6, what: 'crops into preserves' },
   [B.PRESS]: { key: 'press', name: 'Cheese press',  days: 1, mult: 2.5, cap: 6, what: 'milk into cheese' } };
 const isMachine = b => !!MACH[b];
-const machTakes = (b, id) => b === B.PRESS ? id === MILK : cropOfVeg(id) >= 0;                          // what each machine accepts
-const machMakes = (b, id) => b === B.KEG ? WINE0 + cropOfVeg(id) : b === B.JAR ? JAM0 + cropOfVeg(id) : CHEESE;   // and what comes out
+const machTakes = (b, id) => MACH[b].takes ? MACH[b].takes(id) : b === B.PRESS ? id === MILK : cropOfVeg(id) >= 0;                          // what each machine accepts (stage 7: the loom and mill say so themselves)
+const machMakes = (b, id) => MACH[b].makes ? MACH[b].makes(id) : b === B.KEG ? WINE0 + cropOfVeg(id) : b === B.JAR ? JAM0 + cropOfVeg(id) : CHEESE;   // and what comes out
 
 def(B.KEG, 'Keg', ['kegTop', 'kegTop', 'kegSide'], { hard: 1.4, sound: 'wood', tool: 'axe' });
 def(B.JAR, 'Preserves jar', ['jarTop', 'jarTop', 'jarSide'], { hard: 1.2, sound: 'stone', tool: 'pick' });
@@ -1047,6 +1059,142 @@ paint('pigFace', (px, r) => { speckle(px, r, ['#f0a6a6', '#e89a9a', '#f6b4b4']);
 paint('pigSnout', (px, r) => { speckle(px, r, ['#e48888', '#da7c7c', '#ec9494']); for (const [x, y] of [[4, 6], [5, 6], [4, 7], [5, 7], [10, 6], [11, 6], [10, 7], [11, 7]]) px(x, y, '#8a3a3a'); });
 paint('pigLeg', (px, r) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) px(x, y, y > 12 ? '#5a3a3a' : pick(r, ['#ec9e9e', '#e89a9a'])); });
 paint('pigEar', (px, r) => speckle(px, r, ['#dc8484', '#d27a7a', '#e48e8e']));
+
+// ------------------------------------------------------------------ stage 7: fishing, loom, mill, coop and barn (data and pictures)
+// New blocks, items, fish, prices, recipes and all their little pictures. The rules are in 05g_stage7.js, the barn screen in 07f_barn_ui.js.
+Object.assign(B, { LOOM: 41, MILL: 42, COOP: 43, BARN: 44 });
+const ROD = 197, CLOTH = 198, FLOUR = 199, FISH0 = 200;         // item numbers: fishing rod, cloth, flour, then the fish (FISH0 + its place in FISH)
+const SHIP_BONUS = .10;                                         // the shipping box pays this much more than the market does
+const FISH_WAIT = [5, 14], BITE_WINDOW = 1.6;                   // seconds until a fish bites (shortest, longest) and how long Jose has to react to the bite
+
+// ---- the fish. sell: coins at the market. w: how often it bites compared with the others of its water. sea: the sea (at or below sea level), otherwise the pond.
+const FISH = [
+  { key: 'carp', name: 'Carp', sell: 20, w: 45, sea: false },
+  { key: 'perch', name: 'Perch', sell: 35, w: 35, sea: false },
+  { key: 'trout', name: 'Trout', sell: 70, w: 16, sea: false },
+  { key: 'goldcarp', name: 'Golden carp', sell: 200, w: 4, sea: false },
+  { key: 'sardine', name: 'Sardine', sell: 18, w: 42, sea: true },
+  { key: 'bass', name: 'Sea bass', sell: 50, w: 36, sea: true },
+  { key: 'tuna', name: 'Tuna', sell: 120, w: 18, sea: true },
+  { key: 'sword', name: 'Swordfish', sell: 320, w: 4, sea: true }];
+
+// ---- the loom and the mill work like the keg, jar and press (see MACH in 02e_seasons.js). `takes`, `makes`, `ids`, `empty`, `inName` and `info` are extras those machines don't need.
+const MILL_CROPS = ['potato', 'corn', 'sweetpot'].map(k => CROPS.findIndex(c => c.key === k));   // one for each of spring, summer and fall
+MACH[B.LOOM] = { key: 'loom', name: 'Loom', days: 1, mult: 2.5, cap: 6, what: 'wool into cloth', takes: id => id === WOOL, makes: () => CLOTH, ids: () => [WOOL],
+  empty: 'You have no wool. Feed a sheep and collect its wool in the morning.', inName: 'wool' };
+MACH[B.MILL] = { key: 'mill', name: 'Mill', days: 1, mult: 0, cap: 6, what: 'potatoes, corn and sweet potatoes into flour', takes: id => MILL_CROPS.includes(cropOfVeg(id)), makes: () => FLOUR, ids: () => MILL_CROPS.map(vegOf),
+  empty: 'You have no potatoes, corn or sweet potatoes. Grow some, then bring them here.', inName: 'crop', info: 'Grinds potatoes, corn and sweet potatoes into flour in 1 day. Holds 6 at a time.' };
+
+// ---- the coop and the barn hold animals without any fence: up to `cap` of the kinds in `kinds` (numbers in ANI: 0 chicken, 1 cow, 2 sheep, 3 pig)
+const BARNS = {
+  [B.COOP]: { name: 'Coop', cap: 6, kinds: [0], what: 'chickens' },
+  [B.BARN]: { name: 'Barn', cap: 6, kinds: [1, 2, 3], what: 'cows, sheep and pigs' } };
+const isBarnB = b => !!BARNS[b];
+
+def(B.LOOM, 'Loom', ['loomTop', 'loomTop', 'loomSide'], { hard: 1.4, sound: 'wood', tool: 'axe' });
+def(B.MILL, 'Mill', ['millTop', 'millTop', 'millSide'], { hard: 1.6, sound: 'wood', tool: 'axe' });
+def(B.COOP, 'Coop', ['coopTop', 'coopTop', 'coopSide'], { hard: 1.2, sound: 'wood', tool: 'axe' });
+def(B.BARN, 'Barn', ['barnTop', 'barnTop', 'barnSide'], { hard: 1.6, sound: 'wood', tool: 'axe' });
+
+ITEMS[ROD] = { name: 'Fishing rod', tile: 'rod', max: 1 };
+ITEMS[CLOTH] = { name: 'Cloth', tile: 'cloth' };
+ITEMS[FLOUR] = { name: 'Flour', tile: 'flour' };
+FISH.forEach((F, i) => { ITEMS[FISH0 + i] = { name: F.name, tile: 'fish_' + F.key }; SELL[FISH0 + i] = F.sell; });
+SELL[CLOTH] = Math.round(SELL[WOOL] * MACH[B.LOOM].mult);        // cloth is worth 2.5 x the wool
+SELL[FLOUR] = 200;                                              // flour is worth 2 x corn, 2.5 x potatoes, 1.7 x sweet potatoes
+
+// ---- recipes (all at a workbench)
+RECIPES.push(
+  { out: [ROD, 1], cost: [[STICK, 4], [B.PLANKS, 2]], bench: true },
+  { out: [B.LOOM, 1], cost: [[B.PLANKS, 8], [STICK, 4], [BAR, 2]], bench: true },
+  { out: [B.MILL, 1], cost: [[B.PLANKS, 10], [B.STONE, 8], [BAR, 3]], bench: true },
+  { out: [B.COOP, 1], cost: [[B.PLANKS, 12], [STICK, 4]], bench: true },
+  { out: [B.BARN, 1], cost: [[B.PLANKS, 20], [B.STONE, 8], [BAR, 2]], bench: true });
+
+// ---- tile positions: atlas rows 19 and 20
+['loomTop', 'loomSide', 'millTop', 'millSide', 'coopTop', 'coopSide', 'barnTop', 'barnSide', 'rod', 'cloth', 'flour', 'bobber'].concat(FISH.map(F => 'fish_' + F.key))
+  .forEach((n, i) => T[n] = [i % 16, 19 + (i >> 4)]);
+
+// ---- blocks
+const WOOD7 = ['#c09a62', '#b88f58', '#c8a46c'], STONE7 = ['#9a9ea6', '#8e9198', '#a4a8b0'];
+paint('loomTop', (px, r) => {
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const edge = x < 2 || x > 13 || y < 2 || y > 13;
+    px(x, y, edge ? pick(r, ['#8a5a2b', '#80522a', '#946232']) : x % 2 ? '#efe8d6' : '#ddd3bb'); }                               // threads stretched along the frame
+  for (let x = 2; x <= 13; x++) { px(x, 4, '#a8362a'); px(x, 5, '#c75a4e'); px(x, 10, '#2f5aa0'); px(x, 11, '#4a78c0'); }              // two woven bands
+  for (let y = 2; y <= 13; y++) px(2, y, '#6b4420'); });
+paint('loomSide', (px, r) => {
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { let c = x % 2 ? '#efe8d6' : '#ddd3bb';                                  // the stretched threads
+    if (x <= 1 || x >= 14) c = pick(r, ['#8a5a2b', '#80522a', '#946232']);                                                             // the two posts
+    else if (y <= 1 || y >= 14) c = pick(r, ['#a07840', '#946232', '#a8804a']);                                                       // the top and bottom beams
+    else if (y >= 6 && y <= 10) c = ((x + y) >> 1) % 2 ? '#c75a4e' : '#f0e4d0';                                                       // the cloth being woven
+    px(x, y, c); }
+  for (let x = 2; x <= 13; x++) { px(x, 5, '#8e2a20'); px(x, 11, '#8e2a20'); }
+  for (let x = 5; x <= 10; x++) px(x, 13, '#6b4420'); px(4, 13, '#3a2a1e'); px(11, 13, '#3a2a1e'); });                                  // a shuttle hanging at the bottom
+paint('millTop', (px, r) => {
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot(x - 7.5, y - 7.5);
+    px(x, y, (x === 0 || x === 15 || y === 0 || y === 15) ? '#6b4420' : d > 6.7 ? pick(r, WOOD7) : d < 1.7 ? '#26282c' : pick(r, STONE7)); }       // a millstone in a wooden frame
+  for (let a = 0; a < 6; a++) { const t = a * Math.PI / 3 + .3; for (let k = 2.4; k < 6.4; k += .6) px(7.5 + Math.cos(t) * k, 7.5 + Math.sin(t) * k, '#6e7178'); } });   // grooves
+paint('millSide', (px, r) => {
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { let c = y % 4 === 3 ? '#7a5a30' : pick(r, ['#b08850', '#a8804a', '#b88f58']); if (x === 0 || x === 15) c = '#6b4420'; px(x, y, c); }
+  ddisc(px, 7.5, 7.5, 5.6, 5.6, (x, y) => Math.hypot(x - 7.5, y - 7.5) < 1.5 ? '#26282c' : ((x + y) % 5 === 0 ? '#74777e' : '#9a9ea6'), r);      // the millstone, seen from the side
+  ddisc(px, 7.5, 7.5, 5.6, 5.6, (x, y) => '#9a9ea6', r); ddisc(px, 7.5, 7.5, 1.6, 1.6, '#26282c', r);
+  for (let i = 0; i < 8; i++) { const t = i * Math.PI / 4; px(7.5 + Math.cos(t) * 3.6, 7.5 + Math.sin(t) * 3.6, '#6e7178'); px(7.5 + Math.cos(t) * 4.6, 7.5 + Math.sin(t) * 4.6, '#6e7178'); }
+  for (const [x, y] of [[3, 13], [5, 14], [8, 13], [11, 14], [12, 12], [2, 15], [9, 15]]) px(x, y, '#fbf8f0'); });                             // flour dust on the floor
+paint('coopTop', (px, r) => { speckle(px, r, ['#d8b44a', '#c8a03a', '#e4c25a']); for (let y = 3; y < 16; y += 4) for (let x = 0; x < 16; x++) px(x, y, '#a88028');
+  for (let x = 0; x < 16; x++) { px(x, 0, '#8a5a2b'); px(x, 15, '#8a5a2b'); } for (let y = 0; y < 16; y++) { px(0, y, '#8a5a2b'); px(15, y, '#8a5a2b'); } });
+paint('coopSide', (px, r) => {
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { let c = x % 4 === 3 ? '#7a5a30' : pick(r, ['#c8a064', '#bf9658', '#d0a86c']);
+    if (y <= 3) c = y === 3 ? '#a88028' : pick(r, ['#d8b44a', '#c8a03a', '#e4c25a']); px(x, y, c); }                                       // a thatched edge on top
+  ddisc(px, 7.5, 9.5, 3.3, 3.3, (x, y) => Math.hypot(x - 7.5, y - 9.5) > 2.4 ? '#6b4420' : '#2a1c12', r);                              // a round hatch for the hens
+  for (let x = 5; x <= 10; x++) px(x, 13, '#e8c85a'); for (let x = 3; x <= 12; x++) px(x, 14, '#8a5a2b'); dline(px, 4, 14, 11, 14, '#6b4420'); });   // a little straw and a ramp
+paint('barnTop', (px, r) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+  px(x, y, (x === 0 || x === 15 || y === 0 || y === 15) ? '#e8e0d0' : y % 4 === 3 ? '#7a2018' : pick(r, ['#a8322a', '#b0382e', '#a02c24'])); }
+  for (let x = 1; x < 15; x++) { px(x, 7, '#5a1810'); px(x, 8, '#c8483a'); } });                                                              // the ridge of the roof
+paint('barnSide', (px, r) => {
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) px(x, y, x % 3 === 2 ? '#8e2a20' : pick(r, ['#b8382c', '#c0402f', '#b0342a']));
+  for (let x = 0; x < 16; x++) { px(x, 0, '#e8e0d0'); px(x, 1, '#d4ccbc'); }
+  for (let y = 5; y <= 15; y++) for (let x = 3; x <= 12; x++) { const edge = x === 3 || x === 12 || y === 5; px(x, y, edge ? '#f0e8d8' : '#7a2018'); }       // a big door with a white frame
+  dline(px, 4, 6, 11, 15, '#f0e8d8'); dline(px, 11, 6, 4, 15, '#f0e8d8'); for (let y = 6; y <= 15; y++) { px(7, y, '#f0e8d8'); px(8, y, '#f0e8d8'); } });
+
+// ---- items
+paint('rod', px => {
+  dline(px, 1, 14, 11, 3, '#8a5a2b'); dline(px, 2, 14, 12, 3, '#6b4420'); px(12, 2, '#6b4420'); px(13, 2, '#6b4420');                       // the rod
+  dline(px, 14, 3, 14, 10, '#e4e8ee');                                                                                                  // the line
+  for (const [x, y] of [[13, 11], [14, 11], [15, 11], [13, 12], [14, 12], [15, 12]]) px(x, y, y === 11 ? '#d8382c' : '#f6f2ea');      // the float
+  ddisc(px, 4.5, 11.5, 1.8, 1.8, '#8e98a8'); px(4, 11, '#c9d0da'); });
+paint('cloth', (px, r) => {
+  for (let y = 9; y <= 13; y++) for (let x = 2; x <= 13; x++) px(x, y, y === 13 ? '#2f5aa0' : x % 3 === 0 ? '#6a96d8' : '#4a78c0');
+  for (let y = 6; y <= 8; y++) for (let x = 3; x <= 12; x++) px(x, y, y === 8 ? '#8e2a20' : x % 3 === 1 ? '#e07a6e' : '#c75a4e');
+  for (let y = 3; y <= 5; y++) for (let x = 4; x <= 11; x++) px(x, y, y === 5 ? '#cfc6ae' : x % 3 === 2 ? '#fffaf0' : '#efe8d6'); px(2, 13, '#2f5aa0'); });
+paint('flour', (px, r) => {
+  for (let y = 5; y <= 14; y++) { const w = y < 7 ? 3 : 5; for (let x = 8 - w; x < 8 + w; x++) px(x, y, x < 5 ? '#e4dcc8' : x > 10 ? '#cfc6ae' : pick(r, ['#fbf8f0', '#f4efe2', '#f8f4ea'])); }
+  for (let x = 5; x <= 10; x++) { px(x, 5, '#a88028'); px(x, 6, '#c8a03a'); }                                                           // the tied neck
+  for (const [x, y] of [[7, 9], [8, 9], [7, 10], [8, 10], [6, 11], [9, 11], [7, 12], [8, 12]]) px(x, y, '#d8b44a'); px(7, 8, '#d8b44a'); px(8, 8, '#d8b44a'); });   // an ear of wheat
+paint('bobber', px => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) px(x, y, y < 7 ? '#d8382c' : y === 7 ? '#3a2a1e' : '#f6f2ea'); });
+
+// ---- the fish: a side view, head on the left, tail on the right
+const FISH_LOOK = {
+  carp:     { back: '#a88030', body: '#c9a24a', belly: '#ecdcaa', fin: '#a8782a', cx: 7, rx: 5, ry: 3, scale: 1 },
+  perch:    { back: '#5a7a2a', body: '#7a9a3a', belly: '#dce4a8', fin: '#e07a2a', cx: 7, rx: 4.6, ry: 3, stripes: '#33481a' },
+  trout:    { back: '#6a8088', body: '#8aa0a8', belly: '#ecece4', fin: '#7a8e96', cx: 7, rx: 5.4, ry: 2.8, stripe: '#e89aa0', spots: '#2a3a40' },
+  goldcarp: { back: '#e8a812', body: '#ffc926', belly: '#fff0a0', fin: '#ff9a1f', cx: 7, rx: 5, ry: 3.2, shine: true },
+  sardine:  { back: '#3e5e82', body: '#aab8c8', belly: '#eef2f6', fin: '#6a86a4', cx: 7.5, rx: 5.6, ry: 2.2 },
+  bass:     { back: '#4a5a68', body: '#6a7a8a', belly: '#d0d8dc', fin: '#4a5a68', cx: 7, rx: 5.2, ry: 3.4, stripes: '#3a4854' },
+  tuna:     { back: '#1e3a64', body: '#5a7ea0', belly: '#d8e4ec', fin: '#1e3a64', cx: 7.5, rx: 5.6, ry: 3.4, finlet: '#f0d030' },
+  sword:    { back: '#34508a', body: '#5a78a8', belly: '#c8d4e0', fin: '#34508a', cx: 9, rx: 4.2, ry: 2.5, bill: true } };
+FISH.forEach(F => { const o = FISH_LOOK[F.key]; paint('fish_' + F.key, (px, r) => {
+  const cx = o.cx, cy = 9, rx = o.rx, ry = o.ry, tx = Math.round(cx + rx - 1);
+  for (let k = 0; k <= 3; k++) for (let d = -(k + 1); d <= k + 1; d++) px(tx + k, cy + d, d === 0 || k === 3 ? o.fin : o.back);                      // the tail fans out to the right
+  for (let x = Math.round(cx - 2); x <= Math.round(cx + 1); x++) px(x, Math.round(cy - ry) - 1, o.fin); px(Math.round(cx - 1), Math.round(cy - ry) - 2, o.fin); px(Math.round(cx), Math.round(cy - ry) - 2, o.fin);   // the back fin
+  ddisc(px, cx, cy, rx, ry, (x, y) => y < cy - ry * .45 ? o.back : y > cy + ry * .4 ? o.belly : o.body, r);                                 // the body: dark back, light belly
+  if (o.stripes) for (let x = Math.round(cx - 1); x <= Math.round(cx + rx - 2); x += 2) for (let y = Math.round(cy - ry + .6); y <= Math.round(cy + ry * .4); y++) px(x, y, o.stripes);
+  if (o.stripe) for (let x = Math.round(cx - rx + 3); x <= Math.round(cx + rx - 1); x++) px(x, cy, o.stripe);
+  if (o.spots) for (const [dx, dy] of [[-1, -1], [1, -1], [3, -1], [0, 1], [2, 1]]) px(Math.round(cx + dx), cy + dy, o.spots);
+  if (o.finlet) for (let k = 0; k < 3; k++) px(Math.round(cx + rx - 3 + k), cy + (k % 2 ? 2 : -3), o.finlet);
+  if (o.shine) { px(Math.round(cx), cy - 2, '#fffbd0'); px(Math.round(cx + 2), cy - 1, '#fffbd0'); px(Math.round(cx - 2), cy, '#fffbd0'); }
+  if (o.bill) dline(px, Math.round(cx - rx) - 5, cy - 1, Math.round(cx - rx) + 1, cy - 1, '#8a98a8');                                        // the swordfish's long sword
+  const ex = Math.round(cx - rx + 1.6); px(ex, cy - 1, '#fbfbfb'); px(ex + 1, cy - 1, '#101010'); px(ex + 2, cy, '#5a3a2a');                   // the eye and the gill
+  px(Math.round(cx - 1), Math.round(cy + ry), o.fin); px(Math.round(cx), Math.round(cy + ry) + 1, o.fin); }); });
 
 // ------------------------------------------------------------------ world: 128 x 128 island, 64 high
 const WX = 128, WZ = 128, WY = 64, SEA = 18, CS = 16, NCX = WX / CS, NCZ = WZ / CS;
@@ -1321,6 +1469,8 @@ const seaVB = (() => { const a = [], [u0, u1, v0, v1] = uvOf(T.sea), u = (u0 + u
 const lineVB = (() => { const a = [], [u0, u1, v0, v1] = uvOf(T.black), u = (u0 + u1) / 2, v = (v0 + v1) / 2, lo = -.004, hi = 1.004, P8 = [];
   for (let i = 0; i < 8; i++) P8.push([i & 1 ? hi : lo, i & 2 ? hi : lo, i & 4 ? hi : lo]);
   for (const [i, j] of [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]]) a.push(...P8[i], u, v, 1, ...P8[j], u, v, 1); return upload(a); })();
+const bobberVB = upload(boxArr([], -.5, -.5, -.5, .5, .5, .5, 'bobber'));        // the fishing float (stage 7)
+let fishLineVB = null;                                                           // the line from the rod to the float, rebuilt every frame while fishing
 const crackVB = [0, 1, 2, 3, 4].map(s => upload(boxArr([], -.002, -.002, -.002, 1.002, 1.002, 1.002, 'crack' + s)));
 // rain: short falling streaks inside a box round the camera (drawn twice, one box above the other, so it can loop)
 const rainVB = (() => { const a = [], r = mulberry32(5), [u0, u1, v0, v1] = uvOf(T.white), u = (u0 + u1) / 2, v = (v0 + v1) / 2;
@@ -1529,6 +1679,7 @@ function breakBlock(x, y, z) {
   if (b === B.CHEST) dropChest(x, y, z);                                                   // whatever was inside spills out
   if (b === B.ICE) { setBlock(x, y, z, B.WATER); spawnParticles(x, y, z, b, 10); digSound(b, true); return; }      // a hole in the ice: the pond underneath is still there
   if (isMachine(b)) spillMachine(x, y, z);                                                 // a machine that is broken gives back what is inside it
+  if (isBarnB(b)) spillBarn(x, y, z);                                                      // so does a coop or barn: the animals and what they made come back
   setBlock(x, y, z, B.AIR); spawnParticles(x, y, z, b); digSound(b, true);
   let drop = d.drop; if (b === B.LEAVES && Math.random() < .2) drop = B.SAPLING;
   if (b === B.TALLGRASS) drop = grassDrop();                                               // long grass gives hay, and sometimes hides a seed
@@ -1543,6 +1694,7 @@ function placeBlock() {
   const tg = S.target, it = inv[sel];
   const an = pickAnimal(tg ? tg.t + .3 : 5);                                              // an animal in front of whatever is behind it
   if (an) { animalUse(an, it); return; }
+  if (it && it.id === ROD && (S.fish || waterAim(FISH_REACH))) { rodUse(it, tg); return; }          // a rod aimed at water casts, whatever lies behind the water
   if (tg && tg.b === B.BED && !(it && it.id === B.BED)) { trySleep(); return; }
   if (tg && tg.b === B.WORKBENCH && !(it && it.id === B.WORKBENCH)) { openCraft(true); return; }
   if (tg && tg.b === B.CHEST && !(it && it.id === B.CHEST)) { openChest(tg.x, tg.y, tg.z); return; }
@@ -1550,6 +1702,7 @@ function placeBlock() {
   if (tg && tg.b === B.FURNACE && !(it && it.id === B.FURNACE)) { openCraft(false, true); return; }
   if (tg && tg.b === B.SHIPBOX && !(it && it.id === B.SHIPBOX)) { openShip(); return; }
   if (tg && isMachine(tg.b) && !(it && it.id === tg.b)) { openMachine(tg.x, tg.y, tg.z); return; }
+  if (tg && isBarnB(tg.b) && !(it && it.id === tg.b)) { barnUse(tg, it); return; }
   if (tg && (tg.b === B.GATE || tg.b === B.GATE_OPEN) && !(it && it.id === B.GATE)) { toggleGate(tg.x, tg.y, tg.z); return; }
   if (it && useFarmItem(it, tg)) return;
   if (it && isAnimalItem(it.id)) { placeAnimal(it, tg); return; }
@@ -1617,6 +1770,7 @@ function useFarmItem(it, tg) {                                // returns true if
   if (it.id === CAN) { canUse(it, tg); return true; }
   if (isSeed(it.id)) { plantSeed(it, tg); return true; }
   if (it.id === FERT) { fertUse(it, tg); return true; }
+  if (it.id === ROD) { rodUse(it, tg); return true; }
   return false;
 }
 function tillOne(x, y, z) {                                   // tills one block. Returns true, or the reason it can't
@@ -1680,7 +1834,7 @@ function newDay() {                                           // called once at 
   if (wx) msg += (msg ? ' ' : '') + wx;
   if (crops.size) { msg += (msg ? ' ' : '') + (grew ? grew + (grew === 1 ? ' crop grew' : ' crops grew') + ' overnight.' : 'Nothing grew overnight. Crops need watering every day.'); if (ready) msg += ' ' + ready + ' ready to harvest.'; }
   if (cal.left === 0 && cal.s !== 3 && crops.size) msg += ' Last day of ' + SEASONS[cal.s] + '! Crops die at midnight, so harvest now.';
-  const prod = animalsNewDay(); if (prod) msg += (msg ? ' ' : '') + prod + (prod === 1 ? ' animal has' : ' animals have') + ' something to collect.';
+  const prod = animalsNewDay() + barnsNewDay(); if (prod) msg += (msg ? ' ' : '') + prod + (prod === 1 ? ' animal has' : ' animals have') + ' something to collect.';
   const mk = machinesNewDay(); if (mk) msg += (msg ? ' ' : '') + mk + (mk === 1 ? ' machine is' : ' machines are') + ' ready to collect.';
   if (births.length) msg += (msg ? ' ' : '') + births.map(k => 'A baby ' + ANI[k].kid + ' was born!').join(' ');
   const shipMsg = shipPay(); if (shipMsg) msg += (msg ? ' ' : '') + shipMsg;
@@ -1725,11 +1879,13 @@ function upgradeOldSave() {
 // ---- what Jose is looking at, shown under the crosshair
 function aimText() {
   const tg = S.target, an = pickAnimal(tg ? tg.t + .3 : 5);
+  if (S.fish) return S.fish.phase ? 'A BITE! Use the rod now!' : 'Waiting for a bite...';
   if (an) { const A = ANI[an.k]; if (an.baby > 0) return 'Baby ' + A.kid + ': grows up in ' + an.baby + (an.baby === 1 ? ' day' : ' days'); return an.ready ? A.name + ': has ' + itemName(A.prod).toLowerCase() + ' (use to collect)' : an.fed ? A.name + ': fed, back tomorrow' : A.name + ': hungry (use hay)'; }
   if (!tg) return '';
   if (tg.b === B.CROP) { const c = crops.get(idx(tg.x, tg.y, tg.z)); if (!c) return ''; const cr = CROPS[c.t];
     return cropReady(c) ? cr.name + ': ready to harvest' : cr.si !== calNow().s ? cr.name + ': wrong season, it will not grow (' + SEASONS[cr.si] + ' crop)' : cr.name + ': day ' + c.d + ' of ' + cr.days + (c.f ? ', fertilised' : '') + (get(tg.x, tg.y - 1, tg.z) === B.FARM_WET ? '' : ' (needs water)'); }
   if (isMachine(tg.b)) return machineAim(tg);
+  if (isBarnB(tg.b)) return barnAim(tg);
   if (tg.b === B.ICE) return 'Ice: dig it to open the pond';
   if (tg.b === B.FARM_DRY) return 'Dry soil';
   if (tg.b === B.FARM_WET) return 'Watered soil';
@@ -1738,7 +1894,7 @@ function aimText() {
   if (tg.b === B.CHEST) return 'Chest: use it to open';
   if (tg.b === B.MARKET) return 'Market: use it to buy and sell';
   if (tg.b === B.FURNACE) return 'Furnace: use it to melt ore into bars';
-  if (tg.b === B.SHIPBOX) return ship.size ? 'Shipping box: ' + shipCount() + ' waiting, ' + shipValue() + ' coins at midnight' : 'Shipping box: use it to ship things, paid at midnight';
+  if (tg.b === B.SHIPBOX) return ship.size ? 'Shipping box: ' + shipCount() + ' waiting, ' + shipValue() + ' coins at midnight (' + Math.round(SHIP_BONUS * 100) + '% bonus)' : 'Shipping box: use it to ship things, paid at midnight';
   if (tg.b === B.GATE) return 'Gate: use it to open';
   if (tg.b === B.GATE_OPEN) return 'Gate: use it to close';
   return '';
@@ -1862,7 +2018,7 @@ function buyAnimal(k) {                                       // an animal is bo
 function placeAnimal(it, tg) {                                // set a bought animal down on the block Jose is aiming at
   const k = animalOfItem(it.id), A = ANI[k];
   if (!tg) { toast('Aim at the ground inside your pen and use it.', 2.4); return; }
-  if (animals.length >= MAX_ANIMALS) { toast('Your farm is full (' + MAX_ANIMALS + ' animals).', 2.4); return; }
+  if (animalTotal() >= MAX_ANIMALS) { toast('Your farm is full (' + MAX_ANIMALS + ' animals).', 2.4); return; }
   const into = tg.b === B.TALLGRASS || tg.b === B.FLOWER, x = (into ? tg.x : tg.x + tg.nx) + .5, y = into ? tg.y : tg.y + tg.ny, z = (into ? tg.z : tg.z + tg.nz) + .5;
   if (animalHits(k, x, y, z) || (tg.ny < 1 && !into)) { toast('No room there. Aim at open ground.', 2.4); return; }
   animals.push(newAnimal(k, x, y, z)); it.n--; if (it.n <= 0) inv[sel] = null; renderHotbar(); placeSound(B.GRASS); P.punch = .25;
@@ -1911,7 +2067,7 @@ function animalsNewDay() {
   births = [];
   for (const a of animals) if (a.baby > 0) a.baby--;                                       // babies grow up (the ones born tonight start below, so they are not aged at once)
   for (let k = 0; k < ANI.length; k++) {                                                   // two grown, fed animals of one kind in the same pen: maybe a baby
-    if (animals.length >= MAX_ANIMALS) break;
+    if (animalTotal() >= MAX_ANIMALS) break;
     const fed = animals.filter(a => a.k === k && !(a.baby > 0) && a.fed); let pair = null;
     for (let i = 0; i < fed.length && !pair; i++) for (let j = i + 1; j < fed.length; j++) if (Math.hypot(fed[i].x - fed[j].x, fed[i].z - fed[j].z) <= 8) { pair = [fed[i], fed[j]]; break; }
     if (!pair || Math.random() >= BIRTH_CHANCE) continue;
@@ -2057,10 +2213,11 @@ function seasonHints(delay) {
 // Data and pictures are in 02f_stage6.js, the shipping screen is in 07e_ship_ui.js. Animal breeding is in 05d_market.js (animalsNewDay),
 // the furnace in 05c_craft.js (whyNot) and 07b_craft_ui.js (the crafting screen).
 
-// ---- the shipping box. Things put in any shipping box wait in one shared pool and are paid for at the next midnight, at the market's prices.
+// ---- the shipping box. Things put in any shipping box wait in one shared pool and are paid for at the next midnight, at the market's prices plus a bonus (stage 7).
 const ship = new Map();                                         // item number -> how many are waiting
 const shipCount = () => { let n = 0; for (const v of ship.values()) n += v; return n; };
-const shipValue = () => { let t = 0; for (const [id, n] of ship) t += n * (SELL[id] || 0); return t; };
+const shipPrice = id => Math.round((SELL[id] || 0) * (1 + SHIP_BONUS));      // stage 7: the box pays a little more than the market (SHIP_BONUS in 02g_stage7.js)
+const shipValue = () => { let t = 0; for (const [id, n] of ship) t += n * shipPrice(id); return t; };
 function shipPut(id, all) {                                     // from the bag into the box. Returns how many went in
   const have = countItem(id), n = all ? have : Math.min(1, have); if (!n || !SELL[id]) return 0;
   takeItem(id, n); ship.set(id, (ship.get(id) || 0) + n); renderHotbar(); pickupSound(); return n;
@@ -2074,7 +2231,7 @@ function shipTake(id, all) {                                    // changed your 
 function shipPay() {                                            // at midnight. Returns the news, or '' if the box was empty
   const n = shipCount(), total = shipValue(); if (!n) return '';
   ship.clear(); addMoney(total); coinSound();
-  return 'The shipping box paid ' + coinText(total) + ' for ' + n + (n === 1 ? ' thing.' : ' things.');
+  return 'The shipping box paid ' + coinText(total) + ' for ' + n + (n === 1 ? ' thing' : ' things') + ', including a ' + Math.round(SHIP_BONUS * 100) + '% bonus.';
 }
 
 // ---- fertiliser: use it on a young plant and, if the soil is watered, the plant grows 2 days in one night (once)
@@ -2111,6 +2268,138 @@ function stage6Hints(delay) {
   setTimeout(() => S.mode === 'play' && toast('New: a furnace! Place it and use it to melt ore into bars. Copper, silver and gold bars are made there now, not at the workbench.', 8), d);
   setTimeout(() => S.mode === 'play' && toast('New: a shipping box (workbench). Put things in it and it pays you at midnight, so no more trips to the market.', 8), d + 8500);
   setTimeout(() => S.mode === 'play' && toast('New: sheep and pigs at the market. Two fed grown animals in one pen can have a baby. The market also sells fertiliser, a bigger bag and tool upgrades.', 9), d + 17000);
+}
+
+// ------------------------------------------------------------------ stage 7: fishing, the coop and the barn (rules)
+// Data and pictures are in 02g_stage7.js, the barn screen is in 07f_barn_ui.js. The loom and the mill are machines: see MACH (02e, 02g) and 05e_seasons.js.
+// The shipping box bonus is in 05f_stage6.js (shipPrice).
+const useWord = () => isTouchUI() ? 'tap Use' : padSeen ? 'press LT' : 'right-click';
+
+// ---- fishing. Hold the rod, aim at water and use it to cast. After a few seconds the float dips: use the rod again within a moment to reel the fish in.
+// S.fish is null, or { x, y, z: the water block, t: seconds waiting, wait: seconds until the bite, phase: 0 waiting / 1 biting, bt: time left to react, sea }.
+const FISH_REACH = 9, FISH_LEAVE = 12;                          // how far Jose can cast, and how far he can walk away before the line comes in
+S.fish = null;
+function waterAim(maxd) {                                       // the first water (or ice) along Jose's line of sight, before any solid block. null if he is not looking at water
+  const e = S.eye, d = S.dir;
+  for (let t = .3; t < maxd; t += .1) { const x = Math.floor(e[0] + d[0] * t), y = Math.floor(e[1] + d[1] * t), z = Math.floor(e[2] + d[2] * t), b = get(x, y, z);
+    if (b === B.WATER) return { x, y, z };
+    if (b === B.ICE) return { x, y, z, ice: true };
+    if (BD[b].solid) return null; }
+  return null;
+}
+function rodUse(it, tg) {
+  const f = S.fish;
+  if (f) {
+    if (f.phase === 1) { fishCatch(); return; }
+    S.fish = null; toast('Reeled in too early. Wait for the float to dip, then ' + useWord() + '.', 3.2); return; }
+  if (P.inWater || S.camWet) { hint('Climb out of the water to fish.'); return; }
+  const w = waterAim(FISH_REACH);
+  if (!w) { hint('Aim at the water and ' + useWord() + ' to cast the line.'); return; }
+  if (w.ice) { hint('The pond is frozen. Dig a hole in the ice with a pickaxe first, or fish in the sea.'); return; }
+  S.fish = { x: w.x, y: w.y, z: w.z, t: 0, wait: FISH_WAIT[0] + Math.random() * (FISH_WAIT[1] - FISH_WAIT[0]), phase: 0, bt: 0, sea: w.y <= SEA };
+  noise(.2, 1400, .12, 2); P.punch = .25; toast('Cast! Wait for the float to dip, then ' + useWord() + ' to reel in.', 3.5);
+}
+function fishTick(dt) {
+  const f = S.fish; if (!f) return;
+  const it = inv[sel];
+  if (!it || it.id !== ROD || S.sleepT > 0) { S.fish = null; return; }                                  // the rod was put away: the line comes in
+  if (get(f.x, f.y, f.z) !== B.WATER || Math.hypot(P.x - f.x - .5, P.z - f.z - .5) > FISH_LEAVE) { S.fish = null; toast('The line came in.', 2); return; }
+  if (f.phase === 0) { f.t += dt; if (f.t >= f.wait) { f.phase = 1; f.bt = BITE_WINDOW; tone(880, .12, .07); noise(.18, 1800, .12, 2); toast('A bite! ' + useWord()[0].toUpperCase() + useWord().slice(1) + ' now!', 1.6); } }
+  else { f.bt -= dt; if (f.bt <= 0) { S.fish = null; toast('Too slow. The fish got away.', 2.4); } }
+}
+function pickFish(sea) {                                        // a fish number, picked by how often each one bites in this water
+  const ids = FISH.map((F, i) => i).filter(i => FISH[i].sea === sea); let v = Math.random() * ids.reduce((s, i) => s + FISH[i].w, 0);
+  for (const i of ids) { v -= FISH[i].w; if (v < 0) return i; }
+  return ids[0];
+}
+function fishCatch() {
+  const f = S.fish; S.fish = null; if (!f) return null;
+  const i = pickFish(f.sea), id = FISH0 + i, F = FISH[i];
+  if (addItem(id, 1)) { spawnItem(id, 1, P.x, P.y + 1, P.z); toast('Your bag is full. The fish is on the ground.', 3); }
+  else { popSlot(id); pickupSound(); toast('You caught a ' + F.name.toLowerCase() + (F.w <= 4 ? '! A rare one!' : '!') + ' It sells for ' + coinText(F.sell) + '.', 3.2); }
+  noise(.25, 1200, .14, 2); P.punch = .25; return i;
+}
+function fishLine(t) {                                          // where the line is drawn: from Jose's rod to the float (null when not fishing). t is the time, so the float can bob
+  const f = S.fish; if (!f) return null; const sy = Math.sin(P.yaw), cy = Math.cos(P.yaw), bite = f.phase === 1;
+  return { tip: [P.x + sy * .7 - cy * .35, P.y + 1.5, P.z + cy * .7 + sy * .35], bob: [f.x + .5, f.y + .9 + (bite ? -.1 + Math.sin(t * 40) * .03 : Math.sin(t * 2.2) * .015), f.z + .5], bite };
+}
+
+// ---- the coop and the barn. Animals put inside live there: no fence needed. State: barns, block index -> { a: [ { k, fed, ready, baby } ] }.
+// They count towards the farm's limit (MAX_ANIMALS) like animals in a pen. Feeding, products, babies and growing up work as in a pen (see animalsNewDay in 05d_market.js).
+const barns = new Map();
+const barnAnimals = i => { const b = barns.get(i); return b ? b.a : []; };
+const barnTotal = () => { let n = 0; for (const b of barns.values()) n += b.a.length; return n; };
+const animalTotal = () => animals.length + barnTotal();         // animals in pens plus animals in coops and barns
+const barnName = i => BARNS[world[i]] ? BARNS[world[i]].name.toLowerCase() : 'barn';
+function barnPut(i, si) {                                       // the animal in bag slot si goes into the building at block index i. Returns true if it did
+  const it = inv[si], Bd = BARNS[world[i]]; if (!it || !Bd) return false;
+  const k = animalOfItem(it.id), A = ANI[k], nm = A.name.toLowerCase();
+  if (!Bd.kinds.includes(k)) { hint('The ' + barnName(i) + ' is for ' + Bd.what + '. A ' + nm + ' lives in a ' + (k === 0 ? 'coop' : 'barn') + ' or a fenced pen.'); return false; }
+  const list = barnAnimals(i); if (list.length >= Bd.cap) { hint('The ' + barnName(i) + ' is full (' + Bd.cap + ' animals).'); return false; }
+  if (animalTotal() >= MAX_ANIMALS) { toast('Your farm is full (' + MAX_ANIMALS + ' animals).', 2.4); return false; }
+  let b = barns.get(i); if (!b) { b = { a: [] }; barns.set(i, b); } b.a.push({ k, fed: false, ready: false, baby: 0 });
+  it.n--; if (it.n <= 0) inv[si] = null; renderHotbar(); if (S.mode === 'bag') renderBag(); placeSound(B.PLANKS); P.punch = .25;
+  toast('The ' + nm + ' is inside the ' + barnName(i) + '. Hold hay and use the ' + barnName(i) + ' to feed everyone.', 3.6); return true;
+}
+function barnFeed(i) {                                          // feeds every hungry grown animal inside, one hay each as far as the hay goes. Returns how many were fed
+  const hungry = barnAnimals(i).filter(x => !(x.baby > 0) && !x.fed && !x.ready), n = Math.min(hungry.length, countItem(HAY)); if (!n) return 0;
+  takeItem(HAY, n); for (let j = 0; j < n; j++) hungry[j].fed = true; renderHotbar(); tone(520, .08, .05); P.punch = .25; return n;
+}
+function barnCollect(i) {                                       // takes every finished egg, milk, wool or truffle into the bag. Returns how many
+  let got = 0;
+  for (const x of barnAnimals(i)) if (x.ready) { if (addItem(ANI[x.k].prod, 1)) { toast('Your bag is full.', 2); break; } x.ready = false; got++; popSlot(ANI[x.k].prod); }
+  if (got) pickupSound(); return got;
+}
+function barnTake(i, j) {                                       // takes animal number j out of the building and into the bag (anything it made comes too). Babies can't be carried.
+  const a = barnAnimals(i), x = a[j]; if (!x) return false;
+  if (x.baby > 0) { toast('A baby ' + ANI[x.k].kid + ' is too little to carry. Wait until it has grown up.', 2.8); return false; }
+  if (x.ready) { if (addItem(ANI[x.k].prod, 1)) { toast('Your bag is full.', 2); return false; } x.ready = false; }
+  if (addItem(ANI[x.k].item, 1)) { toast('Your bag is full.', 2); return false; }
+  a.splice(j, 1); if (!a.length) barns.delete(i); pickupSound(); return true;
+}
+function spillBarn(x, y, z) {                                   // a coop or barn is dug up: products and grown animals come back as items, babies are let out into the farm
+  const i = idx(x, y, z), a = barnAnimals(i); barns.delete(i);
+  for (const an of a) {
+    if (an.ready) giveOrDrop(ANI[an.k].prod, 1, x + .5, y + .5, z + .5);
+    if (an.baby > 0) { const b = newAnimal(an.k, x + .5, y, z + .5); b.baby = an.baby; b.hx = x + .5; b.hz = z + .5; animals.push(b); }
+    else giveOrDrop(ANI[an.k].item, 1, x + .5, y + .5, z + .5); }
+}
+function barnUse(tg, it) {                                      // Use on a coop or barn: an animal in hand goes in, hay in hand feeds everyone, otherwise its screen opens
+  const i = idx(tg.x, tg.y, tg.z);
+  if (it && isAnimalItem(it.id)) { barnPut(i, sel); return; }
+  if (it && it.id === HAY && barnAnimals(i).length) {
+    const n = barnFeed(i);
+    if (n) toast('Fed ' + n + (n === 1 ? ' animal' : ' animals') + '. They will have something to collect tomorrow morning.', 3);
+    else hint(barnAnimals(i).some(x => x.ready) ? 'Collect what is ready first (use the ' + barnName(i) + ' with an empty hand).' : 'Everyone inside has eaten already, or is a baby.');
+    return; }
+  S.barn = i; setMode('barn');
+}
+function barnAim(tg) {
+  const i = idx(tg.x, tg.y, tg.z), Bd = BARNS[tg.b], a = barnAnimals(i), rdy = a.filter(x => x.ready).length;
+  if (!a.length) return Bd.name + ': use it to put ' + Bd.what + ' inside';
+  return Bd.name + ': ' + a.length + ' of ' + Bd.cap + ' inside' + (rdy ? ', ' + rdy + ' with something to collect' : '') + ' (use to open)';
+}
+function barnsNewDay() {                                        // at midnight, after animalsNewDay: babies grow up, fed animals make their product, maybe a baby is born. Returns how many have something to collect.
+  let ready = 0;
+  for (const [i, b] of [...barns]) {
+    if (!isBarnB(world[i]) || !b.a.length) { barns.delete(i); continue; }
+    const Bd = BARNS[world[i]], a = b.a;
+    for (const x of a) if (x.baby > 0) x.baby--;                                                         // babies grow up (the ones born tonight start below, so they are not aged at once)
+    for (const k of Bd.kinds) {                                                                           // two fed, grown animals of one kind inside: maybe a baby
+      if (a.length >= Bd.cap || animalTotal() >= MAX_ANIMALS) break;
+      if (a.filter(x => x.k === k && !(x.baby > 0) && x.fed).length >= 2 && Math.random() < BIRTH_CHANCE) { a.push({ k, fed: false, ready: false, baby: GROW_NIGHTS }); births.push(k); } }
+    for (const x of a) { if (x.fed && !(x.baby > 0)) { x.fed = false; x.ready = true; } if (x.ready) ready++; }
+  }
+  return ready;
+}
+
+// ---- worlds saved before stage 7: Jose gets a fishing rod
+function upgradeStage7() { barns.clear(); S.fish = null; addItem(ROD, 1); S.stage7Intro = true; }
+function stage7Hints(delay) {
+  const d = delay || 0;
+  setTimeout(() => S.mode === 'play' && toast('New: fishing! Hold the rod, aim at the pond or the sea and ' + useWord() + ' to cast. When the float dips, ' + useWord() + ' again to reel the fish in. Fish sell at the market.', 9), d);
+  setTimeout(() => S.mode === 'play' && toast('New at the workbench: a loom (wool into cloth), a mill (potatoes, corn and sweet potatoes into flour), and a coop and a barn that hold animals with no fence.', 9), d + 9500);
+  setTimeout(() => S.mode === 'play' && toast('The shipping box now pays ' + Math.round(SHIP_BONUS * 100) + '% more than the market does.', 6), d + 19000);
 }
 
 // ------------------------------------------------------------------ drawing a frame
@@ -2158,6 +2447,10 @@ function render(tt) {
   for (const a of animals) if (Math.hypot(a.x - cam[0], a.z - cam[2]) < ffar + 10) drawAnimal(a, tt);
   for (const [i, m] of machines) if (machReady(m) && world[i] !== B.AIR) { const p = xyzOf(i); if (Math.hypot(p[0] - cam[0], p[2] - cam[2]) > 40) continue;       // a finished machine shows what is inside, floating above it
     const mm = M4(); mT(mm, p[0] + .5, p[1] + 1.45 + Math.sin(tt * 2.2 + i) * .08, p[2] + .5); mRY(mm, tt * 1.5); mS(mm, .36, .36, .36); drawM(itemMesh(m.out), mm); }
+  const fl = S.mode === 'play' ? fishLine(tt) : null;                                      // the fishing float and the line to it
+  if (fl) { const m = M4(); mT(m, fl.bob[0], fl.bob[1], fl.bob[2]); mS(m, .22, .22, .22); drawM(bobberVB, m);
+    const [u0, u1, v0, v1] = uvOf(T.white), u = (u0 + u1) / 2, v = (v0 + v1) / 2;
+    fishLineVB = upload([fl.tip[0], fl.tip[1], fl.tip[2], u, v, 1, fl.bob[0], fl.bob[1] + .1, fl.bob[2], u, v, 1], fishLineVB); drawM(fishLineVB, IDENT, gl.LINES); }
   for (const p of parts) { const m = M4(); mT(m, p.x, p.y, p.z); mS(m, .11, .11, .11); drawM(partMesh(p.b), m); }
   if (S.mode === 'title' || (opts.third && S.camDist > .8)) drawJose(tt);
   // what Jose is pointing at
@@ -2266,7 +2559,7 @@ function firstHints() {
   toast("Welcome to Jose's hideout! " + dig + ' on a tree trunk to collect logs.', 6);
   setTimeout(() => S.mode === 'play' && toast('Then ' + place + ' to build with what you collect.', 5), 6500);
   setTimeout(() => S.mode === 'play' && toast("Dig mud from the pond's edge. On dry ground it grows into grass.", 6), 12500);
-  farmHints(19000); craftHints(42000); S.toldCraft = true; shopHints(66000); seasonHints(92000); stage6Hints(118000);
+  farmHints(19000); craftHints(42000); S.toldCraft = true; shopHints(66000); seasonHints(92000); stage6Hints(118000); stage7Hints(146000);
 }
 function shopHints(delay) {
   const d = delay || 0, t = isTouchUI(), use = t ? 'tap Use' : padSeen ? 'press LT' : 'right-click';
@@ -2291,7 +2584,7 @@ function farmHints(delay) {
 function openOv(id) { document.querySelectorAll('.ov').forEach(o => o.classList.toggle('open', o.id === id)); padFocus = 0; if (padSeen) updatePadFocus(); }
 function setMode(m) {
   const was = S.mode; S.mode = m; document.body.dataset.mode = m;
-  if (m !== 'play') finishSleep();
+  if (m !== 'play') { finishSleep(); S.fish = null; }                // a cast fishing line comes in when a screen opens
   input.keys.clear(); input.mouseDig = input.digBtn = input.jumpBtn = input.useHeld = false; input.stick = [0, 0];
   if (m === 'play') { openOv(null); lockPointer(); }
   else { if (document.pointerLockElement) document.exitPointerLock(); }
@@ -2302,6 +2595,7 @@ function setMode(m) {
   else if (m === 'market') { renderMarket(); openOv('ovMarket'); }
   else if (m === 'machine') { renderMachine(); openOv('ovMachine'); }
   else if (m === 'ship') { renderShip(); openOv('ovShip'); }
+  else if (m === 'barn') { renderBarn(); openOv('ovBarn'); }
   else if (m === 'help') { S.back = was === 'help' ? S.back : was; openOv('ovHelp'); }
   else if (m === 'title') openOv('ovTitle');
   updateClickHint();
@@ -2313,7 +2607,7 @@ function syncMenu() {
 }
 const confirmBtn = (el, label, ask, fn) => { let armed = 0; el.textContent = label; el.addEventListener('click', () => { if (armed) { clearTimeout(armed); armed = 0; el.textContent = label; fn(); } else { el.textContent = ask; armed = setTimeout(() => { armed = 0; el.textContent = label; }, 3500); } }); };
 $('bPlay').addEventListener('click', () => { audio(); setMode('play'); if (!S.started) { S.started = true; save(); firstHints(); }
-  else if (S.farmIntro || S.craftIntro || S.shopIntro || S.seasonIntro || S.stage6Intro) { let d = 1500; if (S.farmIntro) { farmHints(d); d += 23000; } if (S.craftIntro) { craftHints(d); d += 23000; } if (S.shopIntro) { shopHints(d); d += 25000; } if (S.seasonIntro) { seasonHints(d); d += 26000; } if (S.stage6Intro) stage6Hints(d); S.farmIntro = S.craftIntro = S.shopIntro = S.seasonIntro = S.stage6Intro = false; S.toldCraft = true; save(); } });
+  else if (S.farmIntro || S.craftIntro || S.shopIntro || S.seasonIntro || S.stage6Intro || S.stage7Intro) { let d = 1500; if (S.farmIntro) { farmHints(d); d += 23000; } if (S.craftIntro) { craftHints(d); d += 23000; } if (S.shopIntro) { shopHints(d); d += 25000; } if (S.seasonIntro) { seasonHints(d); d += 26000; } if (S.stage6Intro) { stage6Hints(d); d += 27000; } if (S.stage7Intro) stage7Hints(d); S.farmIntro = S.craftIntro = S.shopIntro = S.seasonIntro = S.stage6Intro = S.stage7Intro = false; S.toldCraft = true; save(); } });
 $('bHow').addEventListener('click', () => setMode('help'));
 confirmBtn($('bNew'), 'New world', 'Tap again: this replaces your saved world', () => { newWorld(); audio(); setMode('play'); firstHints(); });
 $('mResume').addEventListener('click', () => setMode('play'));
@@ -2341,7 +2635,7 @@ function rleDecode(s) { const u = unb64(s), w = new Uint8Array(WX * WY * WZ); le
 // A slot is saved as [item, count] or, for tools, [item, count, water in the can or null, tool level]. Saves from before stage 3 only have the short forms.
 const slotOut = s => !s ? 0 : s.w != null || s.lvl > 0 ? [s.id, s.n, s.w != null ? s.w : null, s.lvl > 0 ? s.lvl : 0] : [s.id, s.n];
 const slotIn = a => { if (!a) return null; const s = { id: a[0], n: a[1] }; if (a[2] != null) s.w = a[2]; if (a[3] > 0) s.lvl = a[3]; return s; };
-function snapshot() { return { v: 6, ship: [...ship], cal0: S.cal0 | 0, mach: [...machines].filter(([i, m]) => m.n > 0).map(([i, m]) => [i, m.in, m.out, m.n, m.ready]), money: S.money, animals: animals.map(a => [a.k, +a.x.toFixed(2), +a.y.toFixed(2), +a.z.toFixed(2), a.fed ? 1 : 0, a.ready ? 1 : 0, +a.hx.toFixed(1), +a.hz.toFixed(1), a.baby | 0]), game: 'jose-hideout-3d', seed: S.seed, time: S.time, spawn: S.spawn, world: rleEncode(), p: [P.x, P.y, P.z, P.yaw, P.pitch], inv: inv.map(slotOut), sel,
+function snapshot() { return { v: 7, barns: [...barns].filter(([i, b]) => b.a.length).map(([i, b]) => [i, b.a.map(x => [x.k, x.fed ? 1 : 0, x.ready ? 1 : 0, x.baby | 0])]), ship: [...ship], cal0: S.cal0 | 0, mach: [...machines].filter(([i, m]) => m.n > 0).map(([i, m]) => [i, m.in, m.out, m.n, m.ready]), money: S.money, animals: animals.map(a => [a.k, +a.x.toFixed(2), +a.y.toFixed(2), +a.z.toFixed(2), a.fed ? 1 : 0, a.ready ? 1 : 0, +a.hx.toFixed(1), +a.hz.toFixed(1), a.baby | 0]), game: 'jose-hideout-3d', seed: S.seed, time: S.time, spawn: S.spawn, world: rleEncode(), p: [P.x, P.y, P.z, P.yaw, P.pitch], inv: inv.map(slotOut), sel,
   farm: { crops: [...crops].map(([i, c]) => [i, c.t, c.d, c.f ? 1 : 0]), rain: !!S.rain, toldWater: !!S.toldWater },
   chests: [...chests].map(([i, c]) => [i, c.map(slotOut)]), toldCraft: !!S.toldCraft,
   active: [...active].map(([i, a]) => [i, Math.round(a.t * 10) / 10, Math.round(a.g)]),
@@ -2371,6 +2665,10 @@ function applySave(o) {
   ship.clear();
   if (o.v >= 6) (o.ship || []).forEach(([id, n]) => { if (ITEMS[id] && SELL[id] && n > 0) ship.set(id, n); });
   else upgradeStage6();                                     // a world saved before stage 6: bars are melted at a furnace now, so Jose gets one
+  barns.clear(); S.fish = null;
+  if (o.v >= 7) (o.barns || []).forEach(([i, list]) => { const Bd = BARNS[world[i]]; if (!Bd) return;
+    const a = list.filter(([k]) => ANI[k] && Bd.kinds.includes(k)).slice(0, Bd.cap).map(([k, fed, ready, baby]) => ({ k, fed: !!fed, ready: !!ready, baby: baby | 0 })); if (a.length) barns.set(i, { a }); });
+  else upgradeStage7();                                     // a world saved before stage 7: Jose gets a fishing rod
   lookSeason = -1; seasonSync();                            // grass colours and the frozen pond follow the date
   updateCoinHud(); resetWorldState();
   let guard = 0; while (hits(P.x, P.y, P.z) && guard++ < 70) P.y += 1;
@@ -2379,7 +2677,7 @@ function resetWorldState() { waterQ.length = 0; decay.length = 0; parts.length =
 function newWorld() {
   S.seed = (Math.random() * 1e9) | 0; S.spawn = generate(S.seed); S.time = 420; inv = new Array(27).fill(null); sel = 0; active.clear(); ents.length = 0; S.toldMud = false; chests.clear(); S.craftIntro = false;
   crops.clear(); S.rain = false; S.lastDay = 0; S.sleepT = 0; S.toldWater = false; $('fade').classList.remove('on'); giveStarterKit();
-  animals.length = 0; S.money = 200; S.shopIntro = false; S.cal0 = 0; S.seasonIntro = false; S.stage6Intro = false; machines.clear(); ship.clear(); seasonSync(); updateCoinHud();
+  animals.length = 0; S.money = 200; S.shopIntro = false; S.cal0 = 0; S.seasonIntro = false; S.stage6Intro = false; S.stage7Intro = false; machines.clear(); ship.clear(); barns.clear(); S.fish = null; seasonSync(); updateCoinHud();
   [P.x, P.y, P.z] = S.spawn; P.yaw = P.bodyYaw = Math.PI; P.pitch = -.15; S.started = true; resetWorldState(); save();
 }
 addEventListener('pagehide', () => save());
@@ -2449,7 +2747,7 @@ function tileIcon(name) {                                       // a picture str
 function mkRow(img, title, sub, btns) {
   const d = document.createElement('div'); d.className = 'mrow'; d.innerHTML = '<img alt=""><span><b></b><small></small></span><div class="bts"></div>';
   d.firstChild.src = img; d.querySelector('b').textContent = title; d.querySelector('small').textContent = sub;
-  for (const [label, fn, off] of btns) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (off ? ' no' : ''); b.textContent = label; b.addEventListener('click', () => { fn(); if (S.mode === 'machine') renderMachine(); else if (S.mode === 'ship') renderShip(); else renderMarket(); if (padSeen) updatePadFocus(); }); d.lastChild.appendChild(b); }
+  for (const [label, fn, off] of btns) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (off ? ' no' : ''); b.textContent = label; b.addEventListener('click', () => { fn(); if (S.mode === 'machine') renderMachine(); else if (S.mode === 'ship') renderShip(); else if (S.mode === 'barn') renderBarn(); else renderMarket(); if (padSeen) updatePadFocus(); }); d.lastChild.appendChild(b); }
   return d;
 }
 function renderMarket() {
@@ -2459,7 +2757,7 @@ function renderMarket() {
   // selling
   head('Sell');
   const sellIds = Object.keys(SELL).map(Number).filter(id => countItem(id) > 0);
-  if (!sellIds.length) { const p = document.createElement('p'); p.className = 'small'; p.textContent = 'Nothing to sell yet. The market buys crops, eggs, milk, wool, truffles, metal bars, wine, preserves and cheese.'; L.appendChild(p); }
+  if (!sellIds.length) { const p = document.createElement('p'); p.className = 'small'; p.textContent = 'Nothing to sell yet. The market buys crops, fish, eggs, milk, wool, truffles, metal bars, wine, preserves, cheese, cloth and flour.'; L.appendChild(p); }
   else {
     const total = sellIds.reduce((s, id) => s + countItem(id) * SELL[id], 0);
     L.appendChild(mkRow(icon(GBAR), 'Sell everything', 'Everything the market buys, all in one go.', [['Sell all (' + total + ')', sellEverything]]));
@@ -2484,8 +2782,8 @@ function renderMarket() {
   for (const r of ups) { const price = upgradeCoins(r);
     L.appendChild(mkRow(icon(r.up, upTo(r)), recipeTitle(r), 'Your ' + LEVEL_NAMES[upTo(r) - 1].toLowerCase() + ' ' + itemName(r.up).toLowerCase() + ' becomes ' + LEVEL_NAMES[upTo(r)].toLowerCase() + '.', [['Pay ' + price, () => buyToolUpgrade(r), S.money < price]])); }
   // animals
-  head('Animals (' + animals.length + ' of ' + MAX_ANIMALS + ')');
-  ANI.forEach((A, k) => L.appendChild(mkRow(tileIcon(A.face), A.name, A.price + ' coins. Feed it hay each day and it gives ' + itemName(A.prod).toLowerCase() + ' next morning, worth ' + SELL[A.prod] + '. You get it as an item: build a fence pen, then hold it and use it inside the pen. Two fed grown ones in one pen can have a baby. Hold Dig on an animal to pick it up again.',
+  head('Animals (' + animalTotal() + ' of ' + MAX_ANIMALS + ')');
+  ANI.forEach((A, k) => L.appendChild(mkRow(tileIcon(A.face), A.name, A.price + ' coins. Feed it hay each day and it gives ' + itemName(A.prod).toLowerCase() + ' next morning, worth ' + SELL[A.prod] + '. You get it as an item: set it down inside a fence pen, or put it in a ' + (k === 0 ? 'coop' : 'barn') + ' (made at the workbench, no fence needed). Two fed grown ones together can have a baby. Hold Dig on an animal in a pen to pick it up again.',
     [['Buy', () => buyAnimal(k), S.money < A.price]])));
   panel.scrollTop = scroll;
 }
@@ -2499,7 +2797,7 @@ function renderMachine() {
   if (!M) { $('mcTitle').textContent = 'Machine'; $('mcInfo').textContent = ''; return; }
   const b = world[i], m = machines.get(i), busy = m && m.n > 0;
   $('mcTitle').textContent = M.name;
-  $('mcInfo').textContent = 'Turns ' + M.what + ' in ' + M.days + (M.days === 1 ? ' day' : ' days') + '. Worth ' + M.mult + ' times as much. Holds ' + M.cap + ' at a time.';
+  $('mcInfo').textContent = M.info || 'Turns ' + M.what + ' in ' + M.days + (M.days === 1 ? ' day' : ' days') + '. Worth ' + M.mult + ' times as much. Holds ' + M.cap + ' at a time.';
   const head = t => { const h = document.createElement('h3'); h.textContent = t; L.appendChild(h); };
   head(busy ? 'Inside' : 'Empty');
   if (busy) {
@@ -2508,12 +2806,12 @@ function renderMachine() {
     else L.appendChild(mkRow(icon(m.out), name, 'Ready in ' + d + (d === 1 ? ' day' : ' days') + '. Each is worth ' + SELL[m.out] + ' coins.', []));
   } else { const p = document.createElement('p'); p.className = 'small'; p.textContent = 'Nothing inside. Load something from your bag.'; L.appendChild(p); }
   head('Load from your bag');
-  const ids = b === B.PRESS ? [MILK] : CROPS.map((c, ci) => vegOf(ci)), have = ids.filter(id => countItem(id) > 0);
-  if (!have.length) { const p = document.createElement('p'); p.className = 'small'; p.textContent = b === B.PRESS ? 'You have no milk. Feed a cow and collect its milk in the morning.' : 'You have no crops. Harvest some, then bring them here.'; L.appendChild(p); }
+  const ids = M.ids ? M.ids() : b === B.PRESS ? [MILK] : CROPS.map((c, ci) => vegOf(ci)), have = ids.filter(id => countItem(id) > 0);
+  if (!have.length) { const p = document.createElement('p'); p.className = 'small'; p.textContent = M.empty || (b === B.PRESS ? 'You have no milk. Feed a cow and collect its milk in the morning.' : 'You have no crops. Harvest some, then bring them here.'); L.appendChild(p); }
   const room = M.cap - (busy ? m.n : 0), blocked = busy && (machReady(m));
   for (const id of have) { const n = countItem(id), k = Math.min(n, room), out = machMakes(b, id), same = !busy || m.in === id;
     const go = cnt => () => { const r = loadMachine(i, id, cnt); if (typeof r === 'string') toast(r, 2.4); else toast('Loaded ' + r + ' ' + itemName(id).toLowerCase() + '.', 1.6); };
-    L.appendChild(mkRow(icon(id), itemName(id) + ' \u00d7' + n, 'Makes ' + itemName(out).toLowerCase() + ', worth ' + SELL[out] + ' each (the ' + (b === B.PRESS ? 'milk' : 'crop') + ' sells for ' + SELL[id] + ').',
+    L.appendChild(mkRow(icon(id), itemName(id) + ' \u00d7' + n, 'Makes ' + itemName(out).toLowerCase() + ', worth ' + SELL[out] + ' each (the ' + (M.inName || (b === B.PRESS ? 'milk' : 'crop')) + ' sells for ' + SELL[id] + ').',
       [['Load 1', go(1), blocked || !same || room < 1], k > 1 ? ['Load ' + k, go(k), blocked || !same] : null].filter(Boolean))); }
   panel.scrollTop = scroll;
 }
@@ -2525,23 +2823,55 @@ function openShip() { setMode('ship'); }
 function renderShip() {
   const panel = $('ovShip').firstElementChild, scroll = panel.scrollTop, L = $('shList'); L.innerHTML = '';
   const n = shipCount();
-  $('shInfo').textContent = n ? n + (n === 1 ? ' thing is' : ' things are') + ' in the box. It pays ' + coinText(shipValue()) + ' at midnight.' : 'The box is empty. Whatever you put in is paid for at midnight.';
+  $('shInfo').textContent = n ? n + (n === 1 ? ' thing is' : ' things are') + ' in the box. It pays ' + coinText(shipValue()) + ' at midnight, ' + Math.round(SHIP_BONUS * 100) + '% more than the market.' : 'The box is empty. Whatever you put in is paid for at midnight, ' + Math.round(SHIP_BONUS * 100) + '% more than the market pays.';
   const head = t => { const h = document.createElement('h3'); h.textContent = t; L.appendChild(h); };
   const note = t => { const p = document.createElement('p'); p.className = 'small'; p.textContent = t; L.appendChild(p); };
   head('In the box');
   if (!n) note('Nothing yet.');
-  for (const [id, c] of ship) L.appendChild(mkRow(icon(id), itemName(id) + ' \u00d7' + c, SELL[id] + ' coins each, ' + c * SELL[id] + ' in all', [['Take back 1', () => shipTake(id, false)], c > 1 ? ['Take back all', () => shipTake(id, true)] : null].filter(Boolean)));
+  for (const [id, c] of ship) L.appendChild(mkRow(icon(id), itemName(id) + ' \u00d7' + c, shipPrice(id) + ' coins each, ' + c * shipPrice(id) + ' in all', [['Take back 1', () => shipTake(id, false)], c > 1 ? ['Take back all', () => shipTake(id, true)] : null].filter(Boolean)));
   head('Your bag');
   const ids = Object.keys(SELL).map(Number).filter(id => countItem(id) > 0);
-  if (!ids.length) note('You have nothing the box takes. It takes the same things as the market: crops, eggs, milk, wool, truffles, bars, wine, preserves and cheese.');
+  if (!ids.length) note('You have nothing the box takes. It takes the same things as the market: crops, fish, eggs, milk, wool, truffles, bars, wine, preserves, cheese, cloth and flour.');
   else {
-    const total = ids.reduce((s, id) => s + countItem(id) * SELL[id], 0);
+    const total = ids.reduce((s, id) => s + countItem(id) * shipPrice(id), 0);
     L.appendChild(mkRow(icon(B.SHIPBOX), 'Ship everything', 'All of it at once, worth ' + total + ' coins.', [['Ship all (' + total + ')', shipPutAll]]));
     for (const id of ids) { const c = countItem(id);
-      L.appendChild(mkRow(icon(id), itemName(id) + ' \u00d7' + c, SELL[id] + ' coins each', [['Put in 1', () => shipPut(id, false)], c > 1 ? ['Put in all (' + c * SELL[id] + ')', () => shipPut(id, true)] : null].filter(Boolean))); } }
+      L.appendChild(mkRow(icon(id), itemName(id) + ' \u00d7' + c, shipPrice(id) + ' coins each', [['Put in 1', () => shipPut(id, false)], c > 1 ? ['Put in all (' + c * shipPrice(id) + ')', () => shipPut(id, true)] : null].filter(Boolean))); } }
   panel.scrollTop = scroll;
 }
 $('shClose').addEventListener('click', () => setMode('play'));
+
+// ------------------------------------------------------------------ stage 7: the coop and barn screen
+// Use a coop or barn with an empty hand to open it. Feed everyone, collect what they made, take an animal out or put one in. The rules are in 05g_stage7.js.
+function renderBarn() {
+  const i = S.barn, Bd = BARNS[world[i]], L = $('baList'), panel = $('ovBarn').firstElementChild, scroll = panel.scrollTop; L.innerHTML = '';
+  if (!Bd) { $('baTitle').textContent = 'Barn'; $('baInfo').textContent = ''; return; }
+  const a = barnAnimals(i), name = barnName(i);
+  $('baTitle').textContent = Bd.name;
+  $('baInfo').textContent = 'Holds ' + Bd.cap + ' ' + Bd.what + '. They are safe inside, so no fence is needed. Feed them hay each day and collect what they make in the morning. The farm holds ' + MAX_ANIMALS + ' animals in all (' + animalTotal() + ' now).';
+  const head = t => { const h = document.createElement('h3'); h.textContent = t; L.appendChild(h); };
+  const note = t => { const p = document.createElement('p'); p.className = 'small'; p.textContent = t; L.appendChild(p); };
+  head('Inside (' + a.length + ' of ' + Bd.cap + ')');
+  if (!a.length) note('Nobody lives here yet. Put an animal in from your bag below, or hold one and use the ' + name + '.');
+  else {
+    const hungry = a.filter(x => !(x.baby > 0) && !x.fed && !x.ready).length, ready = a.filter(x => x.ready).length, hay = countItem(HAY), feedN = Math.min(hungry, hay);
+    L.appendChild(mkRow(icon(HAY), 'Feed everyone', hungry ? hungry + (hungry === 1 ? ' is hungry.' : ' are hungry.') + ' One hay each, and you have ' + hay + '.' : 'Nobody is hungry.',
+      [['Feed ' + feedN, () => { const n = barnFeed(i); if (n) toast('Fed ' + n + (n === 1 ? ' animal.' : ' animals.') + ' They will have something tomorrow morning.', 2.6); }, !feedN]]));
+    const first = a.find(x => x.ready);
+    L.appendChild(mkRow(icon(ANI[(first || a[0]).k].prod), 'Collect everything', ready ? ready + ' ready: ' + (Bd.kinds.length === 1 ? 'eggs' : 'milk, wool and truffles') + ' go into your bag.' : 'Nothing is ready yet.',
+      [['Collect ' + ready, () => { barnCollect(i); }, !ready]]));
+    a.forEach((x, j) => { const A = ANI[x.k], baby = x.baby > 0;
+      const state = baby ? 'Baby ' + A.kid + '. Grown up in ' + x.baby + (x.baby === 1 ? ' night.' : ' nights.') : x.ready ? 'Has ' + itemName(A.prod).toLowerCase() + ' ready.' : x.fed ? 'Fed. Back tomorrow.' : 'Hungry.';
+      L.appendChild(mkRow(tileIcon(A.face), baby ? A.kid[0].toUpperCase() + A.kid.slice(1) : A.name, state, [['Take out', () => { barnTake(i, j); }, baby]])); });
+  }
+  head('Your bag');
+  const ids = ANI.filter((A, k) => Bd.kinds.includes(k)).map(A => A.item).filter(id => countItem(id) > 0);
+  if (!ids.length) note('You have no ' + Bd.what + ' with you. Buy some at the market.');
+  for (const id of ids) { const A = ANI[animalOfItem(id)], n = countItem(id);
+    L.appendChild(mkRow(tileIcon(A.face), A.name + (n > 1 ? ' \u00d7' + n : ''), 'Put it inside the ' + name + '.', [['Put in', () => { barnPut(i, inv.findIndex(s => s && s.id === id)); }, a.length >= Bd.cap]])); }
+  panel.scrollTop = scroll;
+}
+$('baClose').addEventListener('click', () => setMode('play'));
 
 // ------------------------------------------------------------------ keyboard and mouse
 let locked = false, lockWorked = false, dragMode = false, lastTouch = 0;
@@ -2560,7 +2890,7 @@ addEventListener('keydown', e => {
     input.keys.add(c);
     if (c.startsWith('Digit')) { const n = +c.slice(5); if (n >= 1 && n <= 9) selectSlot(n - 1); }
     else if (c === 'KeyE' || c === 'KeyI') setMode('bag'); else if (c === 'KeyC' && !e.repeat) openCraft(false); else if (c === 'KeyV' && !e.repeat) toggleView(); else if (c === 'KeyF' && !e.repeat) placeBlock(); else if (c === 'Escape' || c === 'KeyP') setMode('menu');
-  } else if (S.mode === 'bag' || S.mode === 'chest' || S.mode === 'market' || S.mode === 'machine' || S.mode === 'ship') { if (c === 'KeyE' || c === 'KeyI' || c === 'Escape') setMode('play'); }
+  } else if (S.mode === 'bag' || S.mode === 'chest' || S.mode === 'market' || S.mode === 'machine' || S.mode === 'ship' || S.mode === 'barn') { if (c === 'KeyE' || c === 'KeyI' || c === 'Escape') setMode('play'); }
   else if (S.mode === 'craft') { if (c === 'KeyE' || c === 'KeyI' || c === 'KeyC' || c === 'Escape') setMode('play'); }
   else if (S.mode === 'menu') { if (c === 'Escape') setMode('play'); }
   else if (S.mode === 'help') { if (c === 'Escape') setMode(S.back || 'title'); }
@@ -2633,7 +2963,7 @@ function pollPad(dt) {
       if (edge(12)) mv = slot ? -9 : -1; if (edge(13)) mv = slot ? 9 : 1; if (edge(14)) mv = -1; if (edge(15)) mv = 1;
       if (mv) { if (cur && cur.type === 'range' && (edge(14) || edge(15))) { cur.value = +cur.value + (edge(15) ? .1 : -.1); cur.dispatchEvent(new Event('input')); } else padFocus = clamp(padFocus + mv, 0, f.length - 1); updatePadFocus(); }
       if (edge(0) && cur) cur.click(); }
-    if (edge(1) || edge(9) || ((S.mode === 'bag' || S.mode === 'chest') && edge(2))) { if (S.mode === 'bag' || S.mode === 'menu' || S.mode === 'craft' || S.mode === 'chest' || S.mode === 'market' || S.mode === 'machine' || S.mode === 'ship') setMode('play'); else if (S.mode === 'help') setMode(S.back || 'title'); }
+    if (edge(1) || edge(9) || ((S.mode === 'bag' || S.mode === 'chest') && edge(2))) { if (S.mode === 'bag' || S.mode === 'menu' || S.mode === 'craft' || S.mode === 'chest' || S.mode === 'market' || S.mode === 'machine' || S.mode === 'ship' || S.mode === 'barn') setMode('play'); else if (S.mode === 'help') setMode(S.back || 'title'); }
   }
   for (let i = 0; i < now.length; i++) padPrev[i] = now[i];
 }
@@ -2651,7 +2981,7 @@ function step(dt) {
     updatePlayer(dt); computeCam(tt);
     S.target = raycast(S.eye[0], S.eye[1], S.eye[2], S.dir[0], S.dir[1], S.dir[2], 5);
     useCool -= dt; if ((input.useHeld || input.padUse) && useCool <= 0 && inv[sel] && (inv[sel].id === HOE || inv[sel].id === CAN)) { placeBlock(); useCool = .2; }   // hold to keep tilling or watering
-    updateDig(dt); waterTick(dt); decayTick(dt); lightTick(); entTick(dt); animalTick(dt); animJose(dt);
+    updateDig(dt); waterTick(dt); decayTick(dt); lightTick(); entTick(dt); animalTick(dt); fishTick(dt); animJose(dt);
     const aim = aimText(); if (aim !== aimShown) { aimShown = aim; $('aim').textContent = aim; }
     growAcc += dt; if (growAcc >= .5) { growTick(growAcc); growAcc = 0; }
     saveAcc += dt; if (saveAcc > 40) { saveAcc = 0; save(); }
@@ -2670,6 +3000,8 @@ window.__jose = { S, P, B, get, setBlock, get inv() { return inv; }, step: n => 
   T, cropTileName, breakBlock, waterInSight, machineAim, aimText, clockText, clockSub, grassDrop, xyzOf, spillMachine, machinesNewDay, seasonLook, hits, itemName,
   FERT, WOOL, TRUFFLE, FERT_PRICE, BAG_STEPS, BIRTH_CHANCE, GROW_NIGHTS, MAX_ANIMALS, ship, shipCount, shipValue, shipPut, shipPutAll, shipTake, shipPay, openShip, renderShip, fertUse, buyFert, bagStep, buyBag, upgradeCoins, upgradeRecipes, buyToolUpgrade,
   upgradeStage6, animalOfItem, nearFurnace, nearBench, renderMarket, renderCraft, get births() { return births; }, upTo, recipeTitle, newAnimal,
+  ROD, CLOTH, FLOUR, FISH0, FISH, FISH_WAIT, BITE_WINDOW, SHIP_BONUS, MILL_CROPS, BARNS, isBarnB, barns, barnAnimals, barnTotal, animalTotal, barnPut, barnFeed, barnCollect, barnTake, barnUse, barnAim, barnsNewDay, spillBarn, renderBarn, upgradeStage7,
+  waterAim, rodUse, fishTick, fishCatch, pickFish, fishLine, shipPrice,
   setSeason: (si, day) => { S.cal0 = S.lastDay - (si * SEASON_LEN + (day || 1) - 1); seasonSync(); }, get money() { return S.money; }, set money(v) { S.money = v; updateCoinHud(); } };
 
 // ------------------------------------------------------------------ start

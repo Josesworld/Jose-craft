@@ -1,6 +1,6 @@
 // Phone test: the game inside a sandboxed iframe on a phone-sized touch screen.
 // A sandboxed iframe (no allow-same-origin) is what some phone apps and file previews use. In it, localStorage and navigator.getGamepads() throw errors,
-// which is what crashed stage 4 on a phone. This test plays stage 6 there: tap Play, seasons, snow, market, machine screen, furnace, shipping box, bigger bag. No page error is allowed.
+// which is what crashed stage 4 on a phone. This test plays stages 6 and 7 there: tap Play, seasons, snow, market, machine screen, furnace, shipping box, bigger bag, fishing, coop screen. No page error is allowed.
 // Run with: node tests/phone.js   (needs Playwright and Chrome, like the other tests). Screenshots go to $SHOTS.
 const { chromium } = require(process.env.PLAYWRIGHT || '/opt/npm-tools/node_modules/playwright');
 const path = require('path'), fs = require('fs'), OUT = process.env.SHOTS || require('os').tmpdir();
@@ -27,9 +27,11 @@ const check = (name, ok, extra) => { if (ok) pass++; else fail++; console.log((o
   const ev = (fn, arg) => fr.evaluate(fn, arg);
   // a finger tap: find the button where it is right now, touch its centre, and if the game did not react (a late layout shift can move things) look again and tap again, like a person would
   const finger = async (sel, text, done) => { for (let k = 0; k < 4; k++) { await p.waitForTimeout(250);
-      const r = await ev(([sel, text]) => { const b = [...document.querySelectorAll(sel)].find(x => !text || x.textContent === text); if (!b) return null; b.scrollIntoView({ block: 'nearest' }); const q = b.getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2]; }, [sel, text]);
+      if (k > 0 && await fr.evaluate(done).catch(() => false)) return k;                       // an earlier tap was handled late (the software renderer is slow): it worked
+      const r = await ev(([sel, text]) => { const b = [...document.querySelectorAll(sel)].find(x => !text || x.textContent === text); if (!b) return null; b.scrollIntoView({ block: 'center' }); const q = b.getBoundingClientRect(); return [
+        q.x + q.width / 2, q.y + q.height / 2]; }, [sel, text]);
       if (!r) continue; await p.touchscreen.tap(r[0], r[1]);
-      try { await fr.waitForFunction(done, null, { timeout: 2500 }); return k + 1; } catch (e) { } } return 0; };
+      try { await fr.waitForFunction(done, null, { timeout: 6000 }); return k + 1; } catch (e) { } } return (await fr.evaluate(done).catch(() => false)) ? 4 : 0; };
 
   const env = await ev(() => { const o = {}; try { localStorage.getItem('x'); o.storage = 'works'; } catch (e) { o.storage = e.name; } try { navigator.getGamepads(); o.pads = 'works'; } catch (e) { o.pads = e.name; }
     const c = document.createElement('canvas').getContext('webgl'); o.highp = c ? (c.getShaderPrecisionFormat(c.FRAGMENT_SHADER, c.HIGH_FLOAT) || {}).precision : null; o.maxTex = c ? c.getParameter(c.MAX_TEXTURE_SIZE) : null; return o; });
@@ -83,7 +85,6 @@ const check = (name, ok, extra) => { if (ok) pass++; else fail++; console.log((o
   check('shipping box screen fits the phone and has Put in buttons', sh.open && sh.w <= sh.vw && sh.btns.includes('Put in 1'), sh);
   const tsh = await finger('#shList button', 'Put in 1', () => window.__jose.ship.size >= 1);
   check('tapping Put in 1 with a finger moves an egg into the box', (await ev(() => { const J = window.__jose; return J.ship.get(J.EGG) + ':' + J.countItem(J.EGG); })) === '1:2', { taps: tsh });
-  await p.screenshot({ path: path.join(OUT, 'phone-ship.png') });
   await finger('#shClose', null, () => window.__jose.S.mode === 'play');
   await ev(() => { const J = window.__jose; J.money = 2000; J.openMarket(); });
   const tbag = await finger('#mkList button', 'Buy (500)', () => window.__jose.inv.length === 36);
@@ -92,14 +93,40 @@ const check = (name, ok, extra) => { if (ok) pass++; else fail++; console.log((o
   await finger('#tBag', null, () => window.__jose.S.mode === 'bag');
   const bag = await ev(() => { const g = document.getElementById('bagGrid'), r = document.querySelector('#ovBag .panel').getBoundingClientRect(); return { slots: g.children.length, w: Math.round(r.width), vw: innerWidth, hot: [...g.children].filter(c => c.classList.contains('hot')).length }; });
   check('the bag screen shows 36 slots (4 rows and the hotbar) and fits the phone', bag.slots === 36 && bag.hot === 9 && bag.w <= bag.vw, bag);
-  await p.screenshot({ path: path.join(OUT, 'phone-bag.png') });
   await finger('#bagClose', null, () => window.__jose.S.mode === 'play');
+
+  // stage 7 by finger: cast the fishing line with the Use button, reel in a fish, then the coop screen (collect, take out)
+  await ev(() => { const J = window.__jose, B = J.B; J.setSeason(0, 3); J.S.rain = false; J.setMode('play'); J.step(3); J.inv.fill(null); J.addItem(J.ROD, 1); J.selectSlot(0); J.S.fish = null;
+    let gy = 40; while (gy > 5 && !J.BD[J.get(74, gy, 61)].solid) gy--; J.P.x = 74.5; J.P.z = 61.5; J.P.y = gy + 1; J.P.vy = 0; J.opts.third = false; J.step(4);
+    const e = [J.P.x, J.P.y + 1.62, J.P.z], dx = 74.5 - e[0], dy = 22.9 - e[1], dz = 67.5 - e[2]; J.P.yaw = Math.atan2(dx, dz); J.P.pitch = Math.atan2(dy, Math.hypot(dx, dz)); J.step(3); });
+  const aimW = await ev(() => { const J = window.__jose, w = J.waterAim(9); return { water: !!w, ice: !!(w && w.ice), label: J.aimText(), ground: J.P.y }; });
+  check('on the phone the pond is in reach of the rod', aimW.water && !aimW.ice, aimW);
+  const tcast = await finger('#tPlace', null, () => { const f = window.__jose.S.fish; return !!f; });
+  const cast = await ev(() => { const f = window.__jose.S.fish; return f ? { phase: f.phase, sea: f.sea, toast: document.getElementById('toast').textContent } : null; });
+  check('tapping Use with a finger casts the line into the pond', cast && cast.sea === false, { ...cast, taps: tcast });
+  await ev(() => { const f = window.__jose.S.fish; if (f) { f.phase = 1; f.bt = 60; } });                          // the bite itself is timed in tests/stage7.js; here the finger only has to reel it in
+  const trel = await finger('#tPlace', null, () => { const J = window.__jose; return !J.S.fish && J.FISH.some((F, i) => J.countItem(J.FISH0 + i) > 0); });
+  const rel = await ev(() => { const J = window.__jose; return { fish: J.FISH.map((F, i) => J.countItem(J.FISH0 + i)).join(), toast: document.getElementById('toast').textContent }; });
+  check('tapping Use at the bite reels in a fish', /You caught a/.test(rel.toast) && rel.fish.split(',').some(n => +n > 0), { ...rel, taps: trel });
+
+  await ev(() => { const J = window.__jose, B = J.B; J.setMode('play'); J.S.fish = null; J.setBlock(58, 23, 60, B.COOP); const i = J.idx(58, 23, 60); J.barns.clear(); J.inv.fill(null);
+    J.barns.set(i, { a: [{ k: 0, fed: false, ready: true, baby: 0 }, { k: 0, fed: false, ready: true, baby: 0 }, { k: 0, fed: false, ready: false, baby: 0 }] }); J.S.barn = i; J.setMode('barn'); });
+  const bn = await ev(() => { const r = document.querySelector('#ovBarn .panel').getBoundingClientRect(); return { w: Math.round(r.width), vw: innerWidth, open: document.getElementById('ovBarn').classList.contains('open'), title: document.getElementById('baTitle').textContent,
+    btns: [...document.querySelectorAll('#baList button')].map(b => b.textContent) }; });
+  check('coop screen opens on the phone, fits, and has Collect and Take out buttons', bn.open && bn.w <= bn.vw && bn.title === 'Coop' && bn.btns.includes('Collect 2') && bn.btns.includes('Take out'), bn);
+  const tco = await finger('#baList button', 'Collect 2', () => window.__jose.countItem(window.__jose.EGG) === 2);
+  check('tapping Collect 2 with a finger puts the 2 eggs in the bag', (await ev(() => window.__jose.countItem(window.__jose.EGG))) === 2, { taps: tco });
+  const tto = await finger('#baList button', 'Take out', () => window.__jose.barnAnimals(window.__jose.idx(58, 23, 60)).length === 2);
+  check('tapping Take out with a finger gives a hen back as an item', (await ev(() => { const J = window.__jose; return J.barnAnimals(J.idx(58, 23, 60)).length === 2 && J.countItem(115) === 1; })), { taps: tto });
+  await finger('#baClose', null, () => window.__jose.S.mode === 'play');
+  check('tapping Close returns to the game from the coop screen', (await ev(() => window.__jose.S.mode)) === 'play');
+  await ev(() => { const J = window.__jose; J.barns.clear(); J.setBlock(58, 23, 60, J.B.AIR); J.inv.fill(null); });
 
   // a 10 minute stretch of play: all four seasons in a row, frames the whole way
   const run = await ev(() => { const J = window.__jose; J.setSeason(0, 1); let n = 0; for (let d = 0; d < 41; d++) { J.S.time = (J.S.lastDay + 1) * 1440 + 400; J.checkNewDay(true); J.step(2); n++; } return { days: n, date: J.seasonDate(J.S.lastDay), year: J.calNow().y }; });
   check('a whole year (41 days, every season change) runs without errors', run.days === 41 && run.date === 'Spring 2' && run.year === 2, run);
 
-  // pictures for a human to look at. They are taken last: in this emulation a screenshot can leave the touch coordinates slightly off for the taps that follow.
+  // pictures for a human to look at. They are taken last: in this emulation a screenshot leaves the touch coordinates at half scale for every tap that follows, so no tap may come after one.
   await ev(() => { const J = window.__jose; J.setMode('play'); J.setSeason(0, 3); J.S.rain = false; J.S.time = Math.floor(J.S.time / 1440) * 1440 + 11 * 60; J.P.x = 56.5; J.P.z = 66.5; J.P.y = 23; J.P.yaw = Math.PI; J.P.pitch = -.3; J.step(30); });
   await p.screenshot({ path: path.join(OUT, 'phone-spring.png') });
   await ev(() => { const J = window.__jose; J.setSeason(3, 4); J.S.rain = true; J.P.x = 74.5; J.P.z = 60.5; J.P.yaw = 0; J.P.pitch = -.4; J.step(40); });
@@ -108,6 +135,18 @@ const check = (name, ok, extra) => { if (ok) pass++; else fail++; console.log((o
   await p.screenshot({ path: path.join(OUT, 'phone-market.png') });
   await ev(() => { const J = window.__jose; J.setMode('play'); J.inv.fill(null); J.addItem(J.vegOf(4), 5); J.addItem(J.vegOf(11), 2); J.machines.clear(); J.openMachine(62, 23, 62); });
   await p.screenshot({ path: path.join(OUT, 'phone-machine.png') });
+
+  await ev(() => { const J = window.__jose; J.setMode('play'); J.inv.fill(null); J.addItem(J.EGG, 3); J.addItem(J.MILK, 2); J.shipPutAll(); J.addItem(J.WOOL, 2); J.openShip(); });
+  await p.screenshot({ path: path.join(OUT, 'phone-ship.png') });
+  await ev(() => { const J = window.__jose; J.setMode('play'); J.inv.fill(null); J.addItem(J.B.STONE, 99); J.addItem(J.vegOf(4), 7); J.setMode('bag'); });
+  await p.screenshot({ path: path.join(OUT, 'phone-bag.png') });
+  await ev(() => { const J = window.__jose; J.setMode('play'); J.inv.fill(null); J.addItem(J.ROD, 1); J.selectSlot(0); J.S.fish = null; J.setSeason(0, 3); J.S.rain = false;
+    let gy = 40; while (gy > 5 && !J.BD[J.get(74, gy, 61)].solid) gy--; J.P.x = 74.5; J.P.z = 61.5; J.P.y = gy + 1; J.P.vy = 0; J.opts.third = false; J.step(4);
+    const e = [J.P.x, J.P.y + 1.62, J.P.z], dx = 74.5 - e[0], dy = 22.9 - e[1], dz = 67.5 - e[2]; J.P.yaw = Math.atan2(dx, dz); J.P.pitch = Math.atan2(dy, Math.hypot(dx, dz)); J.step(3); J.placeBlock(); J.S.fish.wait = 99; J.step(30); });
+  await p.screenshot({ path: path.join(OUT, 'phone-fishing.png') });
+  await ev(() => { const J = window.__jose, B = J.B; J.setMode('play'); J.S.fish = null; J.setBlock(58, 23, 60, B.COOP); const i = J.idx(58, 23, 60); J.barns.clear();
+    J.barns.set(i, { a: [{ k: 0, fed: false, ready: true, baby: 0 }, { k: 0, fed: false, ready: true, baby: 0 }, { k: 0, fed: false, ready: false, baby: 0 }] }); J.S.barn = i; J.setMode('barn'); });
+  await p.screenshot({ path: path.join(OUT, 'phone-coop.png') });
 
   console.log('\nerrors:', errs.length ? errs : 'none'); check('no page errors on the phone', errs.length === 0);
   console.log(`\n${pass} passed, ${fail} failed`);

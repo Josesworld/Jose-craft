@@ -43,7 +43,7 @@ function buyAnimal(k) {                                       // an animal is bo
 function placeAnimal(it, tg) {                                // set a bought animal down on the block Jose is aiming at
   const k = animalOfItem(it.id), A = ANI[k];
   if (!tg) { toast('Aim at the ground inside your pen and use it.', 2.4); return; }
-  if (animals.length >= MAX_ANIMALS) { toast('Your farm is full (' + MAX_ANIMALS + ' animals).', 2.4); return; }
+  if (animalTotal() >= MAX_ANIMALS) { toast('Your farm is full (' + MAX_ANIMALS + ' animals).', 2.4); return; }
   const into = tg.b === B.TALLGRASS || tg.b === B.FLOWER, x = (into ? tg.x : tg.x + tg.nx) + .5, y = into ? tg.y : tg.y + tg.ny, z = (into ? tg.z : tg.z + tg.nz) + .5;
   if (animalHits(k, x, y, z) || (tg.ny < 1 && !into)) { toast('No room there. Aim at open ground.', 2.4); return; }
   animals.push(newAnimal(k, x, y, z)); it.n--; if (it.n <= 0) inv[sel] = null; renderHotbar(); placeSound(B.GRASS); P.punch = .25;
@@ -92,7 +92,7 @@ function animalsNewDay() {
   births = [];
   for (const a of animals) if (a.baby > 0) a.baby--;                                       // babies grow up (the ones born tonight start below, so they are not aged at once)
   for (let k = 0; k < ANI.length; k++) {                                                   // two grown, fed animals of one kind in the same pen: maybe a baby
-    if (animals.length >= MAX_ANIMALS) break;
+    if (animalTotal() >= MAX_ANIMALS) break;
     const fed = animals.filter(a => a.k === k && !(a.baby > 0) && a.fed); let pair = null;
     for (let i = 0; i < fed.length && !pair; i++) for (let j = i + 1; j < fed.length; j++) if (Math.hypot(fed[i].x - fed[j].x, fed[i].z - fed[j].z) <= 8) { pair = [fed[i], fed[j]]; break; }
     if (!pair || Math.random() >= BIRTH_CHANCE) continue;

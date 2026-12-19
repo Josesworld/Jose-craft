@@ -44,6 +44,10 @@ function render(tt) {
   for (const a of animals) if (Math.hypot(a.x - cam[0], a.z - cam[2]) < ffar + 10) drawAnimal(a, tt);
   for (const [i, m] of machines) if (machReady(m) && world[i] !== B.AIR) { const p = xyzOf(i); if (Math.hypot(p[0] - cam[0], p[2] - cam[2]) > 40) continue;       // a finished machine shows what is inside, floating above it
     const mm = M4(); mT(mm, p[0] + .5, p[1] + 1.45 + Math.sin(tt * 2.2 + i) * .08, p[2] + .5); mRY(mm, tt * 1.5); mS(mm, .36, .36, .36); drawM(itemMesh(m.out), mm); }
+  const fl = S.mode === 'play' ? fishLine(tt) : null;                                      // the fishing float and the line to it
+  if (fl) { const m = M4(); mT(m, fl.bob[0], fl.bob[1], fl.bob[2]); mS(m, .22, .22, .22); drawM(bobberVB, m);
+    const [u0, u1, v0, v1] = uvOf(T.white), u = (u0 + u1) / 2, v = (v0 + v1) / 2;
+    fishLineVB = upload([fl.tip[0], fl.tip[1], fl.tip[2], u, v, 1, fl.bob[0], fl.bob[1] + .1, fl.bob[2], u, v, 1], fishLineVB); drawM(fishLineVB, IDENT, gl.LINES); }
   for (const p of parts) { const m = M4(); mT(m, p.x, p.y, p.z); mS(m, .11, .11, .11); drawM(partMesh(p.b), m); }
   if (S.mode === 'title' || (opts.third && S.camDist > .8)) drawJose(tt);
   // what Jose is pointing at

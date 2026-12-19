@@ -3,10 +3,11 @@
 // Data and pictures are in 02f_stage6.js, the shipping screen is in 07e_ship_ui.js. Animal breeding is in 05d_market.js (animalsNewDay),
 // the furnace in 05c_craft.js (whyNot) and 07b_craft_ui.js (the crafting screen).
 
-// ---- the shipping box. Things put in any shipping box wait in one shared pool and are paid for at the next midnight, at the market's prices.
+// ---- the shipping box. Things put in any shipping box wait in one shared pool and are paid for at the next midnight, at the market's prices plus a bonus (stage 7).
 const ship = new Map();                                         // item number -> how many are waiting
 const shipCount = () => { let n = 0; for (const v of ship.values()) n += v; return n; };
-const shipValue = () => { let t = 0; for (const [id, n] of ship) t += n * (SELL[id] || 0); return t; };
+const shipPrice = id => Math.round((SELL[id] || 0) * (1 + SHIP_BONUS));      // stage 7: the box pays a little more than the market (SHIP_BONUS in 02g_stage7.js)
+const shipValue = () => { let t = 0; for (const [id, n] of ship) t += n * shipPrice(id); return t; };
 function shipPut(id, all) {                                     // from the bag into the box. Returns how many went in
   const have = countItem(id), n = all ? have : Math.min(1, have); if (!n || !SELL[id]) return 0;
   takeItem(id, n); ship.set(id, (ship.get(id) || 0) + n); renderHotbar(); pickupSound(); return n;
@@ -20,7 +21,7 @@ function shipTake(id, all) {                                    // changed your 
 function shipPay() {                                            // at midnight. Returns the news, or '' if the box was empty
   const n = shipCount(), total = shipValue(); if (!n) return '';
   ship.clear(); addMoney(total); coinSound();
-  return 'The shipping box paid ' + coinText(total) + ' for ' + n + (n === 1 ? ' thing.' : ' things.');
+  return 'The shipping box paid ' + coinText(total) + ' for ' + n + (n === 1 ? ' thing' : ' things') + ', including a ' + Math.round(SHIP_BONUS * 100) + '% bonus.';
 }
 
 // ---- fertiliser: use it on a young plant and, if the soil is watered, the plant grows 2 days in one night (once)

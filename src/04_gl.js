@@ -171,6 +171,8 @@ const seaVB = (() => { const a = [], [u0, u1, v0, v1] = uvOf(T.sea), u = (u0 + u
 const lineVB = (() => { const a = [], [u0, u1, v0, v1] = uvOf(T.black), u = (u0 + u1) / 2, v = (v0 + v1) / 2, lo = -.004, hi = 1.004, P8 = [];
   for (let i = 0; i < 8; i++) P8.push([i & 1 ? hi : lo, i & 2 ? hi : lo, i & 4 ? hi : lo]);
   for (const [i, j] of [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]]) a.push(...P8[i], u, v, 1, ...P8[j], u, v, 1); return upload(a); })();
+const bobberVB = upload(boxArr([], -.5, -.5, -.5, .5, .5, .5, 'bobber'));        // the fishing float (stage 7)
+let fishLineVB = null;                                                           // the line from the rod to the float, rebuilt every frame while fishing
 const crackVB = [0, 1, 2, 3, 4].map(s => upload(boxArr([], -.002, -.002, -.002, 1.002, 1.002, 1.002, 'crack' + s)));
 // rain: short falling streaks inside a box round the camera (drawn twice, one box above the other, so it can loop)
 const rainVB = (() => { const a = [], r = mulberry32(5), [u0, u1, v0, v1] = uvOf(T.white), u = (u0 + u1) / 2, v = (v0 + v1) / 2;

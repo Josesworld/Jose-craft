@@ -176,6 +176,7 @@ function breakBlock(x, y, z) {
   if (b === B.CHEST) dropChest(x, y, z);                                                   // whatever was inside spills out
   if (b === B.ICE) { setBlock(x, y, z, B.WATER); spawnParticles(x, y, z, b, 10); digSound(b, true); return; }      // a hole in the ice: the pond underneath is still there
   if (isMachine(b)) spillMachine(x, y, z);                                                 // a machine that is broken gives back what is inside it
+  if (isBarnB(b)) spillBarn(x, y, z);                                                      // so does a coop or barn: the animals and what they made come back
   setBlock(x, y, z, B.AIR); spawnParticles(x, y, z, b); digSound(b, true);
   let drop = d.drop; if (b === B.LEAVES && Math.random() < .2) drop = B.SAPLING;
   if (b === B.TALLGRASS) drop = grassDrop();                                               // long grass gives hay, and sometimes hides a seed
@@ -190,6 +191,7 @@ function placeBlock() {
   const tg = S.target, it = inv[sel];
   const an = pickAnimal(tg ? tg.t + .3 : 5);                                              // an animal in front of whatever is behind it
   if (an) { animalUse(an, it); return; }
+  if (it && it.id === ROD && (S.fish || waterAim(FISH_REACH))) { rodUse(it, tg); return; }          // a rod aimed at water casts, whatever lies behind the water
   if (tg && tg.b === B.BED && !(it && it.id === B.BED)) { trySleep(); return; }
   if (tg && tg.b === B.WORKBENCH && !(it && it.id === B.WORKBENCH)) { openCraft(true); return; }
   if (tg && tg.b === B.CHEST && !(it && it.id === B.CHEST)) { openChest(tg.x, tg.y, tg.z); return; }
@@ -197,6 +199,7 @@ function placeBlock() {
   if (tg && tg.b === B.FURNACE && !(it && it.id === B.FURNACE)) { openCraft(false, true); return; }
   if (tg && tg.b === B.SHIPBOX && !(it && it.id === B.SHIPBOX)) { openShip(); return; }
   if (tg && isMachine(tg.b) && !(it && it.id === tg.b)) { openMachine(tg.x, tg.y, tg.z); return; }
+  if (tg && isBarnB(tg.b) && !(it && it.id === tg.b)) { barnUse(tg, it); return; }
   if (tg && (tg.b === B.GATE || tg.b === B.GATE_OPEN) && !(it && it.id === B.GATE)) { toggleGate(tg.x, tg.y, tg.z); return; }
   if (it && useFarmItem(it, tg)) return;
   if (it && isAnimalItem(it.id)) { placeAnimal(it, tg); return; }
