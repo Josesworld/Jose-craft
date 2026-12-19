@@ -20,6 +20,8 @@ button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-co
 body[data-mode=title] #hud{display:none}
 #clock{position:absolute;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));padding:.35em .75em;background:rgba(14,14,18,.62);border:1px solid rgba(255,255,255,.14);border-radius:.5em;font:700 16px/1.2 var(--display);letter-spacing:.03em;text-shadow:0 1px 0 #000}
 #clock small{display:block;font:400 12px/1.3 var(--body);color:var(--dim)}
+#coinLine{margin-top:2px;font:700 15px/1.2 var(--display);color:#f6d860}
+.coin{display:inline-block;width:.75em;height:.75em;margin-right:.35em;border-radius:50%;background:#f0c23a;border:2px solid #b08a1a;vertical-align:-.05em}
 #cross{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px}
 #cross:before,#cross:after{content:"";position:absolute;background:rgba(255,255,255,.9);box-shadow:0 0 2px #000}
 #cross:before{left:10px;top:2px;width:2px;height:18px}#cross:after{top:10px;left:2px;height:2px;width:18px}
@@ -91,6 +93,16 @@ body.touch[data-mode=play] #touch{display:block}
 #chBag .slot.hot{margin-top:10px;border-color:rgba(239,163,59,.45)}
 #chBag .slot.hot.sel{border-color:var(--straw)}
 #ovChest h3{margin:12px 0 6px}
+#ovMarket .panel{width:min(96vw,580px)}
+#mkList h3{margin:14px 0 2px}
+.mrow{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-top:6px;padding:6px 10px;border-radius:9px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14)}
+.mrow img{width:42px;height:42px;image-rendering:pixelated;flex:none}
+.mrow>span{flex:1 1 150px;min-width:0}
+.mrow b{display:block;font:700 17px var(--display);letter-spacing:.02em}
+.mrow small{display:block;color:var(--dim);font-size:13px;line-height:1.35}
+.mrow .bts{display:flex;gap:6px;flex:none}
+.mrow .btn{width:auto;margin:0;padding:.4em .7em;font-size:15px}
+.mrow .btn.no{opacity:.55}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:4px 0}
 .keys b{color:var(--chalk);white-space:nowrap}.keys span{color:var(--dim)}
 </style>
@@ -99,7 +111,7 @@ body.touch[data-mode=play] #touch{display:block}
 <canvas id="gl" tabindex="0"></canvas>
 <div id="wet"></div>
 <div id="hud">
-  <div id="clock"><span id="clockT">Day 1, 6:00 am</span><small>Jose's Hideout 3D</small></div>
+  <div id="clock"><span id="clockT">Day 1, 6:00 am</span><div id="coinLine"><i class="coin"></i><span id="coinT">200</span></div><small>Jose's Hideout 3D</small></div>
   <div id="cross"></div>
   <div id="aim"></div>
   <div id="clickHint">Click to play</div>
@@ -117,7 +129,7 @@ body.touch[data-mode=play] #touch{display:block}
 </div>
 <div class="ov open" id="ovTitle"><div class="panel">
   <h1>Jose's Hideout <span>3D</span></h1>
-  <p class="sub">Stage 3: tools and crafting</p>
+  <p class="sub">Stage 4: market, animals, silver and gold</p>
   <button class="btn main" id="bPlay" type="button">Play</button>
   <button class="btn" id="bNew" type="button" hidden>New world</button>
   <button class="btn" id="bHow" type="button">How to play</button>
@@ -153,6 +165,12 @@ body.touch[data-mode=play] #touch{display:block}
   <p class="small" id="chInfo"></p>
   <button class="btn main" id="chClose" type="button">Close</button>
 </div></div>
+<div class="ov" id="ovMarket"><div class="panel">
+  <h2>Market</h2>
+  <p class="sub" id="mkCoins"></p>
+  <div id="mkList"></div>
+  <button class="btn main" id="mkClose" type="button">Close</button>
+</div></div>
 <div class="ov" id="ovHelp"><div class="panel">
   <h2>How to play</h2>
   <ul>
@@ -177,12 +195,21 @@ body.touch[data-mode=play] #touch{display:block}
     <li><b>Craft:</b> open the crafting screen (C, or Bag then Crafting). By hand: logs make planks, planks make sticks and a workbench, coal and a stick make torches.</li>
     <li><b>Workbench:</b> place it and press Use on it. It makes axes, pickaxes, shovels, chests and fences. Crafting also works when you stand within a few steps of one.</li>
     <li><b>Tools dig faster:</b> an axe on wood, a pickaxe on stone and ore, a shovel on dirt, grass, sand and mud. Hold the tool and hold Dig.</li>
-    <li><b>Copper:</b> dig copper ore deep in the stone. At the workbench melt 2 ore and 1 coal into a copper bar. Bars upgrade a hoe, can, axe, pickaxe or shovel. A copper hoe tills and a copper can waters a 3 x 3 patch, and the can holds 40.</li>
+    <li><b>Copper:</b> dig copper ore deep in the stone. At the workbench melt 2 ore and 1 coal into a copper bar. Bars upgrade a hoe, can, axe, pickaxe or shovel. A copper hoe tills and a copper can waters a 3 x 3 patch, and the can holds 40. Silver and gold come later (see below).</li>
     <li><b>Chest:</b> press Use on it to store things. Dig it up and everything inside drops out.</li>
     <li><b>Torch:</b> stands on solid ground and lights up the night around it. Fences are one and a half blocks high, so Jose can't hop over them.</li>
   </ul>
+  <h3>Market, animals and metals</h3>
+  <ul>
+    <li><b>Market stall:</b> the red and white stall by the cabin. Press Use on it to sell crops, eggs, milk and bars for coins, and to buy seeds, hay, chickens and cows. You can craft more stalls at a workbench.</li>
+    <li><b>Seeds</b> now cost coins, so fewer come back for free. Long grass gives hay, and sometimes a seed.</li>
+    <li><b>Animals:</b> buy one at the market, build a fence pen, hold the animal and press Use on the ground inside. Hold hay and press Use on it to feed it. Next morning it has an egg or milk (a bottle or egg floats above it): press Use on it to collect. Hold Dig on an animal to pick it up.</li>
+    <li><b>Gate:</b> craft it at a workbench and set it into a fence line. Press Use on it to open or shut it. Animals can't pass a shut gate.</li>
+    <li><b>Silver and gold ore</b> hide deep in the stone. Melt them into bars at the workbench and upgrade tools again: silver, then gold. A silver hoe tills and a silver can waters 5 x 5, gold does 7 x 7. The can holds 60 and 80.</li>
+    <li><b>Wall torches:</b> aim at the side of a solid block with a torch in hand and press Use.</li>
+  </ul>
   <h3>Keyboard and mouse</h3>
-  <div class="keys"><b>W A S D / arrows</b><span>Walk</span><b>Mouse</b><span>Look around</span><b>Space</b><span>Jump, swim up</span><b>Shift</b><span>Run</span><b>Hold left button</b><span>Dig</span><b>Right button or F</b><span>Use: place, till, plant, water, sleep, open a workbench or chest</span><b>1 to 9, wheel</b><span>Pick a hotbar slot</span><b>E</b><span>Bag</span><b>C</b><span>Crafting</span><b>V</b><span>Camera: behind Jose or his eyes</span><b>Esc</b><span>Pause menu</span></div>
+  <div class="keys"><b>W A S D / arrows</b><span>Walk</span><b>Mouse</b><span>Look around</span><b>Space</b><span>Jump, swim up</span><b>Shift</b><span>Run</span><b>Hold left button</b><span>Dig</span><b>Right button or F</b><span>Use: place, till, plant, water, sleep, feed, open a workbench, chest, market or gate</span><b>1 to 9, wheel</b><span>Pick a hotbar slot</span><b>E</b><span>Bag</span><b>C</b><span>Crafting</span><b>V</b><span>Camera: behind Jose or his eyes</span><b>Esc</b><span>Pause menu</span></div>
   <h3>Touch</h3>
   <div class="keys"><b>Left thumb</b><span>Walk (drag anywhere on the left)</span><b>Right thumb</b><span>Drag to look</span><b>Dig</b><span>Hold to dig</span><b>Use</b><span>Tap to place, till, plant, water or sleep (hold for the hoe and can)</span><b>Hotbar</b><span>Tap a slot</span><b>Bag, View, &#9776;</b><span>Top right</span></div>
   <h3>Gamepad</h3>
@@ -231,7 +258,7 @@ def(B.FLOWER, 'Buttercup', 'flower', { solid: false, opaque: false, cross: true,
 def(B.OUT, 'Edge', null, { hard: -1, drop: 0 });
 const ITEMS = { [COAL]: { name: 'Coal', tile: 'coal' } };
 const itemName = id => id >= 100 ? ITEMS[id].name : BD[id].name;
-const placeable = id => id < 100 && id !== B.WATER && id !== B.OUT && id !== B.AIR && id !== B.CROP && id !== B.FARM_DRY && id !== B.FARM_WET;
+const placeable = id => id < 100 && id !== B.WATER && id !== B.OUT && id !== B.AIR && id !== B.CROP && id !== B.FARM_DRY && id !== B.FARM_WET && !BD[id].noPlace;
 
 // ------------------------------------------------------------------ texture atlas (16x16 pixel tiles)
 const TS = 16, AT = 16, TU = 1 / AT, EPS = .0006;
@@ -323,7 +350,7 @@ paint('hatSide', px => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x+
 
 // little isometric pictures of items for the hotbar
 const iconCache = {};
-const itemTile = (id, lvl) => lvl > 0 && ITEMS[id].tileC ? ITEMS[id].tileC : ITEMS[id].tile;      // a tool's picture depends on its level
+const itemTile = (id, lvl) => { const I = ITEMS[id]; return lvl > 0 && I.tileL ? I.tileL[Math.min(lvl, I.tileL.length - 1)] : lvl > 0 && I.tileC ? I.tileC : I.tile; };      // a tool's picture depends on its level
 function icon(id, lvl) {
   const key = id + '_' + (lvl > 0 ? lvl : 0);
   if (iconCache[key]) return iconCache[key];
@@ -488,8 +515,9 @@ paint('bedSide', (px, r) => {
 // New blocks, items, recipes and all their little pictures. The rules are in 05c_craft.js, the screens in 07b_craft_ui.js.
 Object.assign(B, { WORKBENCH: 22, FENCE: 23, TORCH: 24, CHEST: 25 });
 const STICK = 102, BAR = 103, AXE = 112, PICK = 113, SHOVEL = 114;
-const LEVEL_NAMES = ['Standard', 'Copper'];      // tool levels; silver and gold wait for silver and gold ore
-const TOOL_SPEED = [2.5, 4];                      // digging speed with the matching tool, by level (bare hands are 1)
+const LEVEL_NAMES = ['Standard', 'Copper', 'Silver', 'Gold'];      // tool levels
+const TOOL_SPEED = [2.5, 4, 5.5, 7.5];                              // digging speed with the matching tool, by level (bare hands are 1)
+const LEVEL_R = [0, 1, 2, 3];                                       // a hoe tills and a can waters a square this far out from the aimed block: 1x1, 3x3, 5x5, 7x7
 
 def(B.WORKBENCH, 'Workbench', ['benchTop', 'planks', 'benchSide'], { hard: 1.4, sound: 'wood' });
 def(B.FENCE, 'Fence', 'planks', { opaque: false, hard: 1, sound: 'wood', shape: 'fence', icon: 'fenceIcon' });
@@ -602,6 +630,117 @@ paintAxe('axe', HEAD_STD); paintAxe('axeC', HEAD_CU); paintPick('pick', HEAD_STD
 paintShovel('shovel', HEAD_STD); paintShovel('shovelC', HEAD_CU); paintHoe('hoeC', HEAD_CU);
 paintCan('canC', ['#e0955a', '#c8743a', '#a05828', '#f0b080', '#7a3e1c']);
 
+// ------------------------------------------------------------------ stage 4: market, gate, animals, silver and gold, wall torches (data and pictures)
+// New blocks, items, prices, animals and all their little pictures. The rules are in 05d_market.js, the market screen in 07c_market_ui.js.
+Object.assign(B, { MARKET: 26, GATE: 27, GATE_OPEN: 28, SILVER_ORE: 29, GOLD_ORE: 30, WTXP: 31, WTXM: 32, WTZP: 33, WTZM: 34 });
+const HAY = 104, EGG = 105, MILK = 106, SBAR = 107, GBAR = 108;
+const WTN = { [B.WTXP]: [1, 0], [B.WTXM]: [-1, 0], [B.WTZP]: [0, 1], [B.WTZM]: [0, -1] };     // which way a wall torch points away from its wall
+const isWT = b => b >= B.WTXP && b <= B.WTZM;
+const isTorchB = b => b === B.TORCH || isWT(b);                                                // anything that gives light
+const isFenceB = b => b === B.FENCE || b === B.GATE;                                           // a closed gate is as tall as a fence
+const wtFor = (nx, nz) => nx > 0 ? B.WTXP : nx < 0 ? B.WTXM : nz > 0 ? B.WTZP : B.WTZM;
+
+def(B.MARKET, 'Market stall', ['marketTop', 'planks', 'marketSide'], { hard: 1.4, sound: 'wood', tool: 'axe' });
+def(B.GATE, 'Fence gate', 'gateWood', { opaque: false, hard: 1, sound: 'wood', shape: 'gate', icon: 'gateIcon', tool: 'axe' });
+def(B.GATE_OPEN, 'Open gate', 'gateWood', { solid: false, opaque: false, hard: 1, sound: 'wood', shape: 'gate', icon: 'gateIcon', drop: B.GATE, tool: 'axe', noPlace: true });
+def(B.SILVER_ORE, 'Silver ore', 'silverOre', { hard: 3.2, sound: 'stone', tool: 'pick' });
+def(B.GOLD_ORE, 'Gold ore', 'goldOre', { hard: 3.6, sound: 'stone', tool: 'pick' });
+[B.WTXP, B.WTXM, B.WTZP, B.WTZM].forEach(id => def(id, 'Wall torch', 'torch', { solid: false, opaque: false, hard: .05, sound: 'wood', shape: 'wtorch', icon: 'torchIcon', drop: B.TORCH, noPlace: true }));
+
+ITEMS[HAY] = { name: 'Hay', tile: 'hay' };
+ITEMS[EGG] = { name: 'Egg', tile: 'egg' };
+ITEMS[MILK] = { name: 'Milk', tile: 'milk' };
+ITEMS[SBAR] = { name: 'Silver bar', tile: 'barS' };
+ITEMS[GBAR] = { name: 'Gold bar', tile: 'barG' };
+// a tool has one picture for each level: Standard, Copper, Silver, Gold
+[[HOE, 'hoe'], [CAN, 'can'], [AXE, 'axe'], [PICK, 'pick'], [SHOVEL, 'shovel']].forEach(([id, n]) => ITEMS[id].tileL = [n, n + 'C', n + 'S', n + 'G']);
+
+// ---- prices
+const SELL = { [EGG]: 40, [MILK]: 130, [BAR]: 100, [SBAR]: 250, [GBAR]: 600 };                // what the market pays for each one
+CROPS.forEach((cr, ci) => SELL[VEG0 + ci] = cr.sell);
+const seedCost = ci => Math.round(CROPS[ci].seedPrice / 10);                                    // the 2D game's seed price was for a packet of ten
+const HAY_PRICE = 4;
+const ANI = [      // w: half width, h: height (for bumping into things), aim: how fat the animal is when Jose points at it
+  { key: 'chicken', name: 'Chicken', price: 300, prod: EGG, w: .17, h: .62, spd: .95, aim: .42 },
+  { key: 'cow', name: 'Cow', price: 1000, prod: MILK, w: .42, h: 1.35, spd: .7, aim: .95 }];
+const MAX_ANIMALS = 12;
+const ANIMAL0 = 115;                                            // a bought animal is an item (115 chicken, 116 cow): hold it and use it to set it down inside a pen
+ITEMS[ANIMAL0] = { name: 'Chicken', tile: 'chkFace' }; ITEMS[ANIMAL0 + 1] = { name: 'Cow', tile: 'cowFace' };
+const isAnimalItem = id => id >= ANIMAL0 && id < ANIMAL0 + ANI.length;
+
+// ---- new recipes, added to the crafting list
+RECIPES.push(
+  { out: [B.GATE, 1], cost: [[B.PLANKS, 2], [STICK, 4]], bench: true },
+  { out: [B.MARKET, 1], cost: [[B.PLANKS, 10], [STICK, 4]], bench: true },
+  { out: [SBAR, 1], cost: [[B.SILVER_ORE, 2], [COAL, 1]], bench: true },
+  { out: [GBAR, 1], cost: [[B.GOLD_ORE, 2], [COAL, 2]], bench: true },
+  { up: HOE, to: 2, cost: [[SBAR, 2]], bench: true }, { up: CAN, to: 2, cost: [[SBAR, 3]], bench: true }, { up: AXE, to: 2, cost: [[SBAR, 3]], bench: true },
+  { up: PICK, to: 2, cost: [[SBAR, 3]], bench: true }, { up: SHOVEL, to: 2, cost: [[SBAR, 2]], bench: true },
+  { up: HOE, to: 3, cost: [[GBAR, 3]], bench: true }, { up: CAN, to: 3, cost: [[GBAR, 4]], bench: true }, { up: AXE, to: 3, cost: [[GBAR, 4]], bench: true },
+  { up: PICK, to: 3, cost: [[GBAR, 4]], bench: true }, { up: SHOVEL, to: 3, cost: [[GBAR, 3]], bench: true });
+
+// ---- tile positions: atlas rows 10 and 11
+['marketTop', 'marketSide', 'gateIcon', 'gateWood', 'silverOre', 'goldOre', 'barS', 'barG', 'hay', 'egg', 'milk', 'hoeS', 'canS', 'axeS', 'pickS', 'shovelS',
+  'hoeG', 'canG', 'axeG', 'pickG', 'shovelG', 'chickenBody', 'chkFace', 'chkWing', 'chkLeg', 'comb', 'cowSide', 'cowTop', 'cowFace', 'cowNose', 'cowLeg', 'horn'].forEach((n, i) => T[n] = [i % 16, 10 + (i >> 4)]);
+
+// ---- blocks
+const AWN = ['#c4402f', '#b83a2a', '#cc4a38'], CRM = ['#f4f0e6', '#ece6d8'];
+paint('marketTop', (px, r) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const w = (x >> 2) & 1;
+  px(x, y, (x === 0 || x === 15 || y === 0 || y === 15) ? (w ? '#d8d2c0' : '#8e2a20') : w ? pick(r, CRM) : pick(r, AWN)); } });
+paint('marketSide', (px, r) => {
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { let c;
+    if (y < 5) { const w = (x >> 2) & 1; c = y === 4 ? (w ? '#cfc8b4' : '#8e2a20') : w ? pick(r, CRM) : pick(r, AWN); }
+    else { const seam = ((y >> 2) % 2) ? 6 : 13; c = pick(r, ['#b08850', '#a8804a', '#b88f58']); if (y % 4 === 3) c = '#7a5a30'; else if (x === seam) c = '#86643a'; }
+    px(x, y, c); }
+  ddisc(px, 7.5, 10.5, 3.4, 3.4, (x, y) => (x + y) % 5 === 0 ? '#fff0a0' : y > 11 ? '#c8961a' : '#f0c23a', r);           // a gold coin on the front
+  for (const [x, y] of [[7, 10], [8, 10], [7, 11], [8, 11]]) px(x, y, '#b08a1a'); });
+paint('gateWood', (px, r) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) px(x, y, y % 5 === 4 ? '#7a5a30' : pick(r, ['#c8a064', '#bf9658', '#d0a86c'])); });
+paint('gateIcon', px => {
+  for (let y = 3; y <= 14; y++) for (const x of [1, 2, 13, 14]) px(x, y, x % 2 ? '#8a5a2b' : '#b08850');
+  for (let x = 3; x <= 12; x++) for (const y of [5, 6, 10, 11]) px(x, y, y % 5 === 0 ? '#d0a86c' : '#a07840');
+  for (let y = 5; y <= 11; y++) { px(7, y, '#a07840'); px(8, y, '#d0a86c'); } dline(px, 3, 11, 12, 5, '#8a5a2b'); });
+oreTile('silverOre', ['#e6ecf5', '#9aa6b8']);
+oreTile('goldOre', ['#f4c82a', '#c89a1a']);
+
+// ---- items
+const barPaint = (name, P) => paint(name, (px, r) => {
+  for (let y = 5; y <= 10; y++) for (let x = 2; x <= 13; x++) px(x, y, y === 5 ? P[0] : y === 10 ? P[3] : x >= 12 ? P[4] : pick(r, [P[1], P[1], P[2]]));
+  px(3, 6, P[5]); px(4, 6, P[5]); px(13, 5, P[4]); px(13, 10, P[3]); });
+barPaint('barS', ['#f4f6fa', '#c9d0da', '#d6dce6', '#7e8a9c', '#a4aebe', '#ffffff']);
+barPaint('barG', ['#fff2a8', '#f0c23a', '#f8d24e', '#a8801a', '#c89a1a', '#fffbd0']);
+paint('hay', (px, r) => {
+  ddisc(px, 7.5, 9, 6, 4.2, ['#e0b84a', '#d4a83a', '#ecc85a'], r);
+  for (let i = 0; i < 18; i++) { const x = 2 + r() * 12 | 0, y = 5 + r() * 8 | 0; dline(px, x, y, x + (r() < .5 ? 2 : -2), y - 2, pick(r, ['#f4dc7a', '#c89a2a'])); }
+  for (let y = 5; y <= 13; y++) { px(7, y, '#8a5a2b'); px(8, y, '#6b4420'); } });
+paint('egg', px => { ddisc(px, 7.5, 9, 3.7, 4.7, (x, y) => x < 6 ? '#f4ece0' : x > 9 ? '#d8cbb8' : '#f8f3ea'); px(6, 6, '#ffffff'); px(6, 7, '#ffffff'); });
+paint('milk', px => {
+  for (let y = 6; y <= 14; y++) for (let x = 4; x <= 11; x++) px(x, y, x === 4 || x === 11 ? '#c9d6e4' : y < 8 ? '#dfe8f2' : '#fbfcfe');
+  for (let y = 3; y <= 5; y++) for (let x = 6; x <= 9; x++) px(x, y, x === 6 || x === 9 ? '#c9d6e4' : '#dfe8f2');
+  for (let x = 5; x <= 10; x++) { px(x, 2, '#c0392b'); px(x, 1, '#a02e22'); } px(5, 9, '#ffffff'); px(5, 10, '#ffffff'); });
+const HEAD_SI = ['#f4f6fa', '#c9d0da', '#8e98a8'], HEAD_GO = ['#fff0a0', '#f0c23a', '#a8801a'];
+paintHoe('hoeS', HEAD_SI); paintAxe('axeS', HEAD_SI); paintPick('pickS', HEAD_SI); paintShovel('shovelS', HEAD_SI);
+paintCan('canS', ['#d6dce6', '#b4bccb', '#8e98a8', '#f4f6fa', '#5a6578']);
+paintHoe('hoeG', HEAD_GO); paintAxe('axeG', HEAD_GO); paintPick('pickG', HEAD_GO); paintShovel('shovelG', HEAD_GO);
+paintCan('canG', ['#f5d56a', '#e0b030', '#b08a1a', '#fff0a0', '#7a5c10']);
+
+// ---- animals
+paint('chickenBody', (px, r) => speckle(px, r, ['#f6f3ec', '#efebe2', '#fbf9f4', '#e8e3d8']));
+paint('chkFace', (px, r) => { speckle(px, r, ['#f6f3ec', '#efebe2', '#fbf9f4']); for (const [x, y] of [[3, 5], [4, 5], [3, 6], [4, 6], [11, 5], [12, 5], [11, 6], [12, 6]]) px(x, y, '#1a1410'); for (let x = 6; x <= 9; x++) px(x, 12, '#d8382c'); });
+paint('chkWing', (px, r) => { speckle(px, r, ['#e6e1d6', '#dcd6c8', '#eee9de']); for (let x = 0; x < 16; x++) { px(x, 15, '#bdb6a4'); px(x, 14, '#cdc6b4'); } });
+paint('chkLeg', (px, r) => speckle(px, r, ['#e8a02a', '#d8901c', '#f0b040']));
+paint('comb', (px, r) => speckle(px, r, ['#d8382c', '#c42f24', '#e04a3a']));
+const COWD = ['#3a2a22', '#2e211b', '#45322a'];
+const cowPatches = (px, r, list) => { for (const [x0, y0, w, h] of list) for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) if (!((x === x0 || x === x0 + w - 1) && (y === y0 || y === y0 + h - 1))) px(x, y, pick(r, COWD)); };
+paint('cowSide', (px, r) => { speckle(px, r, ['#f4f1ea', '#ece8df', '#f8f6f0']); cowPatches(px, r, [[2, 3, 5, 4], [9, 6, 6, 5], [4, 11, 5, 4]]); });
+paint('cowTop', (px, r) => { speckle(px, r, ['#f4f1ea', '#ece8df', '#f8f6f0']); cowPatches(px, r, [[1, 2, 6, 6], [9, 9, 6, 5], [10, 1, 4, 4]]); });
+paint('cowFace', (px, r) => { speckle(px, r, ['#f4f1ea', '#ece8df']);
+  for (let y = 0; y < 5; y++) for (let x = 0; x < 16; x++) if (x < 5 || x > 10) px(x, y, pick(r, COWD));
+  for (const [x, y] of [[3, 6], [4, 6], [11, 6], [12, 6]]) px(x, y, '#141414');
+  for (let y = 10; y < 16; y++) for (let x = 3; x < 13; x++) px(x, y, pick(r, ['#e8a0a0', '#dc9494', '#f0b0b0'])); px(5, 12, '#7a3a3a'); px(10, 12, '#7a3a3a'); });
+paint('cowNose', (px, r) => speckle(px, r, ['#e8a0a0', '#dc9494', '#f0b0b0']));
+paint('cowLeg', (px, r) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) px(x, y, y > 11 ? '#3a2a22' : pick(r, ['#f4f1ea', '#ece8df'])); });
+paint('horn', (px, r) => speckle(px, r, ['#e8dcc0', '#d8caa6']));
+
 // ------------------------------------------------------------------ world: 128 x 128 island, 64 high
 const WX = 128, WZ = 128, WY = 64, SEA = 18, CS = 16, NCX = WX / CS, NCZ = WZ / CS;
 let world = new Uint8Array(WX * WY * WZ);
@@ -611,8 +750,18 @@ const inb = (x, y, z) => x >= 0 && z >= 0 && y >= 0 && x < WX && z < WZ && y < W
 const LMAX = 12, light = new Uint8Array(WX * WY * WZ), torches = new Set();
 const lightAt = (x, y, z) => inb(x, y, z) ? light[(x * WZ + z) * WY + y] : 0;
 function get(x, y, z) { if (y < 0) return B.BEDROCK; if (y >= WY) return B.AIR; if (x < 0 || z < 0 || x >= WX || z >= WZ) return y <= SEA ? B.OUT : B.AIR; return world[(x * WZ + z) * WY + y]; }
-const S = { mode: 'title', time: 420, seed: 1, spawn: [64.5, 23, 62.5], started: false, eye: [0, 0, 0], dir: [0, 0, 1], cam: [0, 0, 0], look: [0, 0, 1], camDist: 4, camWet: false, target: null, dpr: 1, back: 'title', rain: false, lastDay: 0, sleepT: 0, sleepDone: false };
+const S = { mode: 'title', time: 420, seed: 1, spawn: [64.5, 23, 62.5], started: false, eye: [0, 0, 0], dir: [0, 0, 1], cam: [0, 0, 0], look: [0, 0, 1], camDist: 4, camWet: false, target: null, dpr: 1, back: 'title', rain: false, lastDay: 0, sleepT: 0, sleepDone: false, money: 200 };
 const opts = { third: true, autojump: true, sound: true, sens: 1, far: 'far' };
+
+// silver (down to y 11) and gold (down to y 8) hide in short veins in the deep stone. Worlds saved before stage 4 get them added when they load.
+function addDeepOres(r) {
+  const g = (x, y, z) => inb(x, y, z) ? world[idx(x, y, z)] : B.AIR;
+  const vein = (ore, tries, ymax, len) => { for (let i = 0; i < tries; i++) {
+    const x = r() * WX | 0, z = r() * WZ | 0, y = 1 + (r() * (ymax - 1) | 0); if (g(x, y, z) !== B.STONE) continue;
+    let px = x, py = y, pz = z; const n = len + (r() * 3 | 0);
+    for (let k = 0; k < n; k++) { if (g(px, py, pz) === B.STONE) world[idx(px, py, pz)] = ore; const dd = r() * 6 | 0; if (dd === 0) px++; else if (dd === 1) px--; else if (dd === 2) py++; else if (dd === 3) py--; else if (dd === 4) pz++; else pz--; } } };
+  vein(B.SILVER_ORE, 420, 12, 3); vein(B.GOLD_ORE, 230, 9, 2);
+}
 
 function generate(seed) {
   world = new Uint8Array(WX * WY * WZ);
@@ -637,6 +786,7 @@ function generate(seed) {
     const ore = (y < 17 && r() < .45) ? B.COPPER_ORE : B.COAL_ORE; let px = x, py = y, pz = z; const n = 3 + (r() * 4 | 0);
     for (let k = 0; k < n; k++) { if (g(px, py, pz) === B.STONE) set(px, py, pz, ore); const dd = r() * 6 | 0; if (dd === 0) px++; else if (dd === 1) px--; else if (dd === 2) py++; else if (dd === 3) py--; else if (dd === 4) pz++; else pz--; }
   }
+  addDeepOres(r);
   // the pond, with a muddy bank
   const PX = 74, PZ = 67;
   for (let x = PX - 6; x <= PX + 6; x++) for (let z = PZ - 6; z <= PZ + 6; z++) {
@@ -656,6 +806,7 @@ function generate(seed) {
   [[61, 24, 54], [67, 24, 54], [63, 24, 51], [65, 24, 51]].forEach(([a, b, c]) => set(a, b, c, B.AIR));
   set(62, 23, 58, B.FLOWER); set(66, 23, 58, B.FLOWER);
   set(62, 23, 52, B.BED);                    // Jose's bed, in the north-west corner of the cabin
+  set(60, 23, 62, B.MARKET);                 // the market stall, a few steps west of where Jose starts
   // trees
   const treeAt = (x, y, z) => {
     const th = 4 + (r() * 3 | 0); for (let i = 0; i < th; i++) set(x, y + i, z, B.LOG); const top = y + th;
@@ -785,10 +936,24 @@ function emitBox(a, x, y, z, b0, b1, tile, lv, dk) {
     for (const i of [0, 1, 2, 0, 2, 3]) { const c = F.c[i], p = [b0[0] + (b1[0] - b0[0]) * c[0], b0[1] + (b1[1] - b0[1]) * c[1], b0[2] + (b1[2] - b0[2]) * c[2]];
       a.push(x + p[0], y + p[1], z + p[2], u0 + (c0[ua] ? 1 - p[ua] : p[ua]) * du, v1 - (c1[va] ? 1 - p[va] : p[va]) * dv, F.s * dk, lv); } }
 }
-const fenceJoins = b => b === B.FENCE || (BD[b].solid && BD[b].opaque);
+const fenceJoins = b => b === B.FENCE || b === B.GATE || b === B.GATE_OPEN || (BD[b].solid && BD[b].opaque);
+function gateAxis(x, y, z) { const j = (dx, dz) => fenceJoins(get(x + dx, y, z + dz)); return j(1, 0) || j(-1, 0) ? 0 : j(0, 1) || j(0, -1) ? 1 : 0; }    // 0: the gate spans along x, 1: along z
 function emitShape(a, x, y, z, b, dk, lit) {
   const lv = lit ? lightCurve(lightAt(x, y, z)) : 0;
   if (b === B.TORCH) { emitBox(a, x, y, z, [.4375, 0, .4375], [.5625, .6, .5625], T.torch, 1, 1); emitBox(a, x, y, z, [.4375, .6, .4375], [.5625, .75, .5625], T.flame, 1, 1); return; }
+  if (isWT(b)) {                                                      // a torch on a wall: a stick set against the wall, with a little bracket
+    const n = WTN[b], cx = .5 - n[0] * .3, cz = .5 - n[1] * .3, wx = n[0] ? (n[0] > 0 ? 0 : 1) : cx, wz = n[1] ? (n[1] > 0 ? 0 : 1) : cz;
+    emitBox(a, x, y, z, [cx - .0625, .3, cz - .0625], [cx + .0625, .78, cz + .0625], T.torch, 1, 1);
+    emitBox(a, x, y, z, [cx - .0625, .78, cz - .0625], [cx + .0625, .93, cz + .0625], T.flame, 1, 1);
+    emitBox(a, x, y, z, [Math.min(wx, cx) - (n[0] ? 0 : .03), .3, Math.min(wz, cz) - (n[1] ? 0 : .03)], [Math.max(wx, cx) + (n[0] ? 0 : .03), .37, Math.max(wz, cz) + (n[1] ? 0 : .03)], T.planks, lv, dk);
+    return; }
+  if (b === B.GATE || b === B.GATE_OPEN) {                            // two posts, and between them a panel that is shut or swung open against the hinge post
+    const ax = gateAxis(x, y, z), open = b === B.GATE_OPEN;
+    const box = (lo, hi, tile) => emitBox(a, x, y, z, ax ? [lo[2], lo[1], lo[0]] : lo, ax ? [hi[2], hi[1], hi[0]] : hi, tile, lv, dk);
+    box([0, 0, .375], [.2, 1, .625], T.planks); box([.8, 0, .375], [1, 1, .625], T.planks);
+    if (!open) { box([.2, .28, .4375], [.8, .44, .5625], T.gateWood); box([.2, .66, .4375], [.8, .82, .5625], T.gateWood); box([.45, .44, .4375], [.55, .66, .5625], T.gateWood); }
+    else { box([.0625, .28, .625], [.1375, .44, 1], T.gateWood); box([.0625, .66, .625], [.1375, .82, 1], T.gateWood); box([.0625, .44, .9], [.1375, .66, 1], T.gateWood); }
+    return; }
   emitBox(a, x, y, z, [.375, 0, .375], [.625, 1, .625], T.planks, lv, dk);                                    // fence post
   for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { if (!fenceJoins(get(x + dx, y, z + dz))) continue;      // rails reach out to a neighbouring fence or wall
     for (const [r0, r1] of [[.28, .44], [.66, .82]]) {
@@ -853,6 +1018,20 @@ const crackVB = [0, 1, 2, 3, 4].map(s => upload(boxArr([], -.002, -.002, -.002, 
 // rain: short falling streaks inside a box round the camera (drawn twice, one box above the other, so it can loop)
 const rainVB = (() => { const a = [], r = mulberry32(5), [u0, u1, v0, v1] = uvOf(T.white), u = (u0 + u1) / 2, v = (v0 + v1) / 2;
   for (let i = 0; i < 700; i++) { const x = (r() - .5) * 30, z = (r() - .5) * 30, y = r() * 22; a.push(x, y, z, u, v, .8, x - .06, y - 1.3, z, u, v, 1); } return upload(a); })();
+// animals (stage 4): boxes in block units, facing +z. Legs hang from a pivot at the top so they can swing.
+const AM = {
+  chicken: { body: upload(boxArr([], -.14, .2, -.2, .14, .42, .2, 'chickenBody')),
+    head: upload(boxArr([], -.08, .38, .1, .08, .58, .26, ['chickenBody', 'chickenBody', 'chickenBody', 'chickenBody', 'chkFace', 'chickenBody'])),
+    beak: upload(boxArr([], -.035, .44, .26, .035, .5, .34, 'chkLeg')), comb: upload(boxArr([], -.015, .58, .12, .015, .65, .24, 'comb')),
+    tail: upload(boxArr([], -.04, .3, -.27, .04, .52, -.2, 'chickenBody')),
+    wingR: upload(boxArr([], .14, .24, -.12, .17, .4, .12, 'chkWing')), wingL: upload(boxArr([], -.17, .24, -.12, -.14, .4, .12, 'chkWing')),
+    leg: upload(boxArr([], -.02, -.2, -.02, .02, 0, .02, 'chkLeg')) },
+  cow: { body: upload(boxArr([], -.3, .55, -.5, .3, 1.05, .5, ['cowSide', 'cowSide', 'cowTop', 'cowSide', 'cowSide', 'cowSide'])),
+    head: upload(boxArr([], -.2, .85, .5, .2, 1.25, .8, ['cowSide', 'cowSide', 'cowSide', 'cowSide', 'cowFace', 'cowSide'])),
+    nose: upload(boxArr([], -.14, .85, .8, .14, 1, .86, 'cowNose')), udder: upload(boxArr([], -.1, .47, -.2, .1, .55, .05, 'cowNose')),
+    hornL: upload(boxArr([], -.26, 1.22, .55, -.2, 1.34, .6, 'horn')), hornR: upload(boxArr([], .2, 1.22, .55, .26, 1.34, .6, 'horn')),
+    tail: upload(boxArr([], -.03, .6, -.56, .03, 1, -.5, 'cowLeg')),
+    leg: upload(boxArr([], -.07, -.55, -.07, .07, 0, .07, 'cowLeg')) } };
 
 // ------------------------------------------------------------------ changing the world
 const active = new Map();          // blocks that can change on their own: mud, dirt, grass, saplings
@@ -862,13 +1041,18 @@ function watchGrow(x, y, z) { if (!inb(x, y, z)) return; const i = idx(x, y, z),
 function setBlock(x, y, z, id) {
   if (!inb(x, y, z)) return; const i = idx(x, y, z); const old = world[i]; if (old === id) return; world[i] = id;
   if (old === B.CROP) crops.delete(i);                                                      // a plant that is replaced is gone
-  if (id === B.TORCH) { torches.add(i); lightFlood(x, y, z); markLightBox(x, y, z); }       // a new torch lights up its surroundings
-  else if (old === B.TORCH) { torches.delete(i); relightAround(x, y, z); }                  // a torch that goes takes its light with it
+  if (isTorchB(id)) { torches.add(i); lightFlood(x, y, z); markLightBox(x, y, z); }         // a new torch (floor or wall) lights up its surroundings
+  else if (isTorchB(old)) { torches.delete(i); relightAround(x, y, z); }                    // a torch that goes takes its light with it
   else if (torches.size && BD[old].opaque !== BD[id].opaque && nearTorch(x, y, z)) lightQ.push([x, y, z]);   // a wall that appears or goes changes the light
   if (y > 0 && BD[id].solid && isFarm(world[i - 1])) world[i - 1] = B.DIRT;                 // building on tilled soil packs it back to dirt
   for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) { const a = x + dx, c = z + dz; if (a >= 0 && c >= 0 && a < WX && c < WZ) markDirty(a, c); }
   for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) watchGrow(x + dx, y + dy, z + dz);
   if (id === B.AIR) waterQ.push([x, y, z, 24]);
+  if (BD[old].opaque && !BD[id].opaque) detachTorches(x, y, z);                              // a wall that goes takes its wall torches with it
+}
+function detachTorches(x, y, z) {
+  for (const t of [B.WTXP, B.WTXM, B.WTZP, B.WTZM]) { const n = WTN[t], tx = x + n[0], tz = z + n[1];
+    if (get(tx, y, tz) === t) { setBlock(tx, y, tz, B.AIR); spawnItem(B.TORCH, 1, tx + .5, y + .5, tz + .5); } }
 }
 const N10 = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1], [1, 0, 1], [1, 0, -1], [-1, 0, 1], [-1, 0, -1]];
 const wetNear = (x, y, z) => { for (const [a, b, c] of N10) if (get(x + a, y + b, z + c) === B.WATER) return true; return false; };
@@ -947,7 +1131,7 @@ const P = { x: 64.5, y: 23, z: 62.5, vx: 0, vy: 0, vz: 0, yaw: Math.PI, pitch: -
 function hits(x, y, z) { const x0 = Math.floor(x - PW), x1 = Math.floor(x + PW - 1e-4), y0 = Math.floor(y), y1 = Math.floor(y + PH - 1e-4), z0 = Math.floor(z - PW), z1 = Math.floor(z + PW - 1e-4);
   for (let a = x0; a <= x1; a++) for (let b = y0; b <= y1; b++) for (let c = z0; c <= z1; c++) {
     if (BD[get(a, b, c)].solid) return true;
-    if (y < b + .5 && get(a, b - 1, c) === B.FENCE) return true; }       // a fence is a block and a half high: too tall to hop over
+    if (y < b + .5 && isFenceB(get(a, b - 1, c))) return true; }         // a fence (or a shut gate) is a block and a half high: too tall to hop over
   return false; }
 function moveAxis(ax, d) {
   if (!d) return; const p = [P.x, P.y, P.z]; p[ax] += d; if (!hits(p[0], p[1], p[2])) { P.x = p[0]; P.y = p[1]; P.z = p[2]; return; }
@@ -957,7 +1141,7 @@ function moveAxis(ax, d) {
 }
 function onFencePost(ny) {                                // landing on a fence: its top is half a block above the block it stands in
   const fy = Math.floor(ny); if (ny >= fy + .5) return false; let fence = false;
-  for (let a = Math.floor(P.x - PW); a <= Math.floor(P.x + PW - 1e-4); a++) for (let c = Math.floor(P.z - PW); c <= Math.floor(P.z + PW - 1e-4); c++) { if (BD[get(a, fy, c)].solid) return false; if (get(a, fy - 1, c) === B.FENCE) fence = true; }
+  for (let a = Math.floor(P.x - PW); a <= Math.floor(P.x + PW - 1e-4); a++) for (let c = Math.floor(P.z - PW); c <= Math.floor(P.z + PW - 1e-4); c++) { if (BD[get(a, fy, c)].solid) return false; if (isFenceB(get(a, fy - 1, c))) fence = true; }
   return fence;
 }
 const input = { keys: new Set(), mouseDig: false, digBtn: false, jumpBtn: false, stick: [0, 0], pad: [0, 0], padJump: false, padDig: false, padSprint: false, useHeld: false, padUse: false };
@@ -976,7 +1160,7 @@ function updatePlayer(dt) {
   if (inW) { P.vy -= 9 * dt; P.vy *= Math.exp(-2.5 * dt); if (jump) P.vy = Math.min(P.vy + 24 * dt, 3.6); }
   else { P.vy = Math.max(P.vy - 25 * dt, -40); if (jump && P.onGround) { P.vy = 8.4; P.onGround = false; } }
   if (opts.autojump && P.onGround && !inW && len > .3) { const l = Math.hypot(wx, wz) || 1, px = P.x + wx / l * .55, pz = P.z + wz / l * .55;
-    if (solidAt(px, P.y + .5, pz) && get(Math.floor(px), Math.floor(P.y + .5), Math.floor(pz)) !== B.FENCE && !solidAt(px, P.y + 1.5, pz) && !solidAt(px, P.y + 2.5, pz) && !solidAt(P.x, P.y + 2.5, P.z)) P.vy = 8.4; }
+    if (solidAt(px, P.y + .5, pz) && !isFenceB(get(Math.floor(px), Math.floor(P.y + .5), Math.floor(pz))) && !solidAt(px, P.y + 1.5, pz) && !solidAt(px, P.y + 2.5, pz) && !solidAt(P.x, P.y + 2.5, P.z)) P.vy = 8.4; }
   P.onGround = false;
   const steps = Math.max(1, Math.ceil(Math.max(Math.abs(P.vx), Math.abs(P.vy), Math.abs(P.vz)) * dt / .4)), s = dt / steps;
   for (let i = 0; i < steps; i++) { moveAxis(0, P.vx * s); moveAxis(1, P.vy * s); moveAxis(2, P.vz * s); }
@@ -1011,6 +1195,9 @@ function raycast(ox, oy, oz, dx, dy, dz, maxd) {
 const dig = { x: 0, y: 0, z: 0, p: 0, on: false, snd: 0 };
 function updateDig(dt) {
   const tg = S.target, want = input.mouseDig || input.digBtn || input.padDig;
+  const an = want ? pickAnimal(tg ? tg.t + .3 : 5) : null;                                // holding Dig on an animal picks it up
+  for (const a of animals) if (a !== an) a.lift = 0;
+  if (an) { dig.on = true; dig.p = 0; an.lift = (an.lift || 0) + dt; if (an.lift >= .8) { an.lift = 0; liftAnimal(an); dig.on = false; } return; }
   if (!want || !tg) { dig.on = false; dig.p = 0; return; }
   if (!dig.on || dig.x !== tg.x || dig.y !== tg.y || dig.z !== tg.z) { dig.on = true; dig.x = tg.x; dig.y = tg.y; dig.z = tg.z; dig.p = 0; dig.warned = false; }
   const hd = tg.b === B.CROP ? cropHard(tg.x, tg.y, tg.z) : BD[tg.b].hard; if (hd < 0) { if (!dig.warned) { toast("That's bedrock. It won't budge."); dig.warned = true; } return; }
@@ -1023,7 +1210,7 @@ function breakBlock(x, y, z) {
   if (b === B.CHEST) dropChest(x, y, z);                                                   // whatever was inside spills out
   setBlock(x, y, z, B.AIR); spawnParticles(x, y, z, b); digSound(b, true);
   let drop = d.drop; if (b === B.LEAVES && Math.random() < .2) drop = B.SAPLING;
-  if (b === B.TALLGRASS && Math.random() < .12) drop = SEED0 + (Math.random() * CROPS.length | 0);     // long grass sometimes hides a seed
+  if (b === B.TALLGRASS) drop = grassDrop();                                               // long grass gives hay, and sometimes hides a seed
   if (drop) giveOrDrop(drop, 1, x + .5, y + .5, z + .5);
   const up = get(x, y + 1, z); if (up === B.CROP) uprootCrop(x, y + 1, z); else if (up === B.TORCH) { setBlock(x, y + 1, z, B.AIR); giveOrDrop(B.TORCH, 1, x + .5, y + 1.5, z + .5); } else if (BD[up].cross) { setBlock(x, y + 1, z, B.AIR); if (BD[up].drop) giveOrDrop(BD[up].drop, 1, x + .5, y + 1.5, z + .5); }
   if (b === B.LOG) scheduleLeafCheck(x, y, z);
@@ -1033,19 +1220,28 @@ function breakBlock(x, y, z) {
 function placeBlock() {
   if (S.sleepT > 0) return;
   const tg = S.target, it = inv[sel];
+  const an = pickAnimal(tg ? tg.t + .3 : 5);                                              // an animal in front of whatever is behind it
+  if (an) { animalUse(an, it); return; }
   if (tg && tg.b === B.BED && !(it && it.id === B.BED)) { trySleep(); return; }
   if (tg && tg.b === B.WORKBENCH && !(it && it.id === B.WORKBENCH)) { openCraft(true); return; }
   if (tg && tg.b === B.CHEST && !(it && it.id === B.CHEST)) { openChest(tg.x, tg.y, tg.z); return; }
+  if (tg && tg.b === B.MARKET && !(it && it.id === B.MARKET)) { openMarket(); return; }
+  if (tg && (tg.b === B.GATE || tg.b === B.GATE_OPEN) && !(it && it.id === B.GATE)) { toggleGate(tg.x, tg.y, tg.z); return; }
   if (it && useFarmItem(it, tg)) return;
+  if (it && isAnimalItem(it.id)) { placeAnimal(it, tg); return; }
   if (!tg) return;
   if (!it) { toast('Pick something from your hotbar to place.'); return; }
-  if (!placeable(it.id)) { toast(isVeg(it.id) ? 'Keep your ' + itemName(it.id).toLowerCase() + ' to sell later (selling comes in stage 4).' : TOOLKIND[it.id] ? 'Hold Dig to use the ' + itemName(it.id).toLowerCase() + ' on ' + (TOOLKIND[it.id] === 'axe' ? 'wood' : TOOLKIND[it.id] === 'pick' ? 'stone and ore' : 'dirt, grass, sand and mud') + '.' : itemName(it.id) + " can't be placed. It's for crafting."); return; }
+  if (!placeable(it.id)) { toast(it.id === HAY ? 'Hold hay and use it on a chicken or a cow to feed it.' : SELL[it.id] ? 'Sell your ' + itemName(it.id).toLowerCase() + ' at the market stall.' : TOOLKIND[it.id] ? 'Hold Dig to use the ' + itemName(it.id).toLowerCase() + ' on ' + (TOOLKIND[it.id] === 'axe' ? 'wood' : TOOLKIND[it.id] === 'pick' ? 'stone and ore' : 'dirt, grass, sand and mud') + '.' : itemName(it.id) + " can't be placed. It's for crafting."); return; }
   let x = tg.x + tg.nx, y = tg.y + tg.ny, z = tg.z + tg.nz;
   if (tg.b === B.TALLGRASS) { x = tg.x; y = tg.y; z = tg.z; }
   if (!inb(x, y, z)) return; const cur = get(x, y, z); if (cur !== B.AIR && cur !== B.WATER && cur !== B.TALLGRASS) return;
-  const id = it.id;
+  let id = it.id;
   if (BD[id].cross) { const below = get(x, y - 1, z); if (cur === B.WATER || ![B.GRASS, B.DIRT, B.MUD, B.SPROUT].includes(below)) { toast('Plant it on grass, dirt or mud.'); return; } }
-  else if (id === B.TORCH) { if (cur === B.WATER || !BD[get(x, y - 1, z)].solid) { toast('Torches stand on solid ground. Aim at the ground or at the side of a block.'); return; } }
+  else if (id === B.TORCH) {
+    if (tg.b !== B.TALLGRASS && (tg.nx || tg.nz)) {                                       // aimed at the side of a block: a torch on the wall
+      if (cur !== B.AIR || !BD[tg.b].solid || !BD[tg.b].opaque) { toast('Wall torches go on the side of a solid block.'); return; }
+      id = wtFor(tg.nx, tg.nz); }
+    else if (cur === B.WATER || !BD[get(x, y - 1, z)].solid) { toast('Torches stand on solid ground, or hang on the side of a block.'); return; } }
   else if (BD[id].solid && x + 1 > P.x - PW && x < P.x + PW && y + 1 > P.y && y < P.y + PH && z + 1 > P.z - PW && z < P.z + PW) return;
   setBlock(x, y, z, id); it.n--; if (it.n <= 0) inv[sel] = null; renderHotbar(); placeSound(id); P.punch = .25;
 }
@@ -1077,7 +1273,7 @@ function digCrop(x, y, z) {                                   // Jose digs at th
   if (!c) { setBlock(x, y, z, B.AIR); return; }
   const cr = CROPS[c.t];
   if (cropReady(c)) {
-    giveOrDrop(VEG0 + c.t, 1, x + .5, y + .5, z + .5); if (Math.random() < .5) seedBack(c.t, x, y, z); pickupSound();
+    giveOrDrop(VEG0 + c.t, 1, x + .5, y + .5, z + .5); if (Math.random() < .25) seedBack(c.t, x, y, z); pickupSound();     // seeds can be bought now, so fewer come back for free
     if (cr.regrow) { c.d = cr.days - cr.regrow; markDirty(x, z); hint(cr.name + ' plants keep growing. More in ' + cr.regrow + ' watered days.'); }
     else setBlock(x, y, z, B.AIR);
   } else { seedBack(c.t, x, y, z); setBlock(x, y, z, B.AIR); }        // pulled up early: Jose gets the seed back
@@ -1104,12 +1300,12 @@ function tillOne(x, y, z) {                                   // tills one block
   if (b !== B.GRASS && b !== B.DIRT) return 'The hoe works on grass and dirt.';
   const up = get(x, y + 1, z);
   if (up !== B.AIR && up !== B.TALLGRASS && up !== B.FLOWER) return 'Clear the space above first.';
-  if (up !== B.AIR) { setBlock(x, y + 1, z, B.AIR); spawnParticles(x, y + 1, z, B.LEAVES, 4); if (up === B.TALLGRASS && Math.random() < .12) giveOrDrop(SEED0 + (Math.random() * CROPS.length | 0), 1, x + .5, y + 1.5, z + .5); }
+  if (up !== B.AIR) { setBlock(x, y + 1, z, B.AIR); spawnParticles(x, y + 1, z, B.LEAVES, 4); if (up === B.TALLGRASS) { const gd = grassDrop(); if (gd) giveOrDrop(gd, 1, x + .5, y + 1.5, z + .5); } }
   setSoil(x, y, z, S.rain && skyOpen(x, y, z) ? B.FARM_WET : B.FARM_DRY);
   spawnParticles(x, y, z, B.DIRT, 8); return true;
 }
-function hoeUse(tg, it) {                                     // a copper hoe tills a 3 x 3 patch, a standard one tills a single block
-  const g = groundOf(tg); if (!g) return; const r = it && it.lvl > 0 ? 1 : 0; let done = 0, why = '';
+function hoeUse(tg, it) {                                     // a copper hoe tills a 3 x 3 patch, silver 5 x 5, gold 7 x 7, a standard one a single block
+  const g = groundOf(tg); if (!g) return; const r = LEVEL_R[it && it.lvl | 0] | 0; let done = 0, why = '';
   for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) { const res = tillOne(g[0] + dx, g[1], g[2] + dz); if (res === true) done++; else if (!dx && !dz) why = res; }
   if (done) { digSound(B.DIRT, true); usedTool(); } else if (why) hint(why);
 }
@@ -1118,10 +1314,10 @@ function waterInSight(tg) {                                   // is Jose looking
   for (let t = .3; t < lim; t += .15) if (get(Math.floor(S.eye[0] + S.dir[0] * t), Math.floor(S.eye[1] + S.dir[1] * t), Math.floor(S.eye[2] + S.dir[2] * t)) === B.WATER) return true;
   return false;
 }
-function canUse(it, tg) {                                     // a copper can holds 40 splashes and waters a 3 x 3 patch (one splash for each dry block)
+function canUse(it, tg) {                                     // a better can holds more (20, 40, 60, 80) and waters a bigger patch (one splash for each dry block)
   const mx = canMax(it); if (it.w == null) it.w = mx;
   if (waterInSight(tg)) { if (it.w >= mx) hint('The can is already full.'); else { it.w = mx; noise(.3, 1500, .14, 2); toast('Watering can filled.', 1.6); usedTool(); } return; }
-  const g = groundOf(tg); if (!g) return; const [x, y, z] = g, b = get(x, y, z), r = it.lvl > 0 ? 1 : 0;
+  const g = groundOf(tg); if (!g) return; const [x, y, z] = g, b = get(x, y, z), r = LEVEL_R[it.lvl | 0] | 0;
   if (it.w <= 0 && b === B.FARM_DRY) { hint('The can is empty. Aim at the pond and use it to fill up.'); return; }
   let done = 0;
   for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) { if (it.w <= 0) break; const a = x + dx, c = z + dz;
@@ -1152,6 +1348,7 @@ function newDay() {                                           // called once at 
     if (b === B.FARM_WET || (S.rain && b === B.FARM_DRY)) { const p = xyzOf(i); world[i] = S.rain && skyOpen(p[0], p[1], p[2]) ? B.FARM_WET : B.FARM_DRY; markDirty(p[0], p[2]); } }
   let msg = S.rain ? "It's raining today. The rain waters every open field." : wasRain ? 'The rain has stopped.' : '';
   if (crops.size) { msg += (msg ? ' ' : '') + (grew ? grew + (grew === 1 ? ' crop grew' : ' crops grew') + ' overnight.' : 'Nothing grew overnight. Crops need watering every day.'); if (ready) msg += ' ' + ready + ' ready to harvest.'; }
+  const prod = animalsNewDay(); if (prod) msg += (msg ? ' ' : '') + prod + (prod === 1 ? ' animal has' : ' animals have') + ' an egg or milk for you.';
   return msg;
 }
 function checkNewDay(quiet) {
@@ -1192,7 +1389,9 @@ function upgradeOldSave() {
 
 // ---- what Jose is looking at, shown under the crosshair
 function aimText() {
-  const tg = S.target; if (!tg) return '';
+  const tg = S.target, an = pickAnimal(tg ? tg.t + .3 : 5);
+  if (an) { const A = ANI[an.k]; return an.ready ? A.name + ': has ' + itemName(A.prod).toLowerCase() + ' (use to collect)' : an.fed ? A.name + ': fed, back tomorrow' : A.name + ': hungry (use hay)'; }
+  if (!tg) return '';
   if (tg.b === B.CROP) { const c = crops.get(idx(tg.x, tg.y, tg.z)); if (!c) return ''; const cr = CROPS[c.t];
     return cropReady(c) ? cr.name + ': ready to harvest' : cr.name + ': day ' + c.d + ' of ' + cr.days + (get(tg.x, tg.y - 1, tg.z) === B.FARM_WET ? '' : ' (needs water)'); }
   if (tg.b === B.FARM_DRY) return 'Dry soil';
@@ -1200,6 +1399,9 @@ function aimText() {
   if (tg.b === B.BED) return 'Bed: use it to sleep after 6 pm';
   if (tg.b === B.WORKBENCH) return 'Workbench: use it to craft';
   if (tg.b === B.CHEST) return 'Chest: use it to open';
+  if (tg.b === B.MARKET) return 'Market: use it to buy and sell';
+  if (tg.b === B.GATE) return 'Gate: use it to open';
+  if (tg.b === B.GATE_OPEN) return 'Gate: use it to close';
   return '';
 }
 function rainHere(cam) {                                      // rain shows unless Jose is roofed in (under a tree edge it keeps falling round him)
@@ -1221,19 +1423,21 @@ function toolMult(b) {
 // ---- crafting
 const countItem = id => { let n = 0; for (const s of inv) if (s && s.id === id) n += s.n; return n; };
 function takeItem(id, n) { for (let i = 0; i < inv.length && n > 0; i++) { const s = inv[i]; if (s && s.id === id) { const k = Math.min(s.n, n); s.n -= k; n -= k; if (s.n <= 0) inv[i] = null; } } }
-const plainTool = id => inv.find(s => s && s.id === id && !(s.lvl > 0));        // a standard tool that can still be upgraded
+const toolAt = (id, lvl) => inv.find(s => s && s.id === id && (s.lvl | 0) === lvl);          // the tool of that kind and level, if Jose carries it
+const plainTool = id => toolAt(id, 0);
+const upTo = r => r.to || 1;                                                    // the level an upgrade recipe makes (1 copper, 2 silver, 3 gold)
 const recipeOut = r => r.up || r.out[0];
-const recipeTitle = r => r.up ? 'Copper ' + itemName(r.up).toLowerCase() : itemName(r.out[0]) + (r.out[1] > 1 ? ' \u00d7' + r.out[1] : '');
+const recipeTitle = r => r.up ? LEVEL_NAMES[upTo(r)] + ' ' + itemName(r.up).toLowerCase() : itemName(r.out[0]) + (r.out[1] > 1 ? ' \u00d7' + r.out[1] : '');
 function whyNot(r) {                                                            // '' when Jose can make it right now
   if (r.bench && !S.bench) return 'You need a workbench for that';
-  if (r.up && !plainTool(r.up)) return 'You need a standard ' + itemName(r.up).toLowerCase() + ' to upgrade';
+  if (r.up && !toolAt(r.up, upTo(r) - 1)) return 'You need a ' + LEVEL_NAMES[upTo(r) - 1].toLowerCase() + ' ' + itemName(r.up).toLowerCase() + ' to upgrade';
   for (const [id, n] of r.cost) if (countItem(id) < n) return 'Not enough ' + itemName(id).toLowerCase();
   return '';
 }
 function craft(r) {
   const why = whyNot(r); if (why) { toast(why + '.', 2.4); return false; }
   for (const [id, n] of r.cost) takeItem(id, n);
-  if (r.up) { const s = plainTool(r.up); s.lvl = 1; if (r.up === CAN) s.w = canMax(s); toast('Your ' + itemName(r.up).toLowerCase() + ' is now copper.', 2.4); }
+  if (r.up) { const s = toolAt(r.up, upTo(r) - 1); s.lvl = upTo(r); if (r.up === CAN) s.w = canMax(s); toast('Your ' + itemName(r.up).toLowerCase() + ' is now ' + LEVEL_NAMES[s.lvl].toLowerCase() + '.', 2.4); }
   else { const [id, n] = r.out, left = addItem(id, n); if (left > 0) { spawnItem(id, left, P.x, P.y + 1, P.z); toast('Your bag is full. The rest is on the ground.'); } else toast('Made ' + recipeTitle(r).toLowerCase() + '.', 1.8); }
   pickupSound(); renderHotbar(); return true;
 }
@@ -1270,8 +1474,125 @@ function nearTorch(x, y, z) { for (const i of torches) { const [tx, ty, tz] = xy
 function lightTick() { for (let n = 0; n < 2 && lightQ.length; n++) { const [x, y, z] = lightQ.shift(); relightAround(x, y, z); } }
 function rebuildLighting() {                                                    // after a world is made or loaded: find the torches and light everything
   torches.clear(); light.fill(0); lightQ.length = 0;
-  for (let i = 0; i < world.length; i++) if (world[i] === B.TORCH) torches.add(i);
+  for (let i = 0; i < world.length; i++) if (isTorchB(world[i])) torches.add(i);
   for (const i of torches) { const [x, y, z] = xyzOf(i); lightFlood(x, y, z); }
+}
+
+// ------------------------------------------------------------------ stage 4: money, the market, animals, gates
+// Data and pictures are in 02d_market.js, the market screen is in 07c_market_ui.js.
+const animals = [];                                           // { k: 0 chicken / 1 cow, x, y, z, yaw, vy, st, t, hx, hz, fed, ready, ph, amt }
+const coinText = n => n + (n === 1 ? ' coin' : ' coins');
+function updateCoinHud() { const el = $('coinT'); if (el && el.textContent !== String(S.money)) el.textContent = S.money; }
+function addMoney(n) { S.money += n; updateCoinHud(); }
+function coinSound() { tone(988, .07, .05); setTimeout(() => tone(1319, .1, .05), 70); }
+
+// long grass gives hay a third of the time and now and then hides a seed
+function grassDrop() { const v = Math.random(); return v < .35 ? HAY : v < .40 ? SEED0 + (Math.random() * CROPS.length | 0) : 0; }
+
+// ---- selling and buying
+function sellItem(id, all) {
+  const have = countItem(id), n = all ? have : Math.min(1, have); if (!n || !SELL[id]) return 0;
+  takeItem(id, n); addMoney(n * SELL[id]); renderHotbar(); coinSound();
+  toast('Sold ' + n + ' ' + itemName(id).toLowerCase() + ' for ' + coinText(n * SELL[id]) + '.', 2); return n * SELL[id];
+}
+function sellEverything() {
+  let total = 0, n = 0; for (const id of Object.keys(SELL).map(Number)) { const c = countItem(id); if (c) { takeItem(id, c); total += c * SELL[id]; n += c; } }
+  if (!total) { toast('You have nothing the market buys.', 2.4); return 0; }
+  addMoney(total); renderHotbar(); coinSound(); toast('Sold ' + n + (n === 1 ? ' thing' : ' things') + ' for ' + coinText(total) + '.', 2.4); return total;
+}
+function buyStack(id, n, unit) {                              // pays only for what fits in the bag
+  if (S.money < unit) { toast('Not enough coins.', 2); return false; }
+  n = Math.min(n, Math.floor(S.money / unit)); const left = addItem(id, n), got = n - left;
+  if (got <= 0) { toast('Your bag is full.', 2); return false; }
+  addMoney(-got * unit); coinSound(); popSlot(id); toast('Bought ' + got + ' ' + itemName(id).toLowerCase() + ' for ' + coinText(got * unit) + '.', 2); return true;
+}
+const buySeed = (ci, n) => buyStack(SEED0 + ci, n, seedCost(ci));
+const buyHay = n => buyStack(HAY, n, HAY_PRICE);
+function buyAnimal(k) {                                       // an animal is bought as an item: carry it to your pen, then use it there
+  const A = ANI[k];
+  if (S.money < A.price) { toast('Not enough coins. A ' + A.name.toLowerCase() + ' costs ' + A.price + '.', 2.4); return false; }
+  if (addItem(ANIMAL0 + k, 1)) { toast('Your bag is full.', 2); return false; }
+  addMoney(-A.price); coinSound(); popSlot(ANIMAL0 + k); toast('Bought a ' + A.name.toLowerCase() + '. Hold it and use it inside your pen to set it down.', 4); return true;
+}
+function placeAnimal(it, tg) {                                // set a bought animal down on the block Jose is aiming at
+  const k = it.id - ANIMAL0, A = ANI[k];
+  if (!tg) { toast('Aim at the ground inside your pen and use it.', 2.4); return; }
+  if (animals.length >= MAX_ANIMALS) { toast('Your farm is full (' + MAX_ANIMALS + ' animals).', 2.4); return; }
+  const into = tg.b === B.TALLGRASS || tg.b === B.FLOWER, x = (into ? tg.x : tg.x + tg.nx) + .5, y = into ? tg.y : tg.y + tg.ny, z = (into ? tg.z : tg.z + tg.nz) + .5;
+  if (animalHits(k, x, y, z) || (tg.ny < 1 && !into)) { toast('No room there. Aim at open ground.', 2.4); return; }
+  animals.push(newAnimal(k, x, y, z)); it.n--; if (it.n <= 0) inv[sel] = null; renderHotbar(); placeSound(B.GRASS); P.punch = .25;
+  toast(A.name + ' is out. Feed it hay each day.', 2.6);
+}
+function liftAnimal(a) {                                      // hold Dig on an animal to pick it up again (anything it was carrying comes too)
+  const i = animals.indexOf(a); if (i < 0) return; animals.splice(i, 1);
+  if (a.ready) addItem(ANI[a.k].prod, 1);
+  giveOrDrop(ANIMAL0 + a.k, 1, a.x, a.y + .5, a.z); pickupSound();
+}
+
+// ---- animals
+function newAnimal(k, x, y, z) { return { k, x, y, z, yaw: Math.random() * 6.283, vy: 0, st: 0, t: Math.random() * 2, hx: x, hz: z, fed: false, ready: false, ph: Math.random() * 6, amt: 0 }; }
+function animalHits(k, x, y, z) {                              // does an animal of this kind at this spot bump into something? (blocks, fences, shut gates, water)
+  const A = ANI[k], x0 = Math.floor(x - A.w), x1 = Math.floor(x + A.w - 1e-4), z0 = Math.floor(z - A.w), z1 = Math.floor(z + A.w - 1e-4), y0 = Math.floor(y), y1 = Math.floor(y + A.h - 1e-4);
+  for (let a = x0; a <= x1; a++) for (let c = z0; c <= z1; c++) {
+    if (get(a, y0 - 1, c) === B.WATER) return true;            // never wade out over water
+    for (let b = y0; b <= y1; b++) { const t = get(a, b, c);
+      if (BD[t].solid || t === B.WATER) return true;
+      if (y < b + .5 && isFenceB(get(a, b - 1, c))) return true; } }   // a fence is a block and a half high
+  return false;
+}
+function animalTick(dt) {
+  for (const a of animals) {
+    const A = ANI[a.k]; a.t -= dt;
+    if (a.t <= 0) {
+      if (Math.hypot(a.x - a.hx, a.z - a.hz) > 10) { a.yaw = Math.atan2(a.hx - a.x, a.hz - a.z); a.st = 1; a.t = 1.5 + Math.random() * 2; }      // wandered too far from home: head back
+      else if (Math.random() < .55) { a.yaw = Math.random() * 6.283; a.st = 1; a.t = 1 + Math.random() * 2.5; }
+      else { a.st = 0; a.t = 1 + Math.random() * 4; } }
+    let moved = false;
+    if (a.st === 1) { const s = A.spd * dt, nx = a.x + Math.sin(a.yaw) * s, nz = a.z + Math.cos(a.yaw) * s;
+      if (!animalHits(a.k, nx, a.y, nz)) { a.x = nx; a.z = nz; moved = true; }
+      else if (!animalHits(a.k, nx, a.y, a.z)) { a.x = nx; moved = true; }
+      else if (!animalHits(a.k, a.x, a.y, nz)) { a.z = nz; moved = true; }
+      else { a.st = 0; a.t = .3 + Math.random() * .8; a.yaw += 2 + Math.random() * 2; } }       // blocked: stop, then pick another way
+    if (animalHits(a.k, a.x, a.y, a.z)) { for (let g = 0; g < 4 && animalHits(a.k, a.x, a.y, a.z); g++) a.y += 1; }     // something was built on top of it: pop up
+    else if (!animalHits(a.k, a.x, a.y - .05, a.z)) { a.vy = Math.max(a.vy - 18 * dt, -20); a.y += a.vy * dt; if (animalHits(a.k, a.x, a.y, a.z)) { a.y = Math.floor(a.y) + 1; a.vy = 0; } }
+    else a.vy = 0;
+    if (a.y < -5) { a.y = P.y + 1; a.x = a.hx; a.z = a.hz; }
+    a.amt += ((moved ? 1 : 0) - a.amt) * Math.min(1, dt * 8); a.ph += dt * 7 * a.amt;
+  }
+}
+function animalsNewDay() { let n = 0; for (const a of animals) { if (a.fed) { a.fed = false; a.ready = true; } if (a.ready) n++; } return n; }
+function pickAnimal(maxd) {                                    // the animal Jose is pointing at (nearer than maxd), or null
+  let best = null, bt = maxd; const e = S.eye, d = S.dir;
+  for (const a of animals) { const A = ANI[a.k], vx = a.x - e[0], vy = a.y + A.h * .5 - e[1], vz = a.z - e[2], t = vx * d[0] + vy * d[1] + vz * d[2];
+    if (t < .2 || t > bt) continue; if (vx * vx + vy * vy + vz * vz - t * t < A.aim * A.aim) { best = a; bt = t; } }
+  return best;
+}
+function animalUse(a, it) {
+  const A = ANI[a.k], nm = A.name.toLowerCase(), prod = itemName(A.prod).toLowerCase();
+  if (a.ready) { if (addItem(A.prod, 1)) { toast('Your bag is full.'); return; } a.ready = false; pickupSound(); popSlot(A.prod); P.punch = .25; toast('Collected ' + prod + ' from the ' + nm + '. Sell it at the market.', 2.6); return; }
+  if (it && it.id === HAY) {
+    if (a.fed) { hint('This ' + nm + ' has eaten already. Come back tomorrow.'); return; }
+    it.n--; if (it.n <= 0) inv[sel] = null; renderHotbar(); a.fed = true; tone(520, .08, .05); P.punch = .25; toast('Fed the ' + nm + '. It will have ' + prod + ' tomorrow morning.', 3); return; }
+  hint(a.fed ? 'This ' + nm + ' is fed. It will have ' + prod + ' tomorrow morning.' : 'This ' + nm + ' is hungry. Hold hay and use it on the ' + nm + '.');
+}
+
+// ---- gates
+function toggleGate(x, y, z) {
+  const closing = get(x, y, z) === B.GATE_OPEN;
+  if (closing) {                                               // a shut gate is solid: not while Jose or an animal stands in it
+    if (x + 1 > P.x - PW && x < P.x + PW && y + 1 > P.y && y < P.y + PH && z + 1 > P.z - PW && z < P.z + PW) { hint('Step out of the gateway first.'); return; }
+    for (const a of animals) { const A = ANI[a.k]; if (x + 1 > a.x - A.w && x < a.x + A.w && y + 1 > a.y && y < a.y + A.h && z + 1 > a.z - A.w && z < a.z + A.w) { hint('An animal is in the gateway.'); return; } } }
+  setBlock(x, y, z, closing ? B.GATE : B.GATE_OPEN); placeSound(B.GATE); P.punch = .25;
+}
+
+// ---- worlds saved before stage 4: some coins, the deep ores, and a market stall near the cabin
+function upgradeStage4() {
+  S.money = 200; addDeepOres(mulberry32((S.seed | 0) + 4242));
+  let placed = false;
+  for (const [x, z] of [[60, 62], [59, 62], [60, 63], [59, 61], [61, 63]]) { const b = get(x, 23, z);
+    if ((b === B.AIR || b === B.TALLGRASS || b === B.FLOWER) && BD[get(x, 22, z)].solid) { world[idx(x, 23, z)] = B.MARKET; placed = true; break; } }
+  if (!placed) addItem(B.MARKET, 1);
+  S.shopIntro = true;
 }
 
 // ------------------------------------------------------------------ drawing a frame
@@ -1315,6 +1636,7 @@ function render(tt) {
   for (const c of chunks) { const x0 = c.cx * CS, z0 = c.cz * CS; if (Math.hypot(x0 + 8 - cam[0], z0 + 8 - cam[2]) > ffar + 24) continue; if (!boxVisible(fr, x0, 0, z0, x0 + CS, WY, z0 + CS)) continue; vis.push(c); drawVB(c.o); }
   drawVB(seaVB);
   for (const e of ents) { const m = M4(); mT(m, e.x, e.y + Math.sin(tt * 2 + e.spin) * .06, e.z); mRY(m, tt * 1.5 + e.spin); mS(m, .26, .26, .26); drawM(itemMesh(e.id, e.ex && e.ex.lvl), m); }
+  for (const a of animals) if (Math.hypot(a.x - cam[0], a.z - cam[2]) < ffar + 10) drawAnimal(a, tt);
   for (const p of parts) { const m = M4(); mT(m, p.x, p.y, p.z); mS(m, .11, .11, .11); drawM(partMesh(p.b), m); }
   if (S.mode === 'title' || (opts.third && S.camDist > .8)) drawJose(tt);
   // what Jose is pointing at
@@ -1331,6 +1653,18 @@ function render(tt) {
     gl.uniform1f(L.uAlpha, 1);
   }
   gl.depthMask(true); gl.disable(gl.BLEND);
+}
+function drawAnimal(a, tt) {
+  const base = M4(); mT(base, a.x, a.y, a.z); mRY(base, a.yaw);
+  const part = (vb, x, y, z, rx) => { const m = new Float32Array(base); mT(m, x, y, z); if (rx) mRX(m, rx); drawM(vb, m); }, sw = Math.sin(a.ph) * .7 * a.amt;
+  if (a.k === 0) { const M = AM.chicken, bob = Math.abs(Math.sin(a.ph * .5)) * .03 * a.amt;
+    for (const k of ['body', 'tail', 'wingR', 'wingL']) part(M[k], 0, 0, 0);
+    for (const k of ['head', 'beak', 'comb']) part(M[k], 0, bob, 0);
+    part(M.leg, -.06, .2, 0, sw); part(M.leg, .06, .2, 0, -sw);
+  } else { const M = AM.cow;
+    for (const k of ['body', 'head', 'nose', 'udder', 'hornL', 'hornR', 'tail']) part(M[k], 0, 0, 0);
+    part(M.leg, -.2, .55, .38, sw); part(M.leg, .2, .55, .38, -sw); part(M.leg, -.2, .55, -.38, -sw); part(M.leg, .2, .55, -.38, sw); }
+  if (a.ready) { const A = ANI[a.k], m = M4(); mT(m, a.x, a.y + A.h + .4 + Math.sin(tt * 3) * .07, a.z); mRY(m, tt * 2); mS(m, .34, .34, .34); drawM(itemMesh(A.prod), m); }   // a floating egg or milk bottle: ready to collect
 }
 function drawJose(tt) {
   const base = M4(); mT(base, P.x, P.y, P.z); mRY(base, P.bodyYaw); mS(base, PXS, PXS, PXS);
@@ -1402,7 +1736,13 @@ function firstHints() {
   toast("Welcome to Jose's hideout! " + dig + ' on a tree trunk to collect logs.', 6);
   setTimeout(() => S.mode === 'play' && toast('Then ' + place + ' to build with what you collect.', 5), 6500);
   setTimeout(() => S.mode === 'play' && toast("Dig mud from the pond's edge. On dry ground it grows into grass.", 6), 12500);
-  farmHints(19000); craftHints(42000); S.toldCraft = true;
+  farmHints(19000); craftHints(42000); S.toldCraft = true; shopHints(66000);
+}
+function shopHints(delay) {
+  const d = delay || 0, t = isTouchUI(), use = t ? 'tap Use' : padSeen ? 'press LT' : 'right-click';
+  setTimeout(() => S.mode === 'play' && toast('The market stall by the cabin buys your crops and sells seeds. Aim at it and ' + use + '.', 7), d);
+  setTimeout(() => S.mode === 'play' && toast('Buy a chicken or a cow at the market. Dig long grass for hay, feed them, and collect eggs and milk in the morning.', 8), d + 7500);
+  setTimeout(() => S.mode === 'play' && toast('Fences keep animals in. A gate lets you walk through. Silver and gold ore hide deep underground.', 8), d + 16000);
 }
 function craftHints(delay) {
   const d = delay || 0, t = isTouchUI(), open = t ? 'tap Bag, then Crafting' : padSeen ? 'press X, then choose Crafting' : 'press C';
@@ -1429,6 +1769,7 @@ function setMode(m) {
   else if (m === 'bag') { held = -1; renderBag(); openOv('ovBag'); }
   else if (m === 'craft') { renderCraft(); openOv('ovCraft'); }
   else if (m === 'chest') { chHeld = null; renderChest(); openOv('ovChest'); }
+  else if (m === 'market') { renderMarket(); openOv('ovMarket'); }
   else if (m === 'help') { S.back = was === 'help' ? S.back : was; openOv('ovHelp'); }
   else if (m === 'title') openOv('ovTitle');
   updateClickHint();
@@ -1440,7 +1781,7 @@ function syncMenu() {
 }
 const confirmBtn = (el, label, ask, fn) => { let armed = 0; el.textContent = label; el.addEventListener('click', () => { if (armed) { clearTimeout(armed); armed = 0; el.textContent = label; fn(); } else { el.textContent = ask; armed = setTimeout(() => { armed = 0; el.textContent = label; }, 3500); } }); };
 $('bPlay').addEventListener('click', () => { audio(); setMode('play'); if (!S.started) { S.started = true; save(); firstHints(); }
-  else if (S.farmIntro || S.craftIntro) { let d = 1500; if (S.farmIntro) { farmHints(d); d += 23000; } if (S.craftIntro) craftHints(d); S.farmIntro = S.craftIntro = false; S.toldCraft = true; save(); } });
+  else if (S.farmIntro || S.craftIntro || S.shopIntro) { let d = 1500; if (S.farmIntro) { farmHints(d); d += 23000; } if (S.craftIntro) { craftHints(d); d += 23000; } if (S.shopIntro) shopHints(d); S.farmIntro = S.craftIntro = S.shopIntro = false; S.toldCraft = true; save(); } });
 $('bHow').addEventListener('click', () => setMode('help'));
 confirmBtn($('bNew'), 'New world', 'Tap again: this replaces your saved world', () => { newWorld(); audio(); setMode('play'); firstHints(); });
 $('mResume').addEventListener('click', () => setMode('play'));
@@ -1468,7 +1809,7 @@ function rleDecode(s) { const u = unb64(s), w = new Uint8Array(WX * WY * WZ); le
 // A slot is saved as [item, count] or, for tools, [item, count, water in the can or null, tool level]. Saves from before stage 3 only have the short forms.
 const slotOut = s => !s ? 0 : s.w != null || s.lvl > 0 ? [s.id, s.n, s.w != null ? s.w : null, s.lvl > 0 ? s.lvl : 0] : [s.id, s.n];
 const slotIn = a => { if (!a) return null; const s = { id: a[0], n: a[1] }; if (a[2] != null) s.w = a[2]; if (a[3] > 0) s.lvl = a[3]; return s; };
-function snapshot() { return { v: 3, game: 'jose-hideout-3d', seed: S.seed, time: S.time, spawn: S.spawn, world: rleEncode(), p: [P.x, P.y, P.z, P.yaw, P.pitch], inv: inv.map(slotOut), sel,
+function snapshot() { return { v: 4, money: S.money, animals: animals.map(a => [a.k, +a.x.toFixed(2), +a.y.toFixed(2), +a.z.toFixed(2), a.fed ? 1 : 0, a.ready ? 1 : 0, +a.hx.toFixed(1), +a.hz.toFixed(1)]), game: 'jose-hideout-3d', seed: S.seed, time: S.time, spawn: S.spawn, world: rleEncode(), p: [P.x, P.y, P.z, P.yaw, P.pitch], inv: inv.map(slotOut), sel,
   farm: { crops: [...crops].map(([i, c]) => [i, c.t, c.d]), rain: !!S.rain, toldWater: !!S.toldWater },
   chests: [...chests].map(([i, c]) => [i, c.map(slotOut)]), toldCraft: !!S.toldCraft,
   active: [...active].map(([i, a]) => [i, Math.round(a.t * 10) / 10, Math.round(a.g)]),
@@ -1489,13 +1830,17 @@ function applySave(o) {
   crops.clear(); const f = o.farm; S.rain = !!(f && f.rain); S.toldWater = !!(f && f.toldWater);
   if (f) (f.crops || []).forEach(([i, t, d]) => { if (world[i] === B.CROP && CROPS[t]) crops.set(i, { t, d }); });
   else upgradeOldSave();                                    // a world saved in stage 1: add the hoe, can, seeds and a bed
-  resetWorldState();
+  animals.length = 0; S.money = 200;
+  if (o.v >= 4) { S.money = o.money | 0; (o.animals || []).forEach(([k, x, y, z, fed, ready, hx, hz]) => { if (ANI[k]) { const a = newAnimal(k, x, y, z); a.fed = !!fed; a.ready = !!ready; a.hx = hx; a.hz = hz; animals.push(a); } }); }
+  else upgradeStage4();                                     // a world saved before stage 4: some coins, silver and gold ore, a market stall
+  updateCoinHud(); resetWorldState();
   let guard = 0; while (hits(P.x, P.y, P.z) && guard++ < 70) P.y += 1;
 }
 function resetWorldState() { waterQ.length = 0; decay.length = 0; parts.length = 0; P.vx = P.vy = P.vz = 0; rebuildLighting(); for (const c of chunks) buildChunk(c); renderHotbar(); }
 function newWorld() {
   S.seed = (Math.random() * 1e9) | 0; S.spawn = generate(S.seed); S.time = 420; inv = new Array(27).fill(null); sel = 0; active.clear(); ents.length = 0; S.toldMud = false; chests.clear(); S.craftIntro = false;
   crops.clear(); S.rain = false; S.lastDay = 0; S.sleepT = 0; S.toldWater = false; $('fade').classList.remove('on'); giveStarterKit();
+  animals.length = 0; S.money = 200; S.shopIntro = false; updateCoinHud();
   [P.x, P.y, P.z] = S.spawn; P.yaw = P.bodyYaw = Math.PI; P.pitch = -.15; S.started = true; resetWorldState(); save();
 }
 addEventListener('pagehide', () => save());
@@ -1516,9 +1861,9 @@ function renderCraft() {
   RECIPES.forEach(r => {
     const why = whyNot(r), b = document.createElement('button'); b.type = 'button'; b.className = 'rec' + (why ? ' no' : '');
     const need = r.cost.map(([id, n]) => { const have = countItem(id); return '<span class="' + (have >= n ? 'ok' : 'miss') + '">' + n + ' ' + itemName(id).toLowerCase() + ' (have ' + have + ')</span>'; }).join(', ');
-    const note = r.bench && !S.bench ? ' <em>Needs a workbench.</em>' : r.up && !plainTool(r.up) ? ' <em>Needs a standard ' + itemName(r.up).toLowerCase() + ' in your bag.</em>' : '';
+    const note = r.bench && !S.bench ? ' <em>Needs a workbench.</em>' : r.up && !toolAt(r.up, upTo(r) - 1) ? ' <em>Needs a ' + LEVEL_NAMES[upTo(r) - 1].toLowerCase() + ' ' + itemName(r.up).toLowerCase() + ' in your bag.</em>' : '';
     b.innerHTML = '<img alt=""><span><b></b><small></small></span>';
-    b.firstChild.src = icon(recipeOut(r), r.up ? 1 : 0); b.querySelector('b').textContent = recipeTitle(r); b.querySelector('small').innerHTML = need + note;
+    b.firstChild.src = icon(recipeOut(r), r.up ? upTo(r) : 0); b.querySelector('b').textContent = recipeTitle(r); b.querySelector('small').innerHTML = need + note;
     b.addEventListener('click', () => { craft(r); renderCraft(); if (padSeen) updatePadFocus(); });
     L.appendChild(b); });
   panel.scrollTop = scroll;
@@ -1550,6 +1895,47 @@ function chestTap(k) {
 }
 $('chClose').addEventListener('click', () => setMode('play'));
 
+// ------------------------------------------------------------------ stage 4: the market screen
+// Sell crops, eggs, milk and bars. Buy seeds, hay, chickens and cows. The rules (sellItem, buySeed, buyAnimal...) are in 05d_market.js.
+function openMarket() { setMode('market'); }
+const tileIconCache = {};
+function tileIcon(name) {                                       // a picture straight from the atlas, for things that are not items (the animals)
+  if (tileIconCache[name]) return tileIconCache[name];
+  const c = document.createElement('canvas'); c.width = c.height = 48; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; const [tx, ty] = T[name];
+  x.drawImage(atlas, tx * 16, ty * 16, 16, 16, 0, 0, 48, 48); return tileIconCache[name] = c.toDataURL();
+}
+function mkRow(img, title, sub, btns) {
+  const d = document.createElement('div'); d.className = 'mrow'; d.innerHTML = '<img alt=""><span><b></b><small></small></span><div class="bts"></div>';
+  d.firstChild.src = img; d.querySelector('b').textContent = title; d.querySelector('small').textContent = sub;
+  for (const [label, fn, off] of btns) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (off ? ' no' : ''); b.textContent = label; b.addEventListener('click', () => { fn(); renderMarket(); if (padSeen) updatePadFocus(); }); d.lastChild.appendChild(b); }
+  return d;
+}
+function renderMarket() {
+  const panel = $('ovMarket').firstElementChild, scroll = panel.scrollTop, L = $('mkList'); L.innerHTML = '';
+  $('mkCoins').textContent = 'You have ' + coinText(S.money) + '.';
+  const head = t => { const h = document.createElement('h3'); h.textContent = t; L.appendChild(h); };
+  // selling
+  head('Sell');
+  const sellIds = Object.keys(SELL).map(Number).filter(id => countItem(id) > 0);
+  if (!sellIds.length) { const p = document.createElement('p'); p.className = 'small'; p.textContent = 'Nothing to sell yet. The market buys crops, eggs, milk and metal bars.'; L.appendChild(p); }
+  else {
+    const total = sellIds.reduce((s, id) => s + countItem(id) * SELL[id], 0);
+    L.appendChild(mkRow(icon(GBAR), 'Sell everything', 'Crops, eggs, milk and bars, all in one go.', [['Sell all (' + total + ')', sellEverything]]));
+    for (const id of sellIds) { const n = countItem(id);
+      L.appendChild(mkRow(icon(id), itemName(id) + ' \u00d7' + n, SELL[id] + ' coins each', [['Sell 1', () => sellItem(id, false)], n > 1 ? ['Sell all (' + n * SELL[id] + ')', () => sellItem(id, true)] : null].filter(Boolean))); } }
+  // seeds and hay
+  head('Seeds and hay');
+  CROPS.forEach((cr, ci) => L.appendChild(mkRow(icon(SEED0 + ci), cr.name + ' seeds', seedCost(ci) + ' coins each. Grows in ' + cr.days + ' days and sells for ' + cr.sell + (cr.regrow ? ', then more every ' + cr.regrow + ' days.' : '.'),
+    [['Buy 1', () => buySeed(ci, 1), S.money < seedCost(ci)], ['Buy 10 (' + seedCost(ci) * 10 + ')', () => buySeed(ci, 10), S.money < seedCost(ci) * 10]])));
+  L.appendChild(mkRow(icon(HAY), 'Hay', HAY_PRICE + ' coins each. Feeds a chicken or a cow for a day. Long grass gives it free.', [['Buy 1', () => buyHay(1), S.money < HAY_PRICE], ['Buy 10 (' + HAY_PRICE * 10 + ')', () => buyHay(10), S.money < HAY_PRICE * 10]]));
+  // animals
+  head('Animals (' + animals.length + ' of ' + MAX_ANIMALS + ')');
+  ANI.forEach((A, k) => L.appendChild(mkRow(tileIcon(k ? 'cowFace' : 'chkFace'), A.name, A.price + ' coins. Feed it hay each day and it gives ' + itemName(A.prod).toLowerCase() + ' next morning, worth ' + SELL[A.prod] + '. You get it as an item: build a fence pen, then hold it and use it inside the pen. Hold Dig on an animal to pick it up again.',
+    [['Buy', () => buyAnimal(k), S.money < A.price]])));
+  panel.scrollTop = scroll;
+}
+$('mkClose').addEventListener('click', () => setMode('play'));
+
 // ------------------------------------------------------------------ keyboard and mouse
 let locked = false, lockWorked = false, dragMode = false, lastTouch = 0;
 const drag = { x: 0, y: 0, moved: false };
@@ -1567,7 +1953,7 @@ addEventListener('keydown', e => {
     input.keys.add(c);
     if (c.startsWith('Digit')) { const n = +c.slice(5); if (n >= 1 && n <= 9) selectSlot(n - 1); }
     else if (c === 'KeyE' || c === 'KeyI') setMode('bag'); else if (c === 'KeyC' && !e.repeat) openCraft(false); else if (c === 'KeyV' && !e.repeat) toggleView(); else if (c === 'KeyF' && !e.repeat) placeBlock(); else if (c === 'Escape' || c === 'KeyP') setMode('menu');
-  } else if (S.mode === 'bag' || S.mode === 'chest') { if (c === 'KeyE' || c === 'KeyI' || c === 'Escape') setMode('play'); }
+  } else if (S.mode === 'bag' || S.mode === 'chest' || S.mode === 'market') { if (c === 'KeyE' || c === 'KeyI' || c === 'Escape') setMode('play'); }
   else if (S.mode === 'craft') { if (c === 'KeyE' || c === 'KeyI' || c === 'KeyC' || c === 'Escape') setMode('play'); }
   else if (S.mode === 'menu') { if (c === 'Escape') setMode('play'); }
   else if (S.mode === 'help') { if (c === 'Escape') setMode(S.back || 'title'); }
@@ -1639,7 +2025,7 @@ function pollPad(dt) {
       if (edge(12)) mv = slot ? -9 : -1; if (edge(13)) mv = slot ? 9 : 1; if (edge(14)) mv = -1; if (edge(15)) mv = 1;
       if (mv) { if (cur && cur.type === 'range' && (edge(14) || edge(15))) { cur.value = +cur.value + (edge(15) ? .1 : -.1); cur.dispatchEvent(new Event('input')); } else padFocus = clamp(padFocus + mv, 0, f.length - 1); updatePadFocus(); }
       if (edge(0) && cur) cur.click(); }
-    if (edge(1) || edge(9) || ((S.mode === 'bag' || S.mode === 'chest') && edge(2))) { if (S.mode === 'bag' || S.mode === 'menu' || S.mode === 'craft' || S.mode === 'chest') setMode('play'); else if (S.mode === 'help') setMode(S.back || 'title'); }
+    if (edge(1) || edge(9) || ((S.mode === 'bag' || S.mode === 'chest') && edge(2))) { if (S.mode === 'bag' || S.mode === 'menu' || S.mode === 'craft' || S.mode === 'chest' || S.mode === 'market') setMode('play'); else if (S.mode === 'help') setMode(S.back || 'title'); }
   }
   for (let i = 0; i < now.length; i++) padPrev[i] = now[i];
 }
@@ -1657,19 +2043,21 @@ function step(dt) {
     updatePlayer(dt); computeCam(tt);
     S.target = raycast(S.eye[0], S.eye[1], S.eye[2], S.dir[0], S.dir[1], S.dir[2], 5);
     useCool -= dt; if ((input.useHeld || input.padUse) && useCool <= 0 && inv[sel] && (inv[sel].id === HOE || inv[sel].id === CAN)) { placeBlock(); useCool = .2; }   // hold to keep tilling or watering
-    updateDig(dt); waterTick(dt); decayTick(dt); lightTick(); entTick(dt); animJose(dt);
+    updateDig(dt); waterTick(dt); decayTick(dt); lightTick(); entTick(dt); animalTick(dt); animJose(dt);
     const aim = aimText(); if (aim !== aimShown) { aimShown = aim; $('aim').textContent = aim; }
     growAcc += dt; if (growAcc >= .5) { growTick(growAcc); growAcc = 0; }
     saveAcc += dt; if (saveAcc > 40) { saveAcc = 0; save(); }
   } else computeCam(tt);
   partTick(dt); rebuildDirty(S.mode === 'play' ? 4 : 64);
-  hudAcc += dt; if (hudAcc > .25) { hudAcc = 0; $('clockT').textContent = clockText(); $('wet').style.display = S.camWet && S.mode === 'play' ? 'block' : 'none'; }
+  hudAcc += dt; if (hudAcc > .25) { hudAcc = 0; $('clockT').textContent = clockText(); $('wet').style.display = S.camWet && S.mode === 'play' ? 'block' : 'none'; updateCoinHud(); }
 }
 function frame(now) { requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000); last = now; step(dt); render(tt); }
 // for testing: window.__jose lets a test drive the game without a screen
 window.__jose = { S, P, B, get, setBlock, get inv() { return inv; }, step: n => { for (let i = 0; i < n; i++) step(1 / 30); render(tt); }, setMode, input, opts, active, newWorld, placeBlock, selectSlot, addItem, get target() { return S.target; },
   crops, CROPS, HOE, CAN, SEED0, VEG0, idx, rainHere, newDay, checkNewDay, snapshot, applySave, atlas, giveStarterKit,
-  ITEMS, BD, RECIPES, STICK, BAR, AXE, PICK, SHOVEL, COAL, craft, whyNot, countItem, openCraft, openChest, chests, torches, light, lightAt, lightTick, rebuildLighting, toolMult, canMax, chunks, buildChunk, ents, dig, world: () => world };
+  ITEMS, BD, RECIPES, STICK, BAR, AXE, PICK, SHOVEL, COAL, craft, whyNot, countItem, openCraft, openChest, chests, torches, light, lightAt, lightTick, rebuildLighting, toolMult, canMax, chunks, buildChunk, ents, dig, world: () => world,
+  animals, ANI, SELL, HAY, EGG, MILK, SBAR, GBAR, ANIMAL0, LEVEL_NAMES, LEVEL_R, toolAt, sellItem, sellEverything, buySeed, buyHay, buyAnimal, placeAnimal, liftAnimal, openMarket, animalUse, animalTick, animalHits, pickAnimal, animalsNewDay,
+  toggleGate, wtFor, takeItem, upgradeStage4, addDeepOres, get money() { return S.money; }, set money(v) { S.money = v; updateCoinHud(); } };
 
 // ------------------------------------------------------------------ start
 if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');

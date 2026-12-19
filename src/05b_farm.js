@@ -26,7 +26,7 @@ function digCrop(x, y, z) {                                   // Jose digs at th
   if (!c) { setBlock(x, y, z, B.AIR); return; }
   const cr = CROPS[c.t];
   if (cropReady(c)) {
-    giveOrDrop(VEG0 + c.t, 1, x + .5, y + .5, z + .5); if (Math.random() < .5) seedBack(c.t, x, y, z); pickupSound();
+    giveOrDrop(VEG0 + c.t, 1, x + .5, y + .5, z + .5); if (Math.random() < .25) seedBack(c.t, x, y, z); pickupSound();     // seeds can be bought now, so fewer come back for free
     if (cr.regrow) { c.d = cr.days - cr.regrow; markDirty(x, z); hint(cr.name + ' plants keep growing. More in ' + cr.regrow + ' watered days.'); }
     else setBlock(x, y, z, B.AIR);
   } else { seedBack(c.t, x, y, z); setBlock(x, y, z, B.AIR); }        // pulled up early: Jose gets the seed back
@@ -53,12 +53,12 @@ function tillOne(x, y, z) {                                   // tills one block
   if (b !== B.GRASS && b !== B.DIRT) return 'The hoe works on grass and dirt.';
   const up = get(x, y + 1, z);
   if (up !== B.AIR && up !== B.TALLGRASS && up !== B.FLOWER) return 'Clear the space above first.';
-  if (up !== B.AIR) { setBlock(x, y + 1, z, B.AIR); spawnParticles(x, y + 1, z, B.LEAVES, 4); if (up === B.TALLGRASS && Math.random() < .12) giveOrDrop(SEED0 + (Math.random() * CROPS.length | 0), 1, x + .5, y + 1.5, z + .5); }
+  if (up !== B.AIR) { setBlock(x, y + 1, z, B.AIR); spawnParticles(x, y + 1, z, B.LEAVES, 4); if (up === B.TALLGRASS) { const gd = grassDrop(); if (gd) giveOrDrop(gd, 1, x + .5, y + 1.5, z + .5); } }
   setSoil(x, y, z, S.rain && skyOpen(x, y, z) ? B.FARM_WET : B.FARM_DRY);
   spawnParticles(x, y, z, B.DIRT, 8); return true;
 }
-function hoeUse(tg, it) {                                     // a copper hoe tills a 3 x 3 patch, a standard one tills a single block
-  const g = groundOf(tg); if (!g) return; const r = it && it.lvl > 0 ? 1 : 0; let done = 0, why = '';
+function hoeUse(tg, it) {                                     // a copper hoe tills a 3 x 3 patch, silver 5 x 5, gold 7 x 7, a standard one a single block
+  const g = groundOf(tg); if (!g) return; const r = LEVEL_R[it && it.lvl | 0] | 0; let done = 0, why = '';
   for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) { const res = tillOne(g[0] + dx, g[1], g[2] + dz); if (res === true) done++; else if (!dx && !dz) why = res; }
   if (done) { digSound(B.DIRT, true); usedTool(); } else if (why) hint(why);
 }
@@ -67,10 +67,10 @@ function waterInSight(tg) {                                   // is Jose looking
   for (let t = .3; t < lim; t += .15) if (get(Math.floor(S.eye[0] + S.dir[0] * t), Math.floor(S.eye[1] + S.dir[1] * t), Math.floor(S.eye[2] + S.dir[2] * t)) === B.WATER) return true;
   return false;
 }
-function canUse(it, tg) {                                     // a copper can holds 40 splashes and waters a 3 x 3 patch (one splash for each dry block)
+function canUse(it, tg) {                                     // a better can holds more (20, 40, 60, 80) and waters a bigger patch (one splash for each dry block)
   const mx = canMax(it); if (it.w == null) it.w = mx;
   if (waterInSight(tg)) { if (it.w >= mx) hint('The can is already full.'); else { it.w = mx; noise(.3, 1500, .14, 2); toast('Watering can filled.', 1.6); usedTool(); } return; }
-  const g = groundOf(tg); if (!g) return; const [x, y, z] = g, b = get(x, y, z), r = it.lvl > 0 ? 1 : 0;
+  const g = groundOf(tg); if (!g) return; const [x, y, z] = g, b = get(x, y, z), r = LEVEL_R[it.lvl | 0] | 0;
   if (it.w <= 0 && b === B.FARM_DRY) { hint('The can is empty. Aim at the pond and use it to fill up.'); return; }
   let done = 0;
   for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) { if (it.w <= 0) break; const a = x + dx, c = z + dz;
@@ -101,6 +101,7 @@ function newDay() {                                           // called once at 
     if (b === B.FARM_WET || (S.rain && b === B.FARM_DRY)) { const p = xyzOf(i); world[i] = S.rain && skyOpen(p[0], p[1], p[2]) ? B.FARM_WET : B.FARM_DRY; markDirty(p[0], p[2]); } }
   let msg = S.rain ? "It's raining today. The rain waters every open field." : wasRain ? 'The rain has stopped.' : '';
   if (crops.size) { msg += (msg ? ' ' : '') + (grew ? grew + (grew === 1 ? ' crop grew' : ' crops grew') + ' overnight.' : 'Nothing grew overnight. Crops need watering every day.'); if (ready) msg += ' ' + ready + ' ready to harvest.'; }
+  const prod = animalsNewDay(); if (prod) msg += (msg ? ' ' : '') + prod + (prod === 1 ? ' animal has' : ' animals have') + ' an egg or milk for you.';
   return msg;
 }
 function checkNewDay(quiet) {
@@ -141,7 +142,9 @@ function upgradeOldSave() {
 
 // ---- what Jose is looking at, shown under the crosshair
 function aimText() {
-  const tg = S.target; if (!tg) return '';
+  const tg = S.target, an = pickAnimal(tg ? tg.t + .3 : 5);
+  if (an) { const A = ANI[an.k]; return an.ready ? A.name + ': has ' + itemName(A.prod).toLowerCase() + ' (use to collect)' : an.fed ? A.name + ': fed, back tomorrow' : A.name + ': hungry (use hay)'; }
+  if (!tg) return '';
   if (tg.b === B.CROP) { const c = crops.get(idx(tg.x, tg.y, tg.z)); if (!c) return ''; const cr = CROPS[c.t];
     return cropReady(c) ? cr.name + ': ready to harvest' : cr.name + ': day ' + c.d + ' of ' + cr.days + (get(tg.x, tg.y - 1, tg.z) === B.FARM_WET ? '' : ' (needs water)'); }
   if (tg.b === B.FARM_DRY) return 'Dry soil';
@@ -149,6 +152,9 @@ function aimText() {
   if (tg.b === B.BED) return 'Bed: use it to sleep after 6 pm';
   if (tg.b === B.WORKBENCH) return 'Workbench: use it to craft';
   if (tg.b === B.CHEST) return 'Chest: use it to open';
+  if (tg.b === B.MARKET) return 'Market: use it to buy and sell';
+  if (tg.b === B.GATE) return 'Gate: use it to open';
+  if (tg.b === B.GATE_OPEN) return 'Gate: use it to close';
   return '';
 }
 function rainHere(cam) {                                      // rain shows unless Jose is roofed in (under a tree edge it keeps falling round him)

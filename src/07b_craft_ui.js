@@ -14,9 +14,9 @@ function renderCraft() {
   RECIPES.forEach(r => {
     const why = whyNot(r), b = document.createElement('button'); b.type = 'button'; b.className = 'rec' + (why ? ' no' : '');
     const need = r.cost.map(([id, n]) => { const have = countItem(id); return '<span class="' + (have >= n ? 'ok' : 'miss') + '">' + n + ' ' + itemName(id).toLowerCase() + ' (have ' + have + ')</span>'; }).join(', ');
-    const note = r.bench && !S.bench ? ' <em>Needs a workbench.</em>' : r.up && !plainTool(r.up) ? ' <em>Needs a standard ' + itemName(r.up).toLowerCase() + ' in your bag.</em>' : '';
+    const note = r.bench && !S.bench ? ' <em>Needs a workbench.</em>' : r.up && !toolAt(r.up, upTo(r) - 1) ? ' <em>Needs a ' + LEVEL_NAMES[upTo(r) - 1].toLowerCase() + ' ' + itemName(r.up).toLowerCase() + ' in your bag.</em>' : '';
     b.innerHTML = '<img alt=""><span><b></b><small></small></span>';
-    b.firstChild.src = icon(recipeOut(r), r.up ? 1 : 0); b.querySelector('b').textContent = recipeTitle(r); b.querySelector('small').innerHTML = need + note;
+    b.firstChild.src = icon(recipeOut(r), r.up ? upTo(r) : 0); b.querySelector('b').textContent = recipeTitle(r); b.querySelector('small').innerHTML = need + note;
     b.addEventListener('click', () => { craft(r); renderCraft(); if (padSeen) updatePadFocus(); });
     L.appendChild(b); });
   panel.scrollTop = scroll;

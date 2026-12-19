@@ -8,8 +8,18 @@ const inb = (x, y, z) => x >= 0 && z >= 0 && y >= 0 && x < WX && z < WZ && y < W
 const LMAX = 12, light = new Uint8Array(WX * WY * WZ), torches = new Set();
 const lightAt = (x, y, z) => inb(x, y, z) ? light[(x * WZ + z) * WY + y] : 0;
 function get(x, y, z) { if (y < 0) return B.BEDROCK; if (y >= WY) return B.AIR; if (x < 0 || z < 0 || x >= WX || z >= WZ) return y <= SEA ? B.OUT : B.AIR; return world[(x * WZ + z) * WY + y]; }
-const S = { mode: 'title', time: 420, seed: 1, spawn: [64.5, 23, 62.5], started: false, eye: [0, 0, 0], dir: [0, 0, 1], cam: [0, 0, 0], look: [0, 0, 1], camDist: 4, camWet: false, target: null, dpr: 1, back: 'title', rain: false, lastDay: 0, sleepT: 0, sleepDone: false };
+const S = { mode: 'title', time: 420, seed: 1, spawn: [64.5, 23, 62.5], started: false, eye: [0, 0, 0], dir: [0, 0, 1], cam: [0, 0, 0], look: [0, 0, 1], camDist: 4, camWet: false, target: null, dpr: 1, back: 'title', rain: false, lastDay: 0, sleepT: 0, sleepDone: false, money: 200 };
 const opts = { third: true, autojump: true, sound: true, sens: 1, far: 'far' };
+
+// silver (down to y 11) and gold (down to y 8) hide in short veins in the deep stone. Worlds saved before stage 4 get them added when they load.
+function addDeepOres(r) {
+  const g = (x, y, z) => inb(x, y, z) ? world[idx(x, y, z)] : B.AIR;
+  const vein = (ore, tries, ymax, len) => { for (let i = 0; i < tries; i++) {
+    const x = r() * WX | 0, z = r() * WZ | 0, y = 1 + (r() * (ymax - 1) | 0); if (g(x, y, z) !== B.STONE) continue;
+    let px = x, py = y, pz = z; const n = len + (r() * 3 | 0);
+    for (let k = 0; k < n; k++) { if (g(px, py, pz) === B.STONE) world[idx(px, py, pz)] = ore; const dd = r() * 6 | 0; if (dd === 0) px++; else if (dd === 1) px--; else if (dd === 2) py++; else if (dd === 3) py--; else if (dd === 4) pz++; else pz--; } } };
+  vein(B.SILVER_ORE, 420, 12, 3); vein(B.GOLD_ORE, 230, 9, 2);
+}
 
 function generate(seed) {
   world = new Uint8Array(WX * WY * WZ);
@@ -34,6 +44,7 @@ function generate(seed) {
     const ore = (y < 17 && r() < .45) ? B.COPPER_ORE : B.COAL_ORE; let px = x, py = y, pz = z; const n = 3 + (r() * 4 | 0);
     for (let k = 0; k < n; k++) { if (g(px, py, pz) === B.STONE) set(px, py, pz, ore); const dd = r() * 6 | 0; if (dd === 0) px++; else if (dd === 1) px--; else if (dd === 2) py++; else if (dd === 3) py--; else if (dd === 4) pz++; else pz--; }
   }
+  addDeepOres(r);
   // the pond, with a muddy bank
   const PX = 74, PZ = 67;
   for (let x = PX - 6; x <= PX + 6; x++) for (let z = PZ - 6; z <= PZ + 6; z++) {
@@ -53,6 +64,7 @@ function generate(seed) {
   [[61, 24, 54], [67, 24, 54], [63, 24, 51], [65, 24, 51]].forEach(([a, b, c]) => set(a, b, c, B.AIR));
   set(62, 23, 58, B.FLOWER); set(66, 23, 58, B.FLOWER);
   set(62, 23, 52, B.BED);                    // Jose's bed, in the north-west corner of the cabin
+  set(60, 23, 62, B.MARKET);                 // the market stall, a few steps west of where Jose starts
   // trees
   const treeAt = (x, y, z) => {
     const th = 4 + (r() * 3 | 0); for (let i = 0; i < th; i++) set(x, y + i, z, B.LOG); const top = y + th;

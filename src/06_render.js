@@ -40,6 +40,7 @@ function render(tt) {
   for (const c of chunks) { const x0 = c.cx * CS, z0 = c.cz * CS; if (Math.hypot(x0 + 8 - cam[0], z0 + 8 - cam[2]) > ffar + 24) continue; if (!boxVisible(fr, x0, 0, z0, x0 + CS, WY, z0 + CS)) continue; vis.push(c); drawVB(c.o); }
   drawVB(seaVB);
   for (const e of ents) { const m = M4(); mT(m, e.x, e.y + Math.sin(tt * 2 + e.spin) * .06, e.z); mRY(m, tt * 1.5 + e.spin); mS(m, .26, .26, .26); drawM(itemMesh(e.id, e.ex && e.ex.lvl), m); }
+  for (const a of animals) if (Math.hypot(a.x - cam[0], a.z - cam[2]) < ffar + 10) drawAnimal(a, tt);
   for (const p of parts) { const m = M4(); mT(m, p.x, p.y, p.z); mS(m, .11, .11, .11); drawM(partMesh(p.b), m); }
   if (S.mode === 'title' || (opts.third && S.camDist > .8)) drawJose(tt);
   // what Jose is pointing at
@@ -56,6 +57,18 @@ function render(tt) {
     gl.uniform1f(L.uAlpha, 1);
   }
   gl.depthMask(true); gl.disable(gl.BLEND);
+}
+function drawAnimal(a, tt) {
+  const base = M4(); mT(base, a.x, a.y, a.z); mRY(base, a.yaw);
+  const part = (vb, x, y, z, rx) => { const m = new Float32Array(base); mT(m, x, y, z); if (rx) mRX(m, rx); drawM(vb, m); }, sw = Math.sin(a.ph) * .7 * a.amt;
+  if (a.k === 0) { const M = AM.chicken, bob = Math.abs(Math.sin(a.ph * .5)) * .03 * a.amt;
+    for (const k of ['body', 'tail', 'wingR', 'wingL']) part(M[k], 0, 0, 0);
+    for (const k of ['head', 'beak', 'comb']) part(M[k], 0, bob, 0);
+    part(M.leg, -.06, .2, 0, sw); part(M.leg, .06, .2, 0, -sw);
+  } else { const M = AM.cow;
+    for (const k of ['body', 'head', 'nose', 'udder', 'hornL', 'hornR', 'tail']) part(M[k], 0, 0, 0);
+    part(M.leg, -.2, .55, .38, sw); part(M.leg, .2, .55, .38, -sw); part(M.leg, -.2, .55, -.38, -sw); part(M.leg, .2, .55, -.38, sw); }
+  if (a.ready) { const A = ANI[a.k], m = M4(); mT(m, a.x, a.y + A.h + .4 + Math.sin(tt * 3) * .07, a.z); mRY(m, tt * 2); mS(m, .34, .34, .34); drawM(itemMesh(A.prod), m); }   // a floating egg or milk bottle: ready to collect
 }
 function drawJose(tt) {
   const base = M4(); mT(base, P.x, P.y, P.z); mRY(base, P.bodyYaw); mS(base, PXS, PXS, PXS);
