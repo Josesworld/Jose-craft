@@ -93,7 +93,7 @@ function partTick(dt) { for (let i = parts.length - 1; i >= 0; i--) { const p = 
 
 // ------------------------------------------------------------------ Jose
 const PW = .3, PH = 1.8, PXS = 1.8 / 32;
-const P = { x: 64.5, y: 23, z: 62.5, vx: 0, vy: 0, vz: 0, yaw: Math.PI, pitch: -.15, onGround: false, inWater: false, bodyYaw: Math.PI, walkPhase: 0, walkAmt: 0, punch: 0 };
+const P = { x: 64.5, y: 23, z: 62.5, vx: 0, vy: 0, vz: 0, yaw: Math.PI, pitch: -.15, onGround: false, inWater: false, climb: null, bodyYaw: Math.PI, walkPhase: 0, walkAmt: 0, punch: 0 };
 function hits(x, y, z) { const x0 = Math.floor(x - PW), x1 = Math.floor(x + PW - 1e-4), y0 = Math.floor(y), y1 = Math.floor(y + PH - 1e-4), z0 = Math.floor(z - PW), z1 = Math.floor(z + PW - 1e-4);
   for (let a = x0; a <= x1; a++) for (let b = y0; b <= y1; b++) for (let c = z0; c <= z1; c++) {
     if (BD[get(a, b, c)].solid) return true;
@@ -110,7 +110,29 @@ function onFencePost(ny) {                                // landing on a fence:
   for (let a = Math.floor(P.x - PW); a <= Math.floor(P.x + PW - 1e-4); a++) for (let c = Math.floor(P.z - PW); c <= Math.floor(P.z + PW - 1e-4); c++) { if (BD[get(a, fy, c)].solid) return false; if (isFenceB(get(a, fy - 1, c))) fence = true; }
   return fence;
 }
-const input = { keys: new Set(), mouseDig: false, digBtn: false, jumpBtn: false, stick: [0, 0], pad: [0, 0], padJump: false, padDig: false, padSprint: false, useHeld: false, padUse: false };
+const input = { keys: new Set(), mouseDig: false, digBtn: false, jumpBtn: false, jumpEnd: false, jumpSeen: true, stick: [0, 0], pad: [0, 0], padJump: false, padDig: false, padSprint: false, useHeld: false, padUse: false };
+// ---- climbing out of water. Swimming (Jump held) only lifts Jose until his knees clear the water, which is 0.4 of a block short of a bank that is level
+// with the water, and the land "hop up a step" does not work in water. So when Jump is held in water next to a bank he can reach, he gets a hop onto it and is
+// steered onto it until he lands (`P.climb`). Works for the keyboard, the touch Jump button and the gamepad because they all end up as `jump` in updatePlayer.
+const CLIMB_REACH = 1.7, CLIMB_MIN = .35, CLIMB_SPEED = 3.4, CLIMB_TIME = 1;
+const inWaterNow = () => get(Math.floor(P.x), Math.floor(P.y + .4), Math.floor(P.z)) === B.WATER;
+// Looks for a place to stand within reach: the top of a block 0.35 to 1.7 above Jose's feet, with room for Jose, whose feet will be out of the water.
+// `wx, wz` is the way he is pushing (unit length) or, when the stick is still, the way the camera looks. A bank on the side he pushes towards wins; one behind him is ignored while he pushes.
+function findBank(wx, wz, pushing) {
+  let best = null, bestScore = 1e9;
+  for (let Y = Math.ceil(P.y + CLIMB_MIN), top = Math.floor(P.y + CLIMB_REACH); Y <= top; Y++) {
+    for (let h = P.y + .4; ; h += .4) { const hh = Math.min(h, Y); if (hits(P.x, hh, P.z)) return best; if (hh >= Y) break; }      // ice or a roof over him: no way up to this height or any higher one
+    for (let k = 0; k < 8; k++) {
+      const dx = Math.sin(k * Math.PI / 4), dz = Math.cos(k * Math.PI / 4), dot = dx * wx + dz * wz; if (pushing && dot < -.3) continue;
+      for (const s of [.65, 1, 1.35]) {
+        const tx = P.x + dx * s, tz = P.z + dz * s;
+        if (hits(tx, Y, tz) || !hits(tx, Y - .06, tz) || get(Math.floor(tx), Y, Math.floor(tz)) === B.WATER || !BD[get(Math.floor(tx), Y - 1, Math.floor(tz))].solid) continue;     // needs room to stand, solid ground right under the middle of him (not just the lip), and no more water at his feet
+        const score = s + 1.5 * (1 - dot) + .05 * (Y - Math.ceil(P.y + CLIMB_MIN)); if (score < bestScore) { bestScore = score; best = { x: tx, y: Y, z: tz }; }
+        break; }
+    }
+  }
+  return best;
+}
 function updatePlayer(dt) {
   const k = input.keys; let fx = 0, fz = 0;
   if (k.has('KeyW') || k.has('ArrowUp')) fz += 1; if (k.has('KeyS') || k.has('ArrowDown')) fz -= 1; if (k.has('KeyD') || k.has('ArrowRight')) fx += 1; if (k.has('KeyA') || k.has('ArrowLeft')) fx -= 1;
@@ -122,8 +144,13 @@ function updatePlayer(dt) {
   const inW = get(Math.floor(P.x), Math.floor(P.y + .4), Math.floor(P.z)) === B.WATER; P.inWater = inW;
   const sp = (sprint ? 5.8 : 4.3) * (inW ? .55 : 1), f = 1 - Math.exp(-(P.onGround ? 14 : inW ? 5 : 3.5) * dt);
   P.vx += (wx * sp - P.vx) * f; P.vz += (wz * sp - P.vz) * f;
-  const jump = k.has('Space') || input.jumpBtn || input.padJump;
-  if (inW) { P.vy -= 9 * dt; P.vy *= Math.exp(-2.5 * dt); if (jump) P.vy = Math.min(P.vy + 24 * dt, 3.6); }
+  const jump = k.has('Space') || input.jumpBtn || input.padJump; input.jumpSeen = true;
+  if (inW && jump && !P.climb) { const pushing = len > .3, l = Math.hypot(wx, wz) || 1, bank = findBank(pushing ? wx / l : Math.sin(P.yaw), pushing ? wz / l : Math.cos(P.yaw), pushing);
+    if (bank) { P.climb = { x: bank.x, y: bank.y, z: bank.z, t: CLIMB_TIME }; P.vy = Math.sqrt(2 * 25 * (bank.y - P.y + .3)); P.onGround = false; } }     // the hop out: the same gravity as a jump on land
+  if (P.climb) { const c = P.climb, ex = c.x - P.x, ez = c.z - P.z, d = Math.hypot(ex, ez), v = d > .03 ? Math.min(CLIMB_SPEED, d * 8) / d : 0;
+    if (d > 3 || Math.abs(P.y - c.y) > 4) P.climb = null; else { P.vx = ex * v; P.vz = ez * v; } }                                                  // steered onto the bank; a far-away target (teleport, loaded save) is dropped
+  if (P.climb) P.vy = Math.max(P.vy - 25 * dt, -40);                                           // while hopping out, the water does not hold him back
+  else if (inW) { P.vy -= 9 * dt; P.vy *= Math.exp(-2.5 * dt); if (jump) P.vy = Math.min(P.vy + 24 * dt, 3.6); }
   else { P.vy = Math.max(P.vy - 25 * dt, -40); if (jump && P.onGround) { P.vy = 8.4; P.onGround = false; } }
   if (opts.autojump && P.onGround && !inW && len > .3) { const l = Math.hypot(wx, wz) || 1, px = P.x + wx / l * .55, pz = P.z + wz / l * .55;
     if (solidAt(px, P.y + .5, pz) && !isFenceB(get(Math.floor(px), Math.floor(P.y + .5), Math.floor(pz))) && !solidAt(px, P.y + 1.5, pz) && !solidAt(px, P.y + 2.5, pz) && !solidAt(P.x, P.y + 2.5, P.z)) P.vy = 8.4; }
@@ -131,7 +158,9 @@ function updatePlayer(dt) {
   const steps = Math.max(1, Math.ceil(Math.max(Math.abs(P.vx), Math.abs(P.vy), Math.abs(P.vz)) * dt / .4)), s = dt / steps;
   for (let i = 0; i < steps; i++) { moveAxis(0, P.vx * s); moveAxis(1, P.vy * s); moveAxis(2, P.vz * s); }
   P.x = clamp(P.x, .31, WX - .31); P.z = clamp(P.z, .31, WZ - .31);
-  if (P.y < -8) { [P.x, P.y, P.z] = S.spawn; P.vx = P.vy = P.vz = 0; toast('Whoops. Back home.'); }
+  if (input.jumpEnd) input.jumpBtn = input.jumpEnd = false;                                  // a very quick tap on the touch Jump button has now been seen for one whole frame
+  if (P.climb) { P.climb.t -= dt; if (P.onGround || P.climb.t <= 0 || (P.vy <= 0 && inWaterNow())) P.climb = null; }      // landed on the bank, ran out of time, or fell back in: he can press Jump and try again
+  if (P.y < -8) { [P.x, P.y, P.z] = S.spawn; P.vx = P.vy = P.vz = 0; P.climb = null; toast('Whoops. Back home.'); }
 }
 function animJose(dt) {
   const hs = Math.hypot(P.vx, P.vz);

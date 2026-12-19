@@ -1,6 +1,6 @@
 // Phone test: the game inside a sandboxed iframe on a phone-sized touch screen.
 // A sandboxed iframe (no allow-same-origin) is what some phone apps and file previews use. In it, localStorage and navigator.getGamepads() throw errors,
-// which is what crashed stage 4 on a phone. This test plays stages 6 and 7 there: tap Play, seasons, snow, market, machine screen, furnace, shipping box, bigger bag, fishing, coop screen. No page error is allowed.
+// which is what crashed stage 4 on a phone. This test plays stages 6 and 7 there: tap Play, seasons, snow, market, machine screen, furnace, shipping box, bigger bag, fishing, coop screen, climbing out of the pond with the Jump button. No page error is allowed.
 // Run with: node tests/phone.js   (needs Playwright and Chrome, like the other tests). Screenshots go to $SHOTS.
 const { chromium } = require(process.env.PLAYWRIGHT || '/opt/npm-tools/node_modules/playwright');
 const path = require('path'), fs = require('fs'), OUT = process.env.SHOTS || require('os').tmpdir();
@@ -121,6 +121,34 @@ const check = (name, ok, extra) => { if (ok) pass++; else fail++; console.log((o
   await finger('#baClose', null, () => window.__jose.S.mode === 'play');
   check('tapping Close returns to the game from the coop screen', (await ev(() => window.__jose.S.mode)) === 'play');
   await ev(() => { const J = window.__jose; J.barns.clear(); J.setBlock(58, 23, 60, J.B.AIR); J.inv.fill(null); });
+
+  // climbing out of the pond by finger (the bug fix after stage 7: Jose could not get out of water). Jose is put in the real pond (74, 67) at its west edge, looking at the bank (the bank is level with the water).
+  // A quick tap of the Jump button must be enough; so must a held thumb on the stick together with a held Jump button. The held fingers are real touch events (Chrome DevTools), not taps.
+  const cdp = await ctx.newCDPSession(p);
+  const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y, id]) => ({ x, y, id })) });
+  // a watcher inside the page notes the first moment Jose stands on the bank (out of the water, on the ground, y 23, west of the pond edge at x 70), so a slow phone or a late check cannot miss it
+  const intoPond = () => ev(() => { const J = window.__jose, P = J.P; J.setMode('play'); J.S.fish = null; J.inv.fill(null); J.setSeason(0, 3); J.S.rain = false; J.opts.third = false; J.input.stick = [0, 0]; J.input.jumpBtn = false;
+    P.x = 70.5; P.z = 67.5; P.y = 22; P.vx = P.vy = P.vz = 0; P.yaw = -Math.PI / 2; P.pitch = -.2; P.climb = null; J.step(4); window.__out = null;
+    if (!window.__watching) { window.__watching = true; (function watch() { requestAnimationFrame(watch); if (!window.__out && !P.inWater && P.onGround && P.x < 70 && P.y === 23) window.__out = { x: +P.x.toFixed(2), y: P.y }; })(); }
+    return { wet: P.inWater, ground: P.onGround, x: P.x, y: P.y }; });
+  const whereNow = () => ev(() => { const J = window.__jose, P = J.P; return { x: +P.x.toFixed(2), y: +P.y.toFixed(2), wet: P.inWater, ground: P.onGround, jump: J.input.jumpBtn, out: window.__out }; });
+  const untilOut = async () => { let st; for (let i = 0; i < 80; i++) { await p.waitForTimeout(150); st = await whereNow(); if (st.out) break; } return st; };
+  const jb = await ev(() => { const q = document.getElementById('tJump').getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2]; });
+  const wet0 = await intoPond();
+  check('the phone test starts with Jose in the water at the west edge of the pond', wet0.wet && wet0.x === 70.5, wet0);
+  await p.touchscreen.tap(jb[0], jb[1]);                                      // one quick tap, shorter than a frame
+  const tapOut = await untilOut();
+  check('a quick finger tap on Jump (no stick) hops Jose out of the pond onto the bank', !!tapOut.out && !tapOut.wet && tapOut.ground && tapOut.x < 70 && tapOut.y === 23, tapOut);
+  await p.waitForTimeout(400); const settled = await whereNow();
+  check('and the Jump button is let go again afterwards (a quick tap does not stick)', settled.jump === false, settled);
+  await intoPond();
+  await touch('touchStart', [[80, 600, 1]]); await touch('touchMove', [[80, 540, 1]]);             // left thumb: drag the floating stick forward (towards the bank)
+  await touch('touchStart', [[80, 540, 1], [jb[0], jb[1], 2]]);                                     // right thumb: press and hold Jump
+  const heldOut = await untilOut();
+  await touch('touchEnd', []);
+  check('a held thumb on the stick and a held thumb on Jump climbs Jose out of the pond onto the bank', !!heldOut.out && heldOut.out.x < 70, heldOut);
+  await p.waitForTimeout(300); const rel2 = await whereNow();
+  check('letting go of both thumbs stops him (stick and Jump released)', rel2.jump === false && (await ev(() => { const J = window.__jose; return J.input.stick[0] === 0 && J.input.stick[1] === 0; })), rel2);
 
   // a 10 minute stretch of play: all four seasons in a row, frames the whole way
   const run = await ev(() => { const J = window.__jose; J.setSeason(0, 1); let n = 0; for (let d = 0; d < 41; d++) { J.S.time = (J.S.lastDay + 1) * 1440 + 400; J.checkNewDay(true); J.step(2); n++; } return { days: n, date: J.seasonDate(J.S.lastDay), year: J.calNow().y }; });

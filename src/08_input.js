@@ -61,7 +61,7 @@ function holdBtn(id, on, off) {
   const up = () => { if (!el.classList.contains('on')) return; el.classList.remove('on'); if (off) off(); };
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
 }
-holdBtn('tJump', () => input.jumpBtn = true, () => input.jumpBtn = false);
+holdBtn('tJump', () => { input.jumpBtn = true; input.jumpEnd = false; input.jumpSeen = false; }, () => { if (input.jumpSeen) input.jumpBtn = false; else input.jumpEnd = true; });   // a tap shorter than one frame is kept until the game has looked at it once (updatePlayer)
 holdBtn('tDig', () => input.digBtn = true, () => input.digBtn = false);
 holdBtn('tPlace', () => { if (S.mode === 'play') { placeBlock(); input.useHeld = true; useCool = .35; } }, () => input.useHeld = false);
 holdBtn('tBag', () => setMode('bag')); holdBtn('tView', toggleView); holdBtn('tMenu', () => setMode('menu'));
@@ -127,7 +127,7 @@ window.__jose = { S, P, B, get, setBlock, get inv() { return inv; }, step: n => 
   FERT, WOOL, TRUFFLE, FERT_PRICE, BAG_STEPS, BIRTH_CHANCE, GROW_NIGHTS, MAX_ANIMALS, ship, shipCount, shipValue, shipPut, shipPutAll, shipTake, shipPay, openShip, renderShip, fertUse, buyFert, bagStep, buyBag, upgradeCoins, upgradeRecipes, buyToolUpgrade,
   upgradeStage6, animalOfItem, nearFurnace, nearBench, renderMarket, renderCraft, get births() { return births; }, upTo, recipeTitle, newAnimal,
   ROD, CLOTH, FLOUR, FISH0, FISH, FISH_WAIT, BITE_WINDOW, SHIP_BONUS, MILL_CROPS, BARNS, isBarnB, barns, barnAnimals, barnTotal, animalTotal, barnPut, barnFeed, barnCollect, barnTake, barnUse, barnAim, barnsNewDay, spillBarn, renderBarn, upgradeStage7,
-  waterAim, rodUse, fishTick, fishCatch, pickFish, fishLine, shipPrice,
+  waterAim, rodUse, fishTick, fishCatch, pickFish, fishLine, shipPrice, findBank, CLIMB_REACH,
   setSeason: (si, day) => { S.cal0 = S.lastDay - (si * SEASON_LEN + (day || 1) - 1); seasonSync(); }, get money() { return S.money; }, set money(v) { S.money = v; updateCoinHud(); } };
 
 // ------------------------------------------------------------------ start
