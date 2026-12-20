@@ -173,7 +173,7 @@ function aimText() {
   if (tg.b === B.SHIPBOX) return ship.size ? 'Shipping box: ' + shipCount() + ' waiting, ' + shipValue() + ' coins at midnight (' + Math.round(SHIP_BONUS * 100) + '% bonus)' : 'Shipping box: use it to ship things, paid at midnight';
   if (tg.b === B.GATE) return 'Gate: use it to open';
   if (tg.b === B.GATE_OPEN) return 'Gate: use it to close';
-  return '';
+  return townNotice(tg);
 }
 function rainHere(cam) {                                      // rain shows unless Jose is roofed in (under a tree edge it keeps falling round him)
   const cx = Math.floor(cam[0]), cz = Math.floor(cam[2]);

@@ -128,7 +128,7 @@ window.__jose = { S, P, B, get, setBlock, get inv() { return inv; }, step: n => 
   upgradeStage6, animalOfItem, nearFurnace, nearBench, renderMarket, renderCraft, get births() { return births; }, upTo, recipeTitle, newAnimal,
   ROD, CLOTH, FLOUR, FISH0, FISH, FISH_WAIT, BITE_WINDOW, SHIP_BONUS, MILL_CROPS, BARNS, isBarnB, barns, barnAnimals, barnTotal, animalTotal, barnPut, barnFeed, barnCollect, barnTake, barnUse, barnAim, barnsNewDay, spillBarn, renderBarn, upgradeStage7,
   waterAim, rodUse, fishTick, fishCatch, pickFish, fishLine, shipPrice, findBank, CLIMB_REACH,
-  WX, WZ, FX, ISL, GROUND, BRIDGE_Z, eastH, coastX, colTop, bridgeEnds, addEast, upgradeStage8, goTown,
+  WX, WZ, FX, ISL, GROUND, BRIDGE_Z, eastH, coastX, colTop, bridgeEnds, addEast, upgradeStage8, goTown, TOWN, SIGNS, signAlive, townNotice, layoutTown, SIGN_WALL,
   setSeason: (si, day) => { S.cal0 = S.lastDay - (si * SEASON_LEN + (day || 1) - 1); seasonSync(); }, get money() { return S.money; }, set money(v) { S.money = v; updateCoinHud(); } };
 
 // ------------------------------------------------------------------ start

@@ -5,7 +5,7 @@ const GROW = new Set([B.MUD, B.SPROUT, B.DIRT, B.GRASS, B.SAPLING]);
 const waterQ = [], decay = [], ents = [], parts = [];
 function watchGrow(x, y, z) { if (!inb(x, y, z)) return; const i = idx(x, y, z), b = world[i]; if (GROW.has(b) && !active.has(i)) active.set(i, { t: 0, g: b === B.SAPLING ? 100 + Math.random() * 80 : 0 }); }
 function setBlock(x, y, z, id) {
-  if (!inb(x, y, z)) return; const i = idx(x, y, z); const old = world[i]; if (old === id) return; world[i] = id;
+  if (!inb(x, y, z)) return; const i = idx(x, y, z); const old = world[i]; if (old === id) return; world[i] = id; if (SIGN_WALL.has(i)) signsDirty = true;     // a sign's wall was dug away or built
   if (old === B.CROP) crops.delete(i);                                                      // a plant that is replaced is gone
   if (isTorchB(id)) { torches.add(i); lightFlood(x, y, z); markLightBox(x, y, z); }         // a new torch (floor or wall) lights up its surroundings
   else if (isTorchB(old)) { torches.delete(i); relightAround(x, y, z); }                    // a torch that goes takes its light with it

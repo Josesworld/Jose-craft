@@ -39,7 +39,7 @@ function render(tt) {
   gl.uniformMatrix4fv(L.uM, false, IDENT);
   const vis = [];
   for (const c of chunks) { const x0 = c.cx * CS, z0 = c.cz * CS; if (Math.hypot(x0 + 8 - cam[0], z0 + 8 - cam[2]) > ffar + 24) continue; if (!boxVisible(fr, x0, 0, z0, x0 + CS, WY, z0 + CS)) continue; vis.push(c); drawVB(c.o); }
-  drawVB(seaVB);
+  drawVB(seaVB); drawSigns();
   for (const e of ents) { const m = M4(); mT(m, e.x, e.y + Math.sin(tt * 2 + e.spin) * .06, e.z); mRY(m, tt * 1.5 + e.spin); mS(m, .26, .26, .26); drawM(itemMesh(e.id, e.ex && e.ex.lvl), m); }
   for (const a of animals) if (Math.hypot(a.x - cam[0], a.z - cam[2]) < ffar + 10) drawAnimal(a, tt);
   for (const [i, m] of machines) if (machReady(m) && world[i] !== B.AIR) { const p = xyzOf(i); if (Math.hypot(p[0] - cam[0], p[2] - cam[2]) > 40) continue;       // a finished machine shows what is inside, floating above it

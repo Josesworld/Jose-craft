@@ -120,7 +120,7 @@ function rleDecode(s) { const u = unb64(s), w = new Uint8Array(WX * WY * WZ); le
 // A slot is saved as [item, count] or, for tools, [item, count, water in the can or null, tool level]. Saves from before stage 3 only have the short forms.
 const slotOut = s => !s ? 0 : s.w != null || s.lvl > 0 ? [s.id, s.n, s.w != null ? s.w : null, s.lvl > 0 ? s.lvl : 0] : [s.id, s.n];
 const slotIn = a => { if (!a) return null; const s = { id: a[0], n: a[1] }; if (a[2] != null) s.w = a[2]; if (a[3] > 0) s.lvl = a[3]; return s; };
-function snapshot() { return { v: 8, barns: [...barns].filter(([i, b]) => b.a.length).map(([i, b]) => [i, b.a.map(x => [x.k, x.fed ? 1 : 0, x.ready ? 1 : 0, x.baby | 0])]), ship: [...ship], cal0: S.cal0 | 0, mach: [...machines].filter(([i, m]) => m.n > 0).map(([i, m]) => [i, m.in, m.out, m.n, m.ready]), money: S.money, animals: animals.map(a => [a.k, +a.x.toFixed(2), +a.y.toFixed(2), +a.z.toFixed(2), a.fed ? 1 : 0, a.ready ? 1 : 0, +a.hx.toFixed(1), +a.hz.toFixed(1), a.baby | 0]), game: 'jose-hideout-3d', seed: S.seed, time: S.time, spawn: S.spawn, world: rleEncode(), p: [P.x, P.y, P.z, P.yaw, P.pitch], inv: inv.map(slotOut), sel,
+function snapshot() { return { v: 9, barns: [...barns].filter(([i, b]) => b.a.length).map(([i, b]) => [i, b.a.map(x => [x.k, x.fed ? 1 : 0, x.ready ? 1 : 0, x.baby | 0])]), ship: [...ship], cal0: S.cal0 | 0, mach: [...machines].filter(([i, m]) => m.n > 0).map(([i, m]) => [i, m.in, m.out, m.n, m.ready]), money: S.money, animals: animals.map(a => [a.k, +a.x.toFixed(2), +a.y.toFixed(2), +a.z.toFixed(2), a.fed ? 1 : 0, a.ready ? 1 : 0, +a.hx.toFixed(1), +a.hz.toFixed(1), a.baby | 0]), game: 'jose-hideout-3d', seed: S.seed, time: S.time, spawn: S.spawn, world: rleEncode(), p: [P.x, P.y, P.z, P.yaw, P.pitch], inv: inv.map(slotOut), sel,
   farm: { crops: [...crops].map(([i, c]) => [i, c.t, c.d, c.f ? 1 : 0]), rain: !!S.rain, toldWater: !!S.toldWater },
   chests: [...chests].map(([i, c]) => [i, c.map(slotOut)]), toldCraft: !!S.toldCraft,
   active: [...active].map(([i, a]) => [i, Math.round(a.t * 10) / 10, Math.round(a.g)]),
@@ -154,7 +154,7 @@ function applySave(o) {
   if (o.v >= 7) (o.barns || []).forEach(([i, list]) => { const Bd = BARNS[world[i]]; if (!Bd) return;
     const a = list.filter(([k]) => ANI[k] && Bd.kinds.includes(k)).slice(0, Bd.cap).map(([k, fed, ready, baby]) => ({ k, fed: !!fed, ready: !!ready, baby: baby | 0 })); if (a.length) barns.set(i, { a }); });
   else upgradeStage7();                                     // a world saved before stage 7: Jose gets a fishing rod
-  if (o.v < 8) upgradeStage8();                             // a world saved before stage 8: the east half of the world (the new island and the bridge) is built now
+  if (o.v < 8) upgradeStage8(); else if (o.v < 9) upgradeStage8(true); else layoutTown(S.seed, false);                             // a world saved before stage 8: the east half of the world (the new island and the bridge) is built now
   lookSeason = -1; seasonSync();                            // grass colours and the frozen pond follow the date
   updateCoinHud(); resetWorldState();
   let guard = 0; while (hits(P.x, P.y, P.z) && guard++ < 70) P.y += 1;

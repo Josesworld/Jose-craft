@@ -5,8 +5,8 @@ Object.assign(B, { MARKET: 26, GATE: 27, GATE_OPEN: 28, SILVER_ORE: 29, GOLD_ORE
 const HAY = 104, EGG = 105, MILK = 106, SBAR = 107, GBAR = 108;
 const WTN = { [B.WTXP]: [1, 0], [B.WTXM]: [-1, 0], [B.WTZP]: [0, 1], [B.WTZM]: [0, -1] };     // which way a wall torch points away from its wall
 const isWT = b => b >= B.WTXP && b <= B.WTZM;
-const isTorchB = b => b === B.TORCH || isWT(b) || b === B.FURNACE;                            // anything that gives light (a furnace glows like a torch)
-const isFenceB = b => b === B.FENCE || b === B.GATE;                                           // a closed gate is as tall as a fence
+const isTorchB = b => b === B.TORCH || isWT(b) || b === B.FURNACE || b === B.LAMP;                            // anything that gives light (a furnace glows like a torch)
+const isFenceB = b => b === B.FENCE || b === B.GATE || b === B.CHAIN;                                           // a closed gate is as tall as a fence
 const wtFor = (nx, nz) => nx > 0 ? B.WTXP : nx < 0 ? B.WTXM : nz > 0 ? B.WTZP : B.WTZM;
 
 def(B.MARKET, 'Market stall', ['marketTop', 'planks', 'marketSide'], { hard: 1.4, sound: 'wood', tool: 'axe' });

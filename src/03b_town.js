@@ -9,7 +9,7 @@ const BRIDGE_Z = 64;                                     // the bridge runs east
 // surface height of one column of the east half: deep sea 3, a slope up to the beach at 19, sand up to 21, flat land 22
 function eastH(x, z, seed) {
   const dx = (x - ISL.cx) / ISL.ax, dz = (z - ISL.cz) / ISL.az;
-  let rr = Math.pow(dx * dx * dx * dx + dz * dz * dz * dz, .25);
+  const d3 = dx * dx * dx, e3 = dz * dz * dz; let rr = Math.pow(d3 * d3 + e3 * e3, 1 / 6);          // a rounded square: flat land out to the corners, so that the town and Palm Street fit
   rr += (fbm(x / 20, z / 20, seed + 303, 3) - .5) * .16;                       // the shore wobbles by a few blocks
   return clamp(19 + Math.floor((1 - rr) * ISL.ax), 3, GROUND);
 }
@@ -38,6 +38,7 @@ function addEast(seed) {
     for (let k = 0; k < n; k++) { if (g(px, py, pz) === B.STONE) set(px, py, pz, ore); const dd = r() * 6 | 0; if (dd === 0) px++; else if (dd === 1) px--; else if (dd === 2) py++; else if (dd === 3) py--; else if (dd === 4) pz++; else pz--; } } };
   vein(B.COAL_ORE, 900, 3, 17, 4); vein(B.COPPER_ORE, 500, 3, 16, 3); vein(B.SILVER_ORE, 300, 1, 12, 3); vein(B.GOLD_ORE, 160, 1, 9, 2);
   buildBridge(seed);
+  layoutTown(seed, true);                                                       // the town and Palm Street (03c_town.js)
 }
 
 // the bridge: a landing pad on the farm island's east shore, planks over the sea, and the way on to the island

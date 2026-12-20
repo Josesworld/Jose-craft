@@ -104,6 +104,18 @@ function emitShape(a, x, y, z, b, dk, lit) {
     emitBox(a, x, y, z, [.0625, .4375, .0625], [.9375, .5625, .375], [T.bedTop, T.bedPillow, T.bedPillow], lv, dk);
     emitBox(a, x, y, z, [0, .4375, .375], [1, .5625, 1], [T.bedTop, T.bedSide, T.bedSide], lv, dk);
     return; }
+  if (b === B.POLE) { emitBox(a, x, y, z, [.4375, 0, .4375], [.5625, 1, .5625], T.pole, lv, dk); return; }                    // stage 8: a thin metal pole (street lamps, the hoop's post)
+  if (b === B.LAMP) { emitBox(a, x, y, z, [.4375, 0, .4375], [.5625, .5, .5625], T.pole, lv, dk); emitBox(a, x, y, z, [.25, .5, .25], [.75, .92, .75], T.lampOn, 1, 1); emitBox(a, x, y, z, [.18, .92, .18], [.82, 1, .82], T.pole, lv, dk); return; }
+  if (b === B.HOOP) {                                                  // a post, a white backboard on the south side of it and an orange rim in front of the board
+    emitBox(a, x, y, z, [.4375, 0, .4375], [.5625, .3, .5625], T.pole, lv, dk); emitBox(a, x, y, z, [.4375, .3, .4375], [.5625, 1, .5625], T.pole, lv, dk);
+    emitBox(a, x, y, z, [.05, .3, .5625], [.95, 1, .625], T.hoopBoard, lv, dk);
+    for (const [lo, hi] of [[[.3, .3, .625], [.7, .35, .67]], [[.3, .3, .93], [.7, .35, .98]], [[.3, .3, .67], [.35, .35, .93]], [[.65, .3, .67], [.7, .35, .93]]]) emitBox(a, x, y, z, lo, hi, T.hoopRim, lv, dk);
+    return; }
+  if (b === B.CHAIN) {                                                 // a thin post with a mesh panel to each neighbouring chain-link, fence, gate or wall
+    emitBox(a, x, y, z, [.4375, 0, .4375], [.5625, 1, .5625], T.pole, lv, dk);
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nb = get(x + dx, y, z + dz); if (!(nb === B.CHAIN || fenceJoins(nb))) continue;
+      emitBox(a, x, y, z, [dx > 0 ? .5625 : dx < 0 ? 0 : .46875, 0, dz > 0 ? .5625 : dz < 0 ? 0 : .46875], [dx > 0 ? 1 : dx < 0 ? .4375 : .53125, 1, dz > 0 ? 1 : dz < 0 ? .4375 : .53125], T.chain, lv, dk); }
+    return; }
   if (b === B.TORCH) { emitBox(a, x, y, z, [.4375, 0, .4375], [.5625, .6, .5625], T.torch, 1, 1); emitBox(a, x, y, z, [.4375, .6, .4375], [.5625, .75, .5625], T.flame, 1, 1); return; }
   if (isWT(b)) {                                                      // a torch on a wall: a stick set against the wall, with a little bracket
     const n = WTN[b], cx = .5 - n[0] * .3, cz = .5 - n[1] * .3, wx = n[0] ? (n[0] > 0 ? 0 : 1) : cx, wz = n[1] ? (n[1] > 0 ? 0 : 1) : cz;

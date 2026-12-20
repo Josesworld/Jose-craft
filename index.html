@@ -796,8 +796,8 @@ Object.assign(B, { MARKET: 26, GATE: 27, GATE_OPEN: 28, SILVER_ORE: 29, GOLD_ORE
 const HAY = 104, EGG = 105, MILK = 106, SBAR = 107, GBAR = 108;
 const WTN = { [B.WTXP]: [1, 0], [B.WTXM]: [-1, 0], [B.WTZP]: [0, 1], [B.WTZM]: [0, -1] };     // which way a wall torch points away from its wall
 const isWT = b => b >= B.WTXP && b <= B.WTZM;
-const isTorchB = b => b === B.TORCH || isWT(b) || b === B.FURNACE;                            // anything that gives light (a furnace glows like a torch)
-const isFenceB = b => b === B.FENCE || b === B.GATE;                                           // a closed gate is as tall as a fence
+const isTorchB = b => b === B.TORCH || isWT(b) || b === B.FURNACE || b === B.LAMP;                            // anything that gives light (a furnace glows like a torch)
+const isFenceB = b => b === B.FENCE || b === B.GATE || b === B.CHAIN;                                           // a closed gate is as tall as a fence
 const wtFor = (nx, nz) => nx > 0 ? B.WTXP : nx < 0 ? B.WTXM : nz > 0 ? B.WTZP : B.WTZM;
 
 def(B.MARKET, 'Market stall', ['marketTop', 'planks', 'marketSide'], { hard: 1.4, sound: 'wood', tool: 'axe' });
@@ -1219,7 +1219,122 @@ FISH.forEach(F => { const o = FISH_LOOK[F.key]; paint('fish_' + F.key, (px, r) =
   const ex = Math.round(cx - rx + 1.6); px(ex, cy - 1, '#fbfbfb'); px(ex + 1, cy - 1, '#101010'); px(ex + 2, cy, '#5a3a2a');                   // the eye and the gill
   px(Math.round(cx - 1), Math.round(cy + ry), o.fin); px(Math.round(cx), Math.round(cy + ry) + 1, o.fin); }); });
 // ------------------------------------------------------------------ stage 8: the east island, the town and Palm Street (data and pictures)
-// New blocks, their pictures, the sign sheet and the people. The world is built in 03b_town.js, the rules are in 05i_town.js.
+// New blocks (ids 45 to 91), their pictures (atlas rows 21 to 25) and the sign sheet (a second picture, 1024 x 1024, for shop names and house plates).
+// The world is built in 03b_town.js, the rules are in 05i_town.js, the shapes of the thin blocks are in 04_gl.js.
+Object.assign(B, { TARMAC: 45, ROAD_X: 46, ROAD_Z: 47, PAVING: 48,
+  PINK: 49, MINT: 50, YELLOW: 51, SKY: 52, LILAC: 53, PEACH: 54, CREAM: 55, CORAL: 56, BRICK: 57, STONEBRICK: 58,
+  P_GREEN: 59, P_RED: 60, P_NAVY: 61, P_GREY: 62, P_BLACK: 63, P_ORANGE: 64, P_WHITE: 65,
+  ROOF_RED: 66, ROOF_SLATE: 67, ROOF_TERRA: 68, GLASS: 69, STAINED: 70, PALM_LOG: 71, PALM_LEAF: 72,
+  CHAIN: 73, POLE: 74, HOOP: 75, LAMP: 76, COURT: 77, CHECKER: 78, CARPET: 79, COUNTER: 80, SHELF: 81,
+  CHROME: 82, TYRE: 83, SEAT: 84, CAR_PINK: 85, CAR_LILAC: 86, CAR_CREAM: 87, AWN_RED: 88, AWN_GREEN: 89, AWN_BLUE: 90, DOORMAT_FLOOR: 91 });
+
+// ---- pictures. Names in the order they sit in the atlas (row 21 first, 32 to a row).
+const TOWN_TILES = ['tarmac', 'roadX', 'roadZ', 'paving', 'pink', 'mint', 'yellow', 'sky', 'lilac', 'peach', 'cream', 'coral', 'brick', 'stoneBrick',
+  'pGreen', 'pRed', 'pNavy', 'pGrey', 'pBlack', 'pOrange', 'pWhite', 'roofRed', 'roofSlate', 'roofTerra', 'glass', 'stained', 'palmSide', 'palmTop', 'palmLeaf',
+  'chain', 'pole', 'lampOn', 'hoopBoard', 'hoopRim', 'court', 'checker', 'carpet', 'counterTop', 'counterSide', 'shelf', 'chrome', 'tyre', 'tyreHub', 'seat',
+  'carPink', 'carLilac', 'carCream', 'awnRed', 'awnGreen', 'awnBlue', 'doorMat', 'grave', 'lampIcon', 'hoopIcon', 'chainIcon', 'poleIcon'];
+TOWN_TILES.forEach((n, i) => T[n] = [i % AT, 21 + Math.floor(i / AT)]);
+const c3 = (c, k) => [clamp(c[0] + k, 0, 255), clamp(c[1] + k, 0, 255), clamp(c[2] + k, 0, 255)];
+const stucco = (name, base) => paint(name, (px, r) => { const c = hex(base); for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) { const v = r(); px(x, y, c3(c, v < .12 ? -14 : v > .9 ? 10 : Math.round((r() - .5) * 6))); } });
+const TILE_ART = {
+  tarmac: (px, r) => { for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) { const v = r(); px(x, y, c3([66, 68, 74], v < .1 ? -12 : v > .93 ? 22 : Math.round((r() - .5) * 8))); } },
+  roadX: (px, r) => { TILE_ART.tarmac(px, r); for (let x = 2; x < 14; x++) for (let y = 7; y <= 8; y++) px(x, y, '#e8c53a'); },
+  roadZ: (px, r) => { TILE_ART.tarmac(px, r); for (let y = 2; y < 14; y++) for (let x = 7; x <= 8; x++) px(x, y, '#e8c53a'); },
+  paving: (px, r) => { for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) { const edge = x % 8 === 0 || y % 8 === 0; px(x, y, edge ? [150, 152, 156] : c3([196, 198, 202], Math.round((r() - .5) * 8))); } },
+  brick: (px, r) => { for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) { const row = y >> 2, off = (row & 1) * 4, m = (y & 3) === 3 || ((x + off) & 7) === 7; px(x, y, m ? [196, 184, 168] : c3([168, 74, 58], Math.round((r() - .5) * 20))); } },
+  stoneBrick: (px, r) => { for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) { const row = y >> 3, off = (row & 1) * 4, m = (y & 7) === 7 || ((x + off) & 7) === 7; px(x, y, m ? [96, 98, 104] : c3([150, 152, 158], Math.round((r() - .5) * 16))); } },
+  roofRed: (px, r) => roofArt(px, r, [176, 64, 48], [120, 40, 32]), roofSlate: (px, r) => roofArt(px, r, [86, 98, 116], [52, 60, 74]), roofTerra: (px, r) => roofArt(px, r, [214, 120, 64], [150, 76, 40]),
+  glass: px => { for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) { const frame = x < 2 || y < 2 || x > 13 || y > 13 || x === 7 || x === 8 || y === 7 || y === 8; if (frame) px(x, y, [250, 248, 240]);
+    else if ((x + y) % 7 === 0 && x < 7 && y < 7) px(x, y, [196, 226, 246]); } },                     // a white frame with a cross; the panes are holes (see-through), with a glint
+  stained: (px, r) => { const cols = ['#c0392b', '#2e6fd0', '#e0b020', '#2fa05a', '#8a3fc0']; for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) { const lead = x % 4 === 0 || y % 4 === 0; px(x, y, lead ? [40, 40, 52] : hex(cols[((x >> 2) * 3 + (y >> 2) * 2) % 5])); } },
+  palmSide: (px, r) => { for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) { const ring = y % 4 === 0; px(x, y, ring ? [120, 92, 60] : c3([164, 130, 88], Math.round((r() - .5) * 14) + (x % 5 === 0 ? -10 : 0))); } },
+  palmTop: (px, r) => { for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) { const d = Math.hypot(x - 7.5, y - 7.5); px(x, y, d % 4 < 1.2 ? [130, 100, 66] : [172, 138, 94]); } },
+  palmLeaf: (px, r) => { for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) { const rib = x === 7 || x === 8, bladeGap = !rib && ((x * 3 + y * 5) % 11 < 3 && y > 1 && y < 14 && (y % 4 !== 0)); if (bladeGap) continue; px(x, y, rib ? [88, 120, 40] : c3([56, 148, 60], Math.round((r() - .5) * 40))); } },
+  chain: px => { for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) { const d = (x + y) % 4 === 0 || (x - y + 16) % 4 === 0, top = y < 1 || y > 14 || x < 1 || x > 14; if (d || top) px(x, y, top ? [120, 124, 132] : [168, 172, 180]); } },
+  pole: (px, r) => { for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) px(x, y, c3([86, 92, 100], x < 5 ? 26 : x > 11 ? -20 : 0)); },
+  lampOn: px => { for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) { const d = Math.hypot(x - 7.5, y - 7.5); px(x, y, d < 4 ? [255, 250, 210] : d < 7.5 ? [250, 214, 120] : [150, 118, 50]); } },
+  hoopBoard: px => { for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) { const edge = x < 1 || y < 1 || x > 14 || y > 14, box = x >= 5 && x <= 10 && y >= 7 && y <= 12 && (x === 5 || x === 10 || y === 7 || y === 12); px(x, y, edge || box ? [220, 60, 40] : [244, 246, 250]); } },
+  hoopRim: px => { for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) px(x, y, [232, 104, 32]); },
+  court: (px, r) => { for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) px(x, y, c3([46, 132, 150], Math.round((r() - .5) * 10))); },
+  checker: px => { for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) px(x, y, ((x >> 2) + (y >> 2)) % 2 ? [236, 236, 230] : [48, 50, 56]); },
+  carpet: (px, r) => { for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) { const g = (x + y) % 8 === 0 && x % 2 === 0; px(x, y, g ? [214, 170, 60] : c3([140, 26, 40], Math.round((r() - .5) * 10))); } },
+  counterTop: (px, r) => { for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) px(x, y, c3([116, 76, 44], (y % 5 === 0 ? -14 : 0) + Math.round((r() - .5) * 8))); },
+  counterSide: (px, r) => { for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) { const panel = x > 1 && x < 14 && y > 2 && y < 14, e = panel && (x === 2 || x === 13 || y === 3 || y === 13); px(x, y, e ? [86, 54, 30] : c3(panel ? [150, 100, 60] : [120, 78, 46], Math.round((r() - .5) * 8))); } },
+  shelf: (px, r) => { const cols = ['#c0392b', '#2e6fd0', '#e0b020', '#2fa05a', '#8a3fc0', '#e8742a', '#f0e8d8']; for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) { const plank = y % 8 === 7 || y % 8 === 0 || x === 0 || x === 15; if (plank) { px(x, y, [104, 70, 40]); continue; } const k = Math.floor(x / 2) + (y >> 3) * 3; px(x, y, hex(cols[(k * 5) % 7])); } },
+  chrome: (px, r) => { for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) px(x, y, c3([196, 202, 212], (x < 3 ? 34 : x > 12 ? -34 : 0) + (y === 8 ? 20 : 0))); },
+  tyre: px => { for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) px(x, y, [30, 30, 34]); },
+  tyreHub: px => { for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) { const d = Math.hypot(x - 7.5, y - 7.5); px(x, y, d < 2 ? [230, 200, 80] : d < 5.5 ? [206, 210, 220] : d < 6.5 ? [120, 124, 132] : [30, 30, 34]); } },
+  seat: (px, r) => { for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) px(x, y, c3([156, 36, 40], (x % 8 === 0 || y % 8 === 0 ? -30 : 0) + Math.round((r() - .5) * 8))); },
+  carPink: (px, r) => carArt(px, r, [236, 120, 170]), carLilac: (px, r) => carArt(px, r, [170, 132, 224]), carCream: (px, r) => carArt(px, r, [244, 232, 190]),
+  awnRed: px => awnArt(px, [200, 50, 48]), awnGreen: px => awnArt(px, [48, 140, 80]), awnBlue: px => awnArt(px, [50, 100, 190]),
+  doorMat: (px, r) => { for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) px(x, y, (x > 1 && x < 14 && y > 3 && y < 12) ? c3([120, 78, 40], Math.round((r() - .5) * 20)) : [90, 60, 34]); },
+  grave: (px, r) => { for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) px(x, y, c3([146, 148, 152], Math.round((r() - .5) * 14) + (x === 7 || x === 8 ? 0 : 0))); },
+  lampIcon: px => { for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) { const post = x >= 7 && x <= 8 && y > 5, head = Math.hypot(x - 7.5, y - 4) < 3.8; if (head) px(x, y, [252, 232, 140]); else if (post) px(x, y, [86, 92, 100]); } },
+  hoopIcon: px => { for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) { const post = x >= 2 && x <= 3 && y > 1, board = x >= 4 && x <= 14 && y >= 1 && y <= 8, rim = y === 9 && x >= 6 && x <= 12; if (board) px(x, y, (x === 4 || x === 14 || y === 1 || y === 8) ? [220, 60, 40] : [244, 246, 250]); else if (rim) px(x, y, [232, 104, 32]); else if (post) px(x, y, [86, 92, 100]); } },
+  chainIcon: px => { for (let y = 3; y < 13; y++) for (let x = 0; x < TS; x++) if ((x + y) % 4 === 0 || (x - y + 16) % 4 === 0 || y === 3 || y === 12) px(x, y, [168, 172, 180]); for (const x of [0, 1, 14, 15]) for (let y = 1; y < 15; y++) px(x, y, [110, 114, 122]); },
+  poleIcon: px => { for (let y = 0; y < TS; y++) for (let x = 6; x <= 9; x++) px(x, y, c3([86, 92, 100], x < 8 ? 24 : -10)); } };
+function roofArt(px, r, a, b) { for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) { const row = y >> 2, off = (row & 1) * 4, edge = (y & 3) === 3, side = ((x + off) & 7) === 7; px(x, y, edge || side ? b : c3(a, Math.round((r() - .5) * 14))); } }
+function carArt(px, r, base) { for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) px(x, y, c3(base, (y < 3 ? 22 : y > 12 ? -26 : 0) + (x === 0 || x === 15 ? -12 : 0) + Math.round((r() - .5) * 6))); }
+function awnArt(px, col) { for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) px(x, y, (x >> 2) % 2 ? [246, 244, 236] : col); }
+TOWN_TILES.forEach(n => { if (TILE_ART[n]) paint(n, TILE_ART[n]); });
+[['pink', '#f2a7c3'], ['mint', '#a8e6cf'], ['yellow', '#f7e28b'], ['sky', '#9fd3f5'], ['lilac', '#c9b3f0'], ['peach', '#f9c09a'], ['cream', '#f6efdc'], ['coral', '#f28b82'],
+  ['pGreen', '#2f6b4a'], ['pRed', '#a3261f'], ['pNavy', '#24406a'], ['pGrey', '#8a8f98'], ['pBlack', '#22252c'], ['pOrange', '#e8742a'], ['pWhite', '#f4f4f2']].forEach(([n, c]) => stucco(n, c));
+
+// ---- the blocks. hard: how long to dig. Walls and roads want a pickaxe, wooden things an axe (but nothing needs a tool).
+const wall = (id, name, tile, extra) => def(id, name, tile, Object.assign({ hard: 1.8, sound: 'stone', tool: 'pick' }, extra || {}));
+wall(B.TARMAC, 'Tarmac', 'tarmac', { hard: 1.2 });
+wall(B.ROAD_X, 'Tarmac with a line (east-west)', ['roadX', 'tarmac', 'tarmac'], { hard: 1.2 });
+wall(B.ROAD_Z, 'Tarmac with a line (north-south)', ['roadZ', 'tarmac', 'tarmac'], { hard: 1.2 });
+wall(B.PAVING, 'Paving', 'paving', { hard: 1.2 });
+[[B.PINK, 'Pink wall', 'pink'], [B.MINT, 'Mint wall', 'mint'], [B.YELLOW, 'Yellow wall', 'yellow'], [B.SKY, 'Sky blue wall', 'sky'], [B.LILAC, 'Lilac wall', 'lilac'], [B.PEACH, 'Peach wall', 'peach'],
+  [B.CREAM, 'Cream wall', 'cream'], [B.CORAL, 'Coral wall', 'coral'], [B.P_GREEN, 'Green paint', 'pGreen'], [B.P_RED, 'Red paint', 'pRed'], [B.P_NAVY, 'Navy paint', 'pNavy'], [B.P_GREY, 'Grey paint', 'pGrey'],
+  [B.P_BLACK, 'Black paint', 'pBlack'], [B.P_ORANGE, 'Orange paint', 'pOrange'], [B.P_WHITE, 'White paint', 'pWhite']].forEach(([id, n, t]) => wall(id, n, t));
+wall(B.BRICK, 'Brick', 'brick', { hard: 2 }); wall(B.STONEBRICK, 'Stone brick', 'stoneBrick', { hard: 2.2 });
+wall(B.ROOF_RED, 'Red roof tiles', 'roofRed', { hard: 1.4 }); wall(B.ROOF_SLATE, 'Slate roof tiles', 'roofSlate', { hard: 1.4 }); wall(B.ROOF_TERRA, 'Terracotta roof tiles', 'roofTerra', { hard: 1.4 });
+def(B.GLASS, 'Window', 'glass', { opaque: false, hard: .3, drop: 0, sound: 'stone' });                       // solid, but the panes are holes, so you can see in
+wall(B.STAINED, 'Stained glass', 'stained', { hard: .5, drop: 0 });
+def(B.PALM_LOG, 'Palm trunk', ['palmTop', 'palmTop', 'palmSide'], { hard: 1.4, sound: 'wood', tool: 'axe' });
+def(B.PALM_LEAF, 'Palm fronds', 'palmLeaf', { opaque: false, hard: .25, drop: 0, sound: 'leaves' });
+def(B.CHAIN, 'Chain-link fence', ['chain', 'chain', 'chain'], { opaque: false, hard: .8, sound: 'stone', tool: 'pick', shape: 'chain', icon: 'chainIcon' });
+def(B.POLE, 'Metal pole', ['pole', 'pole', 'pole'], { opaque: false, hard: 1, sound: 'stone', tool: 'pick', shape: 'pole', icon: 'poleIcon' });
+def(B.HOOP, 'Basketball hoop', ['pole', 'pole', 'pole'], { opaque: false, hard: 1, sound: 'stone', tool: 'pick', shape: 'hoop', icon: 'hoopIcon' });
+def(B.LAMP, 'Street lamp', ['pole', 'pole', 'pole'], { opaque: false, hard: 1, sound: 'stone', tool: 'pick', shape: 'lamp', icon: 'lampIcon' });
+wall(B.COURT, 'Court surface', 'court', { hard: 1.2 });
+wall(B.CHECKER, 'Black and white floor', 'checker', { hard: 1.2 }); wall(B.CARPET, 'Red carpet', 'carpet', { hard: .6, sound: 'sand', tool: 'shovel' });
+def(B.COUNTER, 'Counter', ['counterTop', 'counterTop', 'counterSide'], { hard: 1.2, sound: 'wood', tool: 'axe' });
+def(B.SHELF, 'Shelves', ['counterTop', 'counterTop', 'shelf'], { hard: 1.2, sound: 'wood', tool: 'axe' });
+wall(B.CHROME, 'Chrome', 'chrome', { hard: 1.6 }); wall(B.TYRE, 'Wheel', ['tyre', 'tyre', 'tyreHub'], { hard: 1.2 }); wall(B.SEAT, 'Car seat', 'seat', { hard: .6, sound: 'wood', tool: 'axe' });
+wall(B.CAR_PINK, 'Pink car paint', 'carPink', { hard: 1.4 }); wall(B.CAR_LILAC, 'Lilac car paint', 'carLilac', { hard: 1.4 }); wall(B.CAR_CREAM, 'Cream car paint', 'carCream', { hard: 1.4 });
+def(B.AWN_RED, 'Red striped awning', 'awnRed', { hard: .6, sound: 'sand', tool: 'axe' }); def(B.AWN_GREEN, 'Green striped awning', 'awnGreen', { hard: .6, sound: 'sand', tool: 'axe' });
+def(B.AWN_BLUE, 'Blue striped awning', 'awnBlue', { hard: .6, sound: 'sand', tool: 'axe' });
+def(B.DOORMAT_FLOOR, 'Door mat', ['doorMat', 'doorMat', 'doorMat'], { hard: .5, sound: 'sand', tool: 'shovel' });
+
+// ---- the sign sheet: a second picture, 1024 x 1024, where shop names and house plates are drawn with text. Each sign gets 24 pixels a block.
+const SIGN_W = 1024, SIGN_H = 1024, SPB = 24;
+const signSheet = document.createElement('canvas'); signSheet.width = SIGN_W; signSheet.height = SIGN_H;
+const sctx = signSheet.getContext('2d');
+const signPack = { x: 0, y: 0, row: 0 };
+function signTexture(wB, hB, draw) {                                  // reserve a rectangle of the sheet, draw into it, return its picture coordinates
+  const w = Math.round(wB * SPB), h = Math.round(hB * SPB);
+  if (signPack.x + w + 2 > SIGN_W) { signPack.x = 0; signPack.y += signPack.row + 2; signPack.row = 0; }
+  if (signPack.y + h > SIGN_H) throw new Error('the sign sheet is full');
+  const x = signPack.x, y = signPack.y; signPack.x += w + 2; signPack.row = Math.max(signPack.row, h);
+  sctx.save(); sctx.beginPath(); sctx.rect(x, y, w, h); sctx.clip(); sctx.translate(x, y); draw(sctx, w, h); sctx.restore();
+  return { u0: (x + .5) / SIGN_W, v0: (y + .5) / SIGN_H, u1: (x + w - .5) / SIGN_W, v1: (y + h - .5) / SIGN_H };
+}
+const SIGN_FONT = '"Arial Black", "Trebuchet MS", Impact, Verdana, sans-serif';
+function drawSignFace(ctx, w, h, o) {
+  ctx.fillStyle = o.bg || '#222'; ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = o.edge || o.fg || '#fff'; ctx.lineWidth = Math.max(2, h / 14); ctx.strokeRect(ctx.lineWidth / 2, ctx.lineWidth / 2, w - ctx.lineWidth, h - ctx.lineWidth);
+  const lines = String(o.text).split('\n'), maxH = (h - 6) / lines.length;
+  let fs = Math.min(maxH * .78, o.max || 999); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (; fs > 6; fs -= 1) { ctx.font = (o.weight || 'bold') + ' ' + fs + 'px ' + (o.font || SIGN_FONT); if (Math.max(...lines.map(l => ctx.measureText(l).width)) <= w - 10) break; }
+  lines.forEach((l, i) => { const y = h / 2 + (i - (lines.length - 1) / 2) * (fs * 1.12);
+    if (o.shadow) { ctx.fillStyle = o.shadow; ctx.fillText(l, w / 2 + 1.5, y + 1.5); }
+    ctx.fillStyle = o.fg || '#fff'; ctx.fillText(l, w / 2, y); });
+}
+const SIGN_PIC = new Map();                                           // text + style -> picture, so that the same sign is only drawn once
+function signPic(wB, hB, o) { const key = wB + 'x' + hB + JSON.stringify(o); let p = SIGN_PIC.get(key); if (!p) { p = signTexture(wB, hB, (c, w, h) => drawSignFace(c, w, h, o)); SIGN_PIC.set(key, p); } return p; }
 
 // ------------------------------------------------------------------ world: 128 x 128 island, 64 high
 // stage 8: the world is 256 wide. The farm island is still the western 128 x 128 (FX is its width); the east half holds the sea, the new island and the bridge (03b_town.js).
@@ -1334,7 +1449,7 @@ const BRIDGE_Z = 64;                                     // the bridge runs east
 // surface height of one column of the east half: deep sea 3, a slope up to the beach at 19, sand up to 21, flat land 22
 function eastH(x, z, seed) {
   const dx = (x - ISL.cx) / ISL.ax, dz = (z - ISL.cz) / ISL.az;
-  let rr = Math.pow(dx * dx * dx * dx + dz * dz * dz * dz, .25);
+  const d3 = dx * dx * dx, e3 = dz * dz * dz; let rr = Math.pow(d3 * d3 + e3 * e3, 1 / 6);          // a rounded square: flat land out to the corners, so that the town and Palm Street fit
   rr += (fbm(x / 20, z / 20, seed + 303, 3) - .5) * .16;                       // the shore wobbles by a few blocks
   return clamp(19 + Math.floor((1 - rr) * ISL.ax), 3, GROUND);
 }
@@ -1363,6 +1478,7 @@ function addEast(seed) {
     for (let k = 0; k < n; k++) { if (g(px, py, pz) === B.STONE) set(px, py, pz, ore); const dd = r() * 6 | 0; if (dd === 0) px++; else if (dd === 1) px--; else if (dd === 2) py++; else if (dd === 3) py--; else if (dd === 4) pz++; else pz--; } } };
   vein(B.COAL_ORE, 900, 3, 17, 4); vein(B.COPPER_ORE, 500, 3, 16, 3); vein(B.SILVER_ORE, 300, 1, 12, 3); vein(B.GOLD_ORE, 160, 1, 9, 2);
   buildBridge(seed);
+  layoutTown(seed, true);                                                       // the town and Palm Street (03c_town.js)
 }
 
 // the bridge: a landing pad on the farm island's east shore, planks over the sea, and the way on to the island
@@ -1392,6 +1508,194 @@ function bridgeEnds() {
   let x0 = -1, x1 = -1;
   for (let x = 60; x < WX; x++) { if (world[idx(x, GROUND, BRIDGE_Z)] === B.PLANKS && world[idx(x, GROUND, BRIDGE_Z - 2)] === B.PLANKS) { if (x0 < 0) x0 = x; x1 = x; } }
   return { x0, x1 };
+}
+// ------------------------------------------------------------------ stage 8: the town, Palm Street and the people (the layout)
+// `layoutTown(seed, write)` is run by `addEast` on a new world (write = true: it builds) and again when a saved world is loaded (write = false: it builds nothing,
+// it only registers the signs, buildings and people, which are not saved because they are the same every time). All coordinates are fixed numbers: the town sits
+// in the flat middle of the island (x 147 to 234, z 20 to 107). Doors face the street. See NOTES.md, "Stage 8".
+const TOWN = { write: true, buildings: [], npcs: [], lamps: 0 };
+const GY = GROUND;
+const tset = (x, y, z, b) => { if (TOWN.write && inb(x, y, z)) world[idx(x, y, z)] = b; };
+const tfill = (x0, y0, z0, x1, y1, z1, b) => { for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) for (let y = Math.min(y0, y1); y <= Math.max(y0, y1); y++) for (let z = Math.min(z0, z1); z <= Math.max(z0, z1); z++) tset(x, y, z, b); };
+const flat = (x0, z0, x1, z1, b) => tfill(x0, GY, z0, x1, GY, z1, b);                    // paint the ground
+const sky = (x0, z0, x1, z1, h) => tfill(x0, GY + 1, z0, x1, GY + (h || 12), z1, B.AIR);   // clear the air above a patch of ground
+
+// ---- a building. o: x z (the lowest corner of the footprint), W (length of the front wall), D (depth), h (wall height, 5 for shops, 4 for houses), face ('S' door on the south wall, 'N', 'E' or 'W'),
+// wall, corner, floor, roof ('flat' or 'gable'), roofB, windows ('shop', 'house' or 'none'), band (an awning block along the front), sign ({text, ...}), plate, name, notice, inside(api).
+// It is built in local coordinates u (along the front wall, left to right as you face it) and v (depth, 0 at the front wall), mapped to the world by `m`.
+const FACE_N = { S: 2, N: 3, E: 0, W: 1 };
+function building(o) {
+  const W = o.W, D = o.D, h = o.h || 5, face = o.face, fn = FACE_N[face];
+  const sx = (face === 'S' || face === 'N') ? W : D, sz = (face === 'S' || face === 'N') ? D : W;
+  const m = (u, v) => face === 'S' ? [o.x + u, o.z + D - 1 - v] : face === 'N' ? [o.x + W - 1 - u, o.z + v] : face === 'E' ? [o.x + D - 1 - v, o.z + W - 1 - u] : [o.x + v, o.z + u];
+  const put = (u, v, y, b) => { const [x, z] = m(u, v); tset(x, y, z, b); };
+  const API = { m, W, D, h, put: (u, v, yr, b) => put(u, v, GY + yr, b),
+    box: (u0, v0, u1, v1, yr0, yr1, b) => { for (let u = Math.min(u0, u1); u <= Math.max(u0, u1); u++) for (let v = Math.min(v0, v1); v <= Math.max(v0, v1); v++) for (let y = yr0; y <= yr1; y++) put(u, v, GY + y, b); },
+    torch: (u, v, yr) => put(u, v, GY + yr, B.TORCH) };
+  const doorU = o.door != null ? o.door : (W - 1) >> 1, doorW = o.doorW || 1;
+  const isDoor = u => u >= doorU && u < doorU + doorW;
+  // floor, walls, air
+  for (let u = 0; u < W; u++) for (let v = 0; v < D; v++) {
+    put(u, v, GY, o.floor || B.PLANKS);
+    const edge = u === 0 || u === W - 1 || v === 0 || v === D - 1, corner = (u === 0 || u === W - 1) && (v === 0 || v === D - 1);
+    for (let y = GY + 1; y <= GY + h; y++) put(u, v, y, edge ? (corner && o.corner ? o.corner : o.wall) : B.AIR);
+  }
+  // windows
+  const glass = o.glass || B.GLASS;
+  if (o.windows === 'shop') {
+    for (let u = 1; u < W - 1; u++) if (!isDoor(u) && !isDoor(u - 1) && !isDoor(u + 1)) for (let y = GY + 1; y <= GY + 2; y++) put(u, 0, y, glass);
+    for (let v = 2; v < D - 2; v += 3) for (const u of [0, W - 1]) put(u, v, GY + 2, glass);
+  } else if (o.windows === 'house') {
+    for (const u of [1, W - 2]) if (!isDoor(u)) put(u, 0, GY + 2, glass);
+    for (let v = 2; v < D - 1; v += 3) for (const u of [0, W - 1]) put(u, v, GY + 2, glass);
+    put((W - 1) >> 1, D - 1, GY + 2, glass);
+  }
+  // the door: two blocks high, and a mat on the floor inside
+  for (let u = doorU; u < doorU + doorW; u++) { put(u, 0, GY + 1, B.AIR); put(u, 0, GY + 2, B.AIR); put(u, 0, GY, B.DOORMAT_FLOOR); }
+  if (o.band) for (let u = 0; u < W; u++) put(u, 0, GY + 3, o.band);
+  // the roof
+  const rb = o.roofB || B.ROOF_SLATE, top = GY + h + 1;
+  if (o.roof === 'gable') { for (let k = 0; k <= D; k++) { const v0 = k - 1, v1 = D - k; if (v0 > v1) break; for (let u = -1; u <= W; u++) for (let v = v0; v <= v1; v++) put(u, v, top + k, rb); } }
+  else { for (let u = 0; u < W; u++) for (let v = 0; v < D; v++) put(u, v, top, rb);
+    if (o.parapet !== false) for (let u = 0; u < W; u++) for (let v = 0; v < D; v++) if (u === 0 || u === W - 1 || v === 0 || v === D - 1) put(u, v, top + 1, o.wall); }
+  if (o.inside) o.inside(API);
+  // signs
+  const [fx, fz] = m(1, -1);
+  if (o.sign) addSign(fx, GY + h - 1, fz, fn, W - 2, 2, signPic(W - 2, 2, o.sign));
+  if (o.plate) { const [px, pz] = m(doorU - 1, -1); addSign(px, GY + 3, pz, fn, 3, 1, signPic(3, 1, o.plate)); }
+  const xs = [m(0, 0)[0], m(W - 1, D - 1)[0]], zs = [m(0, 0)[1], m(W - 1, D - 1)[1]];
+  TOWN.buildings.push({ name: o.name || (o.sign && o.sign.text) || '', notice: o.notice || '', x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs), n: fn, door: m(doorU, -1) });
+  return API;
+}
+
+// ---- trees, palms and lamps
+function palm(x, z, h) {
+  h = h || 6; const yt = GY + h;
+  for (let y = GY + 1; y <= yt; y++) tset(x, y, z, B.PALM_LOG);
+  tset(x, yt + 1, z, B.PALM_LEAF);
+  for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { tset(x + dx, yt + 1, z + dz, B.PALM_LEAF); tset(x + dx * 2, yt + 1, z + dz * 2, B.PALM_LEAF); tset(x + dx * 3, yt, z + dz * 3, B.PALM_LEAF); tset(x + dx * 4, yt - 1, z + dz * 4, B.PALM_LEAF); }
+  for (const [dx, dz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { tset(x + dx, yt + 1, z + dz, B.PALM_LEAF); tset(x + dx * 2, yt, z + dz * 2, B.PALM_LEAF); tset(x + dx * 3, yt - 1, z + dz * 3, B.PALM_LEAF); }
+}
+function oak(x, z, rnd) {
+  const th = 4 + (rnd() * 3 | 0), top = GY + th; for (let y = GY + 1; y <= top; y++) tset(x, y, z, B.LOG);
+  for (let ly = top - 2; ly <= top + 1; ly++) { const rad = ly >= top ? 1 : 2; for (let dx = -rad; dx <= rad; dx++) for (let dz = -rad; dz <= rad; dz++) { if (Math.abs(dx) === rad && Math.abs(dz) === rad && (ly === top + 1 || rnd() < .5)) continue; if (!(dx === 0 && dz === 0 && ly <= top)) tset(x + dx, ly, z + dz, B.LEAVES); } }
+}
+function lamp(x, z) { tset(x, GY + 1, z, B.POLE); tset(x, GY + 2, z, B.POLE); tset(x, GY + 3, z, B.POLE); tset(x, GY + 4, z, B.LAMP); TOWN.lamps++; }
+
+// ---- the layout
+function layoutTown(seed, write) {
+  TOWN.write = write; TOWN.buildings.length = 0; TOWN.npcs.length = 0; TOWN.lamps = 0; SIGNS.length = 0; SIGN_WALL.clear(); signsDirty = true;
+  const rnd = mulberry32(seed + 4242), xe = write ? bridgeEnds().x1 : 0;
+  townStreets(xe, rnd);
+  townShops(rnd);
+  townChurch(rnd);
+  townClose(rnd);
+  townPark(rnd);
+}
+function townStreets(xe, rnd) {
+  const x0 = Math.max(xe + 1, 143), x1 = 233;
+  // Main Street: tarmac z 63-65 with a line down the middle, paving z 61-62 and 66-67
+  flat(x0, 63, x1, 63, B.TARMAC); flat(x0, 64, x1, 64, B.ROAD_X); flat(x0, 65, x1, 65, B.TARMAC); flat(x0, 61, x1, 62, B.PAVING); flat(x0, 66, x1, 67, B.PAVING);
+  sky(x0, 61, x1, 67, 10);
+  for (let x = 152; x <= 230; x += 12) { lamp(x, 62); lamp(x + 6, 66); }
+  // Church Lane (x 193-195, going north from Main Street) and Palm Avenue (x 187-189, going south)
+  flat(192, 20, 192, 60, B.PAVING); flat(196, 20, 196, 60, B.PAVING); flat(193, 20, 195, 60, B.TARMAC); flat(194, 20, 194, 60, B.ROAD_Z); sky(192, 20, 196, 60, 8);
+  flat(186, 68, 186, 106, B.PAVING); flat(190, 68, 190, 106, B.PAVING); flat(187, 68, 189, 106, B.TARMAC); flat(188, 68, 188, 106, B.ROAD_Z); sky(186, 68, 190, 106, 8);
+  for (let z = 24; z <= 56; z += 12) lamp(192, z); for (let z = 72; z <= 104; z += 12) lamp(190, z);
+}
+function townShops(rnd) {
+  const shop = o => building(Object.assign({ h: 5, windows: 'shop', roof: 'flat' }, o));
+  const SG = (text, bg, fg, edge, extra) => Object.assign({ text, bg, fg, edge }, extra || {});
+  // little helpers for the insides: u runs along the front wall, v is the depth (0 = front wall)
+  const back = (a, b) => { a.box(1, a.D - 2, a.W - 2, a.D - 2, 1, 2, b || B.SHELF); a.torch(2, a.D - 2, 3); a.torch(a.W - 3, a.D - 2, 3); };
+  const counter = (a, u0, u1, v, stall) => { a.box(u0, v, u1, v, 1, 1, B.COUNTER); if (stall) a.put(u0 - 1, v, 1, B.MARKET); };
+  const lights = a => { a.torch(1, 1, 1); a.torch(a.W - 2, 1, 1); };
+  // ---------------- north side of Main Street (doors face south)
+  shop({ x: 148, z: 52, W: 12, D: 9, face: 'S', wall: B.MINT, roofB: B.P_GREY, band: B.AWN_GREEN, doorW: 2, sign: SG('OXFORD FOOD & WINES', '#1f5a3a', '#f6efdc', '#d6b04a'), name: 'Oxford Food & Wines',
+    notice: 'Open 7 days. Phone repairs while you wait. You will wait.', inside: a => { back(a); counter(a, 8, 9, 3, true); a.box(2, 4, 5, 4, 1, 1, B.SHELF); a.box(2, 6, 5, 6, 1, 1, B.SHELF); lights(a); } });
+  shop({ x: 161, z: 52, W: 10, D: 9, face: 'S', wall: B.PEACH, roofB: B.P_GREY, band: B.AWN_RED, sign: SG('KNEAD & SEED', '#8a5a2b', '#fbeccb', '#e8c070'), name: 'Knead & Seed',
+    notice: 'Artisan seeds and bread. Closed Wed and Sun. Wipe your feet.', inside: a => { back(a, B.SHELF); counter(a, 6, 7, 3, true); a.box(2, 4, 4, 4, 1, 1, B.COUNTER); lights(a); } });
+  shop({ x: 172, z: 52, W: 10, D: 9, face: 'S', wall: B.CREAM, roofB: B.P_NAVY, band: B.AWN_BLUE, sign: SG('GROUND & POUND', '#3a2418', '#f4e3c8', '#c9894a', { shadow: '#000' }), name: 'Ground & Pound',
+    notice: 'Coffee and cake. Closed Wed and Thu. The barista does not give his name.', inside: a => { a.box(1, a.D - 3, a.W - 2, a.D - 3, 1, 1, B.COUNTER); a.box(1, a.D - 2, a.W - 2, a.D - 2, 1, 2, B.SHELF); a.put(a.W - 3, a.D - 3, 1, B.MARKET);
+      for (const [u, v] of [[2, 2], [5, 2], [2, 5], [5, 5]]) { a.put(u, v, 1, B.FENCE); a.put(u, v, 2, B.PLANKS); } lights(a); a.torch(4, a.D - 2, 3); } });
+  shop({ x: 183, z: 52, W: 8, D: 9, face: 'S', wall: B.LILAC, roofB: B.P_BLACK, band: B.AWN_BLUE, sign: SG('DUSTY FINGERS\nRECORDS', '#2a1a40', '#ffe36e', '#b084ff', { shadow: '#000' }), name: 'Dusty Fingers Records',
+    notice: 'Records, tapes and one very scratched copy of something.', inside: a => { back(a); for (const v of [3, 5]) a.box(2, v, a.W - 3, v, 1, 1, B.SHELF); a.put(1, 2, 1, B.MARKET); lights(a); } });
+  shop({ x: 197, z: 52, W: 14, D: 9, face: 'S', wall: B.STONEBRICK, corner: B.STONEBRICK, roofB: B.P_GREY, band: B.AWN_BLUE, doorW: 2, windows: 'shop', sign: SG('THE BANK OF KINGSLEY', '#0f2f57', '#f1e3b0', '#d6b04a', { shadow: '#000' }), name: 'The Bank of Kingsley',
+    notice: 'Mon to Fri. Your money is safe. That is a slogan, not a promise.', inside: a => { a.box(1, 3, a.W - 2, 3, 1, 1, B.COUNTER); a.put(3, 3, 1, B.MARKET); a.box(1, a.D - 2, 4, a.D - 2, 1, 1, B.CHEST); a.box(a.W - 5, a.D - 2, a.W - 2, a.D - 2, 1, 1, B.CHEST); a.box(5, a.D - 2, a.W - 6, a.D - 2, 1, 2, B.CHROME); lights(a); a.torch(a.W - 5, 3, 2); a.torch(4, 3, 2); } });
+  shop({ x: 212, z: 52, W: 10, D: 9, face: 'S', wall: B.BRICK, roofB: B.ROOF_SLATE, band: null, sign: SG('PARISH COUNCIL', '#4a1d1d', '#f1ddb8', '#d9b66a'), name: 'Parish Council office',
+    notice: 'Planning permission, bin collections and strongly worded letters.', inside: a => { a.box(2, 3, 7, 3, 1, 1, B.COUNTER); a.put(8, 3, 1, B.MARKET); a.put(2, 6, 1, B.WORKBENCH); a.put(5, 6, 1, B.WORKBENCH); a.box(1, a.D - 2, a.W - 2, a.D - 2, 1, 2, B.SHELF); lights(a); a.torch(4, a.D - 2, 3); } });
+  shop({ x: 223, z: 52, W: 10, D: 9, face: 'S', wall: B.P_NAVY, roofB: B.P_BLACK, band: B.AWN_RED, floor: B.CARPET, sign: SG('PRIMARNY', '#111', '#ffffff', '#ff4fa3', { max: 40 }), name: 'Primarny',
+    notice: 'Menswear, and the new hip hop collection. Open every day.', inside: a => { a.box(1, a.D - 2, a.W - 2, a.D - 2, 1, 2, B.SHELF); for (const v of [3, 5]) a.box(2, v, a.W - 3, v, 1, 1, B.SHELF); a.put(1, 2, 1, B.MARKET); lights(a); } });
+  // ---------------- south side (doors face north)
+  shop({ x: 148, z: 68, W: 13, D: 8, face: 'N', wall: B.P_RED, roofB: B.P_BLACK, band: B.AWN_RED, floor: B.CARPET, doorW: 2, sign: SG("BIG TONY'S CASINO", '#15151a', '#ffd23f', '#d02830'), name: "Big Tony's Casino",
+    notice: 'Roulette, blackjack, the fruit machine, Skill Ball Bingo and the races on the telly. Closed Sunday morning. No reason.', inside: a => {
+      for (const u of [2, 6]) { a.box(u, 3, u + 2, 4, 1, 1, B.CHECKER); } a.box(10, 2, 11, 2, 1, 2, B.CHROME); a.box(10, 4, 11, 4, 1, 2, B.CHROME); a.box(1, a.D - 2, a.W - 2, a.D - 2, 1, 2, B.CHROME);
+      a.put(9, 3, 1, B.MARKET); lights(a); a.torch(4, 2, 1); a.torch(a.W - 4, a.D - 2, 3); } });
+  shop({ x: 162, z: 68, W: 11, D: 8, face: 'N', wall: B.P_GREEN, roofB: B.ROOF_SLATE, band: B.AWN_GREEN, floor: B.PLANKS, sign: SG('SHENANIGANS', '#0e3b24', '#f4d675', '#e7a52b', { shadow: '#000' }), name: 'Shenanigans',
+    notice: 'Irish bar. Open Wed to Sun. Closed Mon and Tue, so Arnie can eat in peace.', inside: a => { a.box(1, a.D - 3, a.W - 2, a.D - 3, 1, 1, B.COUNTER); a.put(a.W - 3, a.D - 3, 1, B.MARKET); a.box(1, a.D - 2, a.W - 2, a.D - 2, 1, 2, B.SHELF);
+      for (const [u, v] of [[2, 2], [5, 2], [8, 2]]) { a.put(u, v, 1, B.FENCE); a.put(u, v, 2, B.PLANKS); } lights(a); a.torch(5, a.D - 2, 3); } });
+  shop({ x: 174, z: 68, W: 10, D: 8, face: 'N', wall: B.SKY, roofB: B.P_GREY, band: B.AWN_BLUE, floor: B.CHECKER, sign: SG('THE PUMP ROOM', '#0b2e5a', '#ffffff', '#f2c230', { shadow: '#000' }), name: 'The Pump Room gym',
+    notice: 'Gym. Open 23 hours a day. Shut four till five in the morning so Oli can mop.', inside: a => { for (const u of [2, 5, 7]) { a.put(u, 4, 1, B.CHROME); a.put(u, 4, 2, B.CHROME); a.put(u, 2, 1, B.TYRE); } a.box(1, a.D - 2, a.W - 2, a.D - 2, 1, 3, B.CHROME); a.put(2, 3, 1, B.COUNTER); a.put(3, 3, 1, B.MARKET); lights(a); } });
+  shop({ x: 192, z: 68, W: 15, D: 8, face: 'N', wall: B.P_ORANGE, roofB: B.P_GREY, band: null, floor: B.TARMAC, doorW: 5, door: 5, sign: SG('GASSO GARAGE', '#c53a1c', '#fff4d6', '#ffd23f', { shadow: '#000' }), name: 'Gasso garage',
+    notice: 'MOT, tyres and fuel. Ask for Gasso. He is not under that car.', inside: a => { a.box(1, a.D - 2, a.W - 2, a.D - 2, 1, 2, B.SHELF); a.box(2, 2, 2, 3, 1, 3, B.TYRE); a.box(a.W - 3, 2, a.W - 3, 3, 1, 3, B.TYRE); a.put(1, 1, 1, B.COUNTER); a.put(1, 2, 1, B.MARKET); a.torch(a.W - 2, 1, 1); a.torch(a.W - 2, a.D - 2, 3); a.torch(1, a.D - 2, 3); } });
+  shop({ x: 208, z: 68, W: 11, D: 8, face: 'N', wall: B.P_GREY, roofB: B.P_BLACK, band: null, floor: B.COBBLE || B.STONE, sign: SG('THE IRON CHIN', '#2b2b30', '#ff9a3c', '#ff5a1f', { shadow: '#000' }), name: 'The Iron Chin',
+    notice: 'Blacksmith. Open Tue, Thu and Sat only. Do not mention the shoulder.', inside: a => { a.put(2, a.D - 2, 1, B.FURNACE); a.put(4, a.D - 2, 1, B.FURNACE); a.put(6, a.D - 2, 1, B.FURNACE); a.put(8, a.D - 2, 1, B.FURNACE); a.put(3, 3, 1, B.WORKBENCH); a.put(7, 3, 1, B.CHEST); a.put(2, 3, 1, B.CHROME); a.put(5, 2, 1, B.MARKET); a.torch(1, 1, 1); a.torch(a.W - 2, 1, 1); } });
+}
+
+// ---- the church (door on the west side, facing Church Lane), its tower and the graveyard
+function townChurch(rnd) {
+  const a = building({ x: 199, z: 26, W: 19, D: 14, h: 7, face: 'W', wall: B.STONEBRICK, corner: B.STONEBRICK, floor: B.STONEBRICK, roof: 'gable', roofB: B.ROOF_SLATE, windows: 'none', door: 9, doorW: 2,
+    name: 'The church', notice: 'Service Sunday, 9 till 11. Reverend Gloria leads the singing. Yoga studio on Mondays. Bring a mat.',
+    plate: { text: 'ST. KINGSLEY\nCHURCH', bg: '#3b3430', fg: '#f1e8d2', edge: '#b9a98a' },
+    inside: a => { a.box(6, 1, 7, a.D - 2, 0, 0, B.CARPET);                                   // red carpet down the middle (the aisle runs along the long way)
+      for (const v of [2, 3, 4, 9, 10, 11]) for (let u = 2; u <= a.W - 5; u += 2) { a.put(u, v, 1, B.PLANKS); }
+      a.box(5, a.D - 2, 8, a.D - 2, 1, 1, B.COUNTER); a.torch(4, a.D - 2, 1); a.torch(9, a.D - 2, 1);
+      for (const u of [3, 9, 15]) { a.put(u, a.D - 1, 3, B.STAINED); a.put(u, a.D - 1, 4, B.STAINED); a.put(u, a.D - 1, 5, B.STAINED); a.put(u, 0, 3, B.STAINED); a.put(u, 0, 4, B.STAINED); a.put(u, 0, 5, B.STAINED); }
+      for (const [u, v] of [[1, 1], [a.W - 2, 1], [1, a.D - 2], [a.W - 2, a.D - 2], [9, 5], [9, 8]]) a.torch(u, v, 1); } });
+  // the path from the lane to the door
+  flat(196, 34, 198, 36, B.PAVING);
+  // the tower, joined to the north end (x 199-203, z 21-25)
+  tfill(199, GY, 21, 203, GY, 25, B.STONEBRICK); tfill(199, GY + 1, 21, 203, GY + 11, 25, B.STONEBRICK); tfill(200, GY + 1, 22, 202, GY + 11, 24, B.AIR);
+  tfill(199, GY + 12, 21, 203, GY + 12, 25, B.STONEBRICK);
+  for (let x = 199; x <= 203; x++) for (let z = 21; z <= 25; z++) if (x === 199 || x === 203 || z === 21 || z === 25) { if ((x + z) % 2) tset(x, GY + 13, z, B.STONEBRICK); }
+  tset(201, GY + 4, 21, B.STAINED); tset(201, GY + 5, 21, B.STAINED); tset(203, GY + 8, 23, B.GLASS); tset(199, GY + 8, 23, B.GLASS); tset(201, GY + 8, 21, B.GLASS);
+  tfill(201, GY + 1, 25, 201, GY + 2, 25, B.AIR); tset(201, GY, 25, B.DOORMAT_FLOOR);                            // a way in from the church
+  tfill(200, GY + 1, 22, 200, GY + 1, 22, B.TORCH);
+  // the graveyard (east of the church): a low wall of chain-link fence with rows of stones
+  flat(214, 24, 234, 46, B.GRASS); sky(214, 24, 234, 46, 4);
+  for (let x = 214; x <= 232; x++) { tset(x, GY + 1, 24, B.CHAIN); tset(x, GY + 1, 46, B.CHAIN); } for (let z = 24; z <= 46; z++) { tset(214, GY + 1, z, B.CHAIN); tset(232, GY + 1, z, B.CHAIN); }
+  tset(214, GY + 1, 35, B.AIR); tset(214, GY + 2, 35, B.AIR);                                                    // the gate (an open gap)
+  for (let x = 217; x <= 229; x += 3) for (let z = 27; z <= 43; z += 4) { tset(x, GY + 1, z, B.STONEBRICK); tset(x, GY + 2, z, B.STONEBRICK); }
+  flat(210, 34, 214, 36, B.PAVING);
+  oak(231, 27, rnd); oak(231, 44, rnd); oak(216, 45, rnd);
+}
+
+// ---- Hideout Close: a quiet cul-de-sac of houses off Church Lane (road z 37-39, from the lane west to a turning circle)
+function townClose(rnd) {
+  flat(157, 37, 191, 39, B.TARMAC); flat(157, 38, 191, 38, B.ROAD_X); flat(157, 36, 191, 36, B.PAVING); flat(157, 40, 191, 40, B.PAVING); sky(157, 36, 191, 40, 8);
+  for (let x = 162; x <= 186; x += 12) lamp(x, 36);
+  for (let x = 156; x <= 162; x++) for (let z = 35; z <= 41; z++) if ((x - 159) * (x - 159) + (z - 38) * (z - 38) <= 13) tset(x, GY, z, B.TARMAC);   // the turning circle
+  const house = (x, z, face, n, who) => building({ x, z, W: 7, D: 7, h: 4, face, wall: B.PEACH, roofB: B.ROOF_TERRA, roof: 'gable', windows: 'house', name: n + ' Hideout Close', notice: who,
+    plate: { text: n, bg: '#f6f0e0', fg: '#2a2a2a', edge: '#9a8a6a' },
+    inside: a => { a.put(1, a.D - 2, 1, B.BED); a.put(a.W - 2, a.D - 2, 1, B.WORKBENCH); a.put(3, a.D - 2, 1, B.CHEST); a.torch(1, 1, 1); a.torch(a.W - 2, 1, 1); } });
+  const tints = [B.PEACH, B.CREAM, B.MINT, B.PINK, B.YELLOW, B.SKY];
+  let n = 1;
+  for (const x of [165, 174, 183]) { house(x, 29, 'S', n++, 'A quiet house. The lights are on.'); house(x, 41, 'N', n++, 'A quiet house. The lights are on.'); }
+  house(148, 35, 'E', n++, 'The end house. It has the best view of the turning circle.');
+  flat(155, 37, 156, 39, B.PAVING);
+  // the street name board at the mouth of the Close
+  tfill(191, GY + 1, 31, 191, GY + 2, 31, B.POLE); tfill(191, GY + 1, 35, 191, GY + 2, 35, B.POLE); tfill(191, GY + 3, 31, 191, GY + 3, 35, B.PLANKS);
+  addSign(190, GY + 3, 31, 1, 5, 1, signPic(5, 1, { text: 'HIDEOUT CLOSE', bg: '#1f4a82', fg: '#ffffff', edge: '#ffffff', shadow: '#0a1f3a' }));
+}
+
+// ---- the park north of Hideout Close, and a few trees round the edges of the town
+function townPark(rnd) {
+  const taken = (x, z) => { for (const b of TOWN.buildings) if (x >= b.x0 - 1 && x <= b.x1 + 1 && z >= b.z0 - 1 && z <= b.z1 + 1) return true; return false; };
+  let placed = 0;
+  for (let t = 0; t < 400 && placed < 22; t++) { const x = 149 + (rnd() * 41 | 0), z = 21 + (rnd() * 7 | 0); if (taken(x, z) || (x >= 191 && x <= 197)) continue; oak(x, z, rnd); placed++; }
+  for (let x = 150; x <= 188; x += 8) { tset(x, GY + 1, 33 + (x % 3), B.FLOWER); }
+  flat(164, 22, 176, 22, B.PAVING); flat(170, 22, 170, 27, B.PAVING);                                          // a little path and a bench
+  tset(172, GY + 1, 24, B.PLANKS); tset(173, GY + 1, 24, B.PLANKS);
 }
 
 // ------------------------------------------------------------------ WebGL setup
@@ -1498,6 +1802,18 @@ function emitShape(a, x, y, z, b, dk, lit) {
     emitBox(a, x, y, z, [0, .1875, 0], [1, .4375, 1], [T.bedTop, T.planks, T.bedSide], lv, dk);
     emitBox(a, x, y, z, [.0625, .4375, .0625], [.9375, .5625, .375], [T.bedTop, T.bedPillow, T.bedPillow], lv, dk);
     emitBox(a, x, y, z, [0, .4375, .375], [1, .5625, 1], [T.bedTop, T.bedSide, T.bedSide], lv, dk);
+    return; }
+  if (b === B.POLE) { emitBox(a, x, y, z, [.4375, 0, .4375], [.5625, 1, .5625], T.pole, lv, dk); return; }                    // stage 8: a thin metal pole (street lamps, the hoop's post)
+  if (b === B.LAMP) { emitBox(a, x, y, z, [.4375, 0, .4375], [.5625, .5, .5625], T.pole, lv, dk); emitBox(a, x, y, z, [.25, .5, .25], [.75, .92, .75], T.lampOn, 1, 1); emitBox(a, x, y, z, [.18, .92, .18], [.82, 1, .82], T.pole, lv, dk); return; }
+  if (b === B.HOOP) {                                                  // a post, a white backboard on the south side of it and an orange rim in front of the board
+    emitBox(a, x, y, z, [.4375, 0, .4375], [.5625, .3, .5625], T.pole, lv, dk); emitBox(a, x, y, z, [.4375, .3, .4375], [.5625, 1, .5625], T.pole, lv, dk);
+    emitBox(a, x, y, z, [.05, .3, .5625], [.95, 1, .625], T.hoopBoard, lv, dk);
+    for (const [lo, hi] of [[[.3, .3, .625], [.7, .35, .67]], [[.3, .3, .93], [.7, .35, .98]], [[.3, .3, .67], [.35, .35, .93]], [[.65, .3, .67], [.7, .35, .93]]]) emitBox(a, x, y, z, lo, hi, T.hoopRim, lv, dk);
+    return; }
+  if (b === B.CHAIN) {                                                 // a thin post with a mesh panel to each neighbouring chain-link, fence, gate or wall
+    emitBox(a, x, y, z, [.4375, 0, .4375], [.5625, 1, .5625], T.pole, lv, dk);
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nb = get(x + dx, y, z + dz); if (!(nb === B.CHAIN || fenceJoins(nb))) continue;
+      emitBox(a, x, y, z, [dx > 0 ? .5625 : dx < 0 ? 0 : .46875, 0, dz > 0 ? .5625 : dz < 0 ? 0 : .46875], [dx > 0 ? 1 : dx < 0 ? .4375 : .53125, 1, dz > 0 ? 1 : dz < 0 ? .4375 : .53125], T.chain, lv, dk); }
     return; }
   if (b === B.TORCH) { emitBox(a, x, y, z, [.4375, 0, .4375], [.5625, .6, .5625], T.torch, 1, 1); emitBox(a, x, y, z, [.4375, .6, .4375], [.5625, .75, .5625], T.flame, 1, 1); return; }
   if (isWT(b)) {                                                      // a torch on a wall: a stick set against the wall, with a little bracket
@@ -1612,7 +1928,7 @@ const GROW = new Set([B.MUD, B.SPROUT, B.DIRT, B.GRASS, B.SAPLING]);
 const waterQ = [], decay = [], ents = [], parts = [];
 function watchGrow(x, y, z) { if (!inb(x, y, z)) return; const i = idx(x, y, z), b = world[i]; if (GROW.has(b) && !active.has(i)) active.set(i, { t: 0, g: b === B.SAPLING ? 100 + Math.random() * 80 : 0 }); }
 function setBlock(x, y, z, id) {
-  if (!inb(x, y, z)) return; const i = idx(x, y, z); const old = world[i]; if (old === id) return; world[i] = id;
+  if (!inb(x, y, z)) return; const i = idx(x, y, z); const old = world[i]; if (old === id) return; world[i] = id; if (SIGN_WALL.has(i)) signsDirty = true;     // a sign's wall was dug away or built
   if (old === B.CROP) crops.delete(i);                                                      // a plant that is replaced is gone
   if (isTorchB(id)) { torches.add(i); lightFlood(x, y, z); markLightBox(x, y, z); }         // a new torch (floor or wall) lights up its surroundings
   else if (isTorchB(old)) { torches.delete(i); relightAround(x, y, z); }                    // a torch that goes takes its light with it
@@ -2035,7 +2351,7 @@ function aimText() {
   if (tg.b === B.SHIPBOX) return ship.size ? 'Shipping box: ' + shipCount() + ' waiting, ' + shipValue() + ' coins at midnight (' + Math.round(SHIP_BONUS * 100) + '% bonus)' : 'Shipping box: use it to ship things, paid at midnight';
   if (tg.b === B.GATE) return 'Gate: use it to open';
   if (tg.b === B.GATE_OPEN) return 'Gate: use it to close';
-  return '';
+  return townNotice(tg);
 }
 function rainHere(cam) {                                      // rain shows unless Jose is roofed in (under a tree edge it keeps falling round him)
   const cx = Math.floor(cam[0]), cz = Math.floor(cam[2]);
@@ -2578,8 +2894,13 @@ function skipSeason() { const msg = skipDays(calNow().left + 1); setMode('play')
 function goHome() { [P.x, P.y, P.z] = S.spawn; P.vx = P.vy = P.vz = 0; P.climb = null; P.onGround = false; setMode('play'); toast('Back home.', 2); }
 // ------------------------------------------------------------------ stage 8: the east island, the town and Palm Street (rules)
 // The island and the bridge are built by 03b_town.js. This file has what happens in the game: getting there, old saves and the first-time hints.
-function upgradeStage8() {                                   // a world saved before stage 8 only has the farm island: build the east half and the bridge now
-  addEast(S.seed); S.stage8Intro = true;
+function upgradeStage8(again) {                              // a world saved before stage 8 only has the farm island: build the east half, the bridge and the town now
+  if (again) {                                               // a world saved by the first step of stage 8 (island and bridge, no town): the east half is made again, it has not been played on
+    const lim = FX * WZ * WY; world.fill(B.AIR, lim);
+    for (const k of [...crops.keys()]) if (k >= lim) crops.delete(k);
+    for (const k of [...chests.keys()]) if (k >= lim) chests.delete(k);
+  }
+  addEast(S.seed); if (!again) S.stage8Intro = true;
 }
 function goTown() {                                          // Test options: stand at the end of the bridge, on the new island
   const e = bridgeEnds(); if (e.x1 < 0) { toast('There is no bridge in this world.', 3); return; }
@@ -2589,6 +2910,47 @@ function goTown() {                                          // Test options: st
 function stage8Hints(delay) {
   const d = delay || 0;
   setTimeout(() => S.mode === 'play' && toast('New: a bridge on the east shore of the farm island leads to a new island with the town and Palm Street. Menu, Test options, Go to town takes you there quickly.', 10), d);
+}
+
+// ---- signs: pictures hung flat on a wall (not blocks). They live on the sign sheet (02h_town.js) and are drawn in one extra mesh after the chunks.
+// A sign is { x, y, z, n, w, h, pic, walls }: x y z is the air cell just in front of the wall at the sign's left end (left as seen by someone looking at it),
+// n is the way it faces (0 +x, 1 -x, 2 +z, 3 -z), w and h are its size in blocks. It is hidden when the wall behind it has been dug away.
+const SIGNS = [], SIGN_WALL = new Set();
+const SIGN_N = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]], SIGN_R = [[0, 0, -1], [0, 0, 1], [1, 0, 0], [-1, 0, 0]];       // the way it faces and the way it reads (left to right)
+let signVB = null, signsDirty = true, signTex = null, signSheetUp = false;
+function addSign(x, y, z, n, w, h, pic) {
+  const s = { x, y, z, n, w, h, pic, walls: [] }, r = SIGN_R[n], nn = SIGN_N[n];
+  for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) { const wx = x + r[0] * i - nn[0], wy = y + j, wz = z + r[2] * i - nn[2]; if (inb(wx, wy, wz)) { const k = idx(wx, wy, wz); s.walls.push(k); SIGN_WALL.add(k); } }
+  SIGNS.push(s); signsDirty = true; return s;
+}
+const signAlive = s => s.walls.length > 0 && s.walls.every(k => BD[world[k]].solid);       // every block behind it is still a wall
+function buildSigns() {
+  signsDirty = false; const a = [], lit = torches.size > 0;
+  for (const s of SIGNS) { if (!signAlive(s)) continue;
+    const n = s.n, r = SIGN_R[n], nn = SIGN_N[n]; let px, pz;
+    if (n === 2) { px = s.x; pz = s.z + .02; } else if (n === 3) { px = s.x + 1; pz = s.z + 1 - .02; } else if (n === 0) { px = s.x + .02; pz = s.z + 1; } else { px = s.x + 1 - .02; pz = s.z; }
+    const y0 = s.y, y1 = s.y + s.h, ex = r[0] * s.w, ez = r[2] * s.w, lv = lit ? lightCurve(lightAt(s.x, s.y, s.z)) : 0, p = s.pic;
+    const v = [[px, y0, pz, p.u0, p.v1], [px + ex, y0, pz + ez, p.u1, p.v1], [px + ex, y1, pz + ez, p.u1, p.v0], [px, y1, pz, p.u0, p.v0]];
+    for (const i of [0, 1, 2, 0, 2, 3]) a.push(v[i][0], v[i][1], v[i][2], v[i][3], v[i][4], .95, lv); }
+  signVB = upload(a, signVB, 7);
+}
+function drawSigns() {
+  if (signsDirty) buildSigns();
+  if (!signVB || !signVB.buf) return;
+  if (!signTex) { signTex = gl.createTexture(); signSheetUp = false; }
+  gl.bindTexture(gl.TEXTURE_2D, signTex);
+  if (!signSheetUp) { signSheetUp = true; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, signSheet);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }
+  drawVB(signVB); gl.bindTexture(gl.TEXTURE_2D, tex);
+}
+const signSheetChanged = () => { signSheetUp = false; };                // call after drawing a new sign on the sheet, so that it is sent to the graphics card again
+
+// ---- what the shop says: aiming at a wall or window of a town building shows its name and its notice (the notices come from the 2D game)
+function townNotice(tg) {
+  if (tg.y > GROUND + 14) return '';
+  for (const b of TOWN.buildings) if (tg.x >= b.x0 && tg.x <= b.x1 && tg.z >= b.z0 && tg.z <= b.z1) return b.notice ? b.name + ': ' + b.notice : b.name;
+  return '';
 }
 
 // ------------------------------------------------------------------ drawing a frame
@@ -2631,7 +2993,7 @@ function render(tt) {
   gl.uniformMatrix4fv(L.uM, false, IDENT);
   const vis = [];
   for (const c of chunks) { const x0 = c.cx * CS, z0 = c.cz * CS; if (Math.hypot(x0 + 8 - cam[0], z0 + 8 - cam[2]) > ffar + 24) continue; if (!boxVisible(fr, x0, 0, z0, x0 + CS, WY, z0 + CS)) continue; vis.push(c); drawVB(c.o); }
-  drawVB(seaVB);
+  drawVB(seaVB); drawSigns();
   for (const e of ents) { const m = M4(); mT(m, e.x, e.y + Math.sin(tt * 2 + e.spin) * .06, e.z); mRY(m, tt * 1.5 + e.spin); mS(m, .26, .26, .26); drawM(itemMesh(e.id, e.ex && e.ex.lvl), m); }
   for (const a of animals) if (Math.hypot(a.x - cam[0], a.z - cam[2]) < ffar + 10) drawAnimal(a, tt);
   for (const [i, m] of machines) if (machReady(m) && world[i] !== B.AIR) { const p = xyzOf(i); if (Math.hypot(p[0] - cam[0], p[2] - cam[2]) > 40) continue;       // a finished machine shows what is inside, floating above it
@@ -2829,7 +3191,7 @@ function rleDecode(s) { const u = unb64(s), w = new Uint8Array(WX * WY * WZ); le
 // A slot is saved as [item, count] or, for tools, [item, count, water in the can or null, tool level]. Saves from before stage 3 only have the short forms.
 const slotOut = s => !s ? 0 : s.w != null || s.lvl > 0 ? [s.id, s.n, s.w != null ? s.w : null, s.lvl > 0 ? s.lvl : 0] : [s.id, s.n];
 const slotIn = a => { if (!a) return null; const s = { id: a[0], n: a[1] }; if (a[2] != null) s.w = a[2]; if (a[3] > 0) s.lvl = a[3]; return s; };
-function snapshot() { return { v: 8, barns: [...barns].filter(([i, b]) => b.a.length).map(([i, b]) => [i, b.a.map(x => [x.k, x.fed ? 1 : 0, x.ready ? 1 : 0, x.baby | 0])]), ship: [...ship], cal0: S.cal0 | 0, mach: [...machines].filter(([i, m]) => m.n > 0).map(([i, m]) => [i, m.in, m.out, m.n, m.ready]), money: S.money, animals: animals.map(a => [a.k, +a.x.toFixed(2), +a.y.toFixed(2), +a.z.toFixed(2), a.fed ? 1 : 0, a.ready ? 1 : 0, +a.hx.toFixed(1), +a.hz.toFixed(1), a.baby | 0]), game: 'jose-hideout-3d', seed: S.seed, time: S.time, spawn: S.spawn, world: rleEncode(), p: [P.x, P.y, P.z, P.yaw, P.pitch], inv: inv.map(slotOut), sel,
+function snapshot() { return { v: 9, barns: [...barns].filter(([i, b]) => b.a.length).map(([i, b]) => [i, b.a.map(x => [x.k, x.fed ? 1 : 0, x.ready ? 1 : 0, x.baby | 0])]), ship: [...ship], cal0: S.cal0 | 0, mach: [...machines].filter(([i, m]) => m.n > 0).map(([i, m]) => [i, m.in, m.out, m.n, m.ready]), money: S.money, animals: animals.map(a => [a.k, +a.x.toFixed(2), +a.y.toFixed(2), +a.z.toFixed(2), a.fed ? 1 : 0, a.ready ? 1 : 0, +a.hx.toFixed(1), +a.hz.toFixed(1), a.baby | 0]), game: 'jose-hideout-3d', seed: S.seed, time: S.time, spawn: S.spawn, world: rleEncode(), p: [P.x, P.y, P.z, P.yaw, P.pitch], inv: inv.map(slotOut), sel,
   farm: { crops: [...crops].map(([i, c]) => [i, c.t, c.d, c.f ? 1 : 0]), rain: !!S.rain, toldWater: !!S.toldWater },
   chests: [...chests].map(([i, c]) => [i, c.map(slotOut)]), toldCraft: !!S.toldCraft,
   active: [...active].map(([i, a]) => [i, Math.round(a.t * 10) / 10, Math.round(a.g)]),
@@ -2863,7 +3225,7 @@ function applySave(o) {
   if (o.v >= 7) (o.barns || []).forEach(([i, list]) => { const Bd = BARNS[world[i]]; if (!Bd) return;
     const a = list.filter(([k]) => ANI[k] && Bd.kinds.includes(k)).slice(0, Bd.cap).map(([k, fed, ready, baby]) => ({ k, fed: !!fed, ready: !!ready, baby: baby | 0 })); if (a.length) barns.set(i, { a }); });
   else upgradeStage7();                                     // a world saved before stage 7: Jose gets a fishing rod
-  if (o.v < 8) upgradeStage8();                             // a world saved before stage 8: the east half of the world (the new island and the bridge) is built now
+  if (o.v < 8) upgradeStage8(); else if (o.v < 9) upgradeStage8(true); else layoutTown(S.seed, false);                             // a world saved before stage 8: the east half of the world (the new island and the bridge) is built now
   lookSeason = -1; seasonSync();                            // grass colours and the frozen pond follow the date
   updateCoinHud(); resetWorldState();
   let guard = 0; while (hits(P.x, P.y, P.z) && guard++ < 70) P.y += 1;
@@ -3197,7 +3559,7 @@ window.__jose = { S, P, B, get, setBlock, get inv() { return inv; }, step: n => 
   upgradeStage6, animalOfItem, nearFurnace, nearBench, renderMarket, renderCraft, get births() { return births; }, upTo, recipeTitle, newAnimal,
   ROD, CLOTH, FLOUR, FISH0, FISH, FISH_WAIT, BITE_WINDOW, SHIP_BONUS, MILL_CROPS, BARNS, isBarnB, barns, barnAnimals, barnTotal, animalTotal, barnPut, barnFeed, barnCollect, barnTake, barnUse, barnAim, barnsNewDay, spillBarn, renderBarn, upgradeStage7,
   waterAim, rodUse, fishTick, fishCatch, pickFish, fishLine, shipPrice, findBank, CLIMB_REACH,
-  WX, WZ, FX, ISL, GROUND, BRIDGE_Z, eastH, coastX, colTop, bridgeEnds, addEast, upgradeStage8, goTown,
+  WX, WZ, FX, ISL, GROUND, BRIDGE_Z, eastH, coastX, colTop, bridgeEnds, addEast, upgradeStage8, goTown, TOWN, SIGNS, signAlive, townNotice, layoutTown, SIGN_WALL,
   setSeason: (si, day) => { S.cal0 = S.lastDay - (si * SEASON_LEN + (day || 1) - 1); seasonSync(); }, get money() { return S.money; }, set money(v) { S.money = v; updateCoinHud(); } };
 
 // ------------------------------------------------------------------ start

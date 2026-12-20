@@ -30,8 +30,8 @@ const check = (name, ok, extra) => { if (ok) pass++; else fail++; console.log((o
   check('the western farm island (x 0 to 79) is exactly what stage 7 made for the same dice', world.hashFarm === 671004618, world.hashFarm);
   const isl = await ev(() => { const J = window.__jose, B = J.B; const col = (x, z) => { for (let y = 63; y > 0; y--) { const b = J.get(x, y, z); if (b !== B.AIR && b !== B.WATER) return { y, b: J.BD[b].name }; } return null; };
     let land = 0, sand = 0, grass = 0; for (let x = 128; x < 256; x++) for (let z = 0; z < 128; z++) { const c = col(x, z); if (c && c.y >= 20) { land++; if (c.b === 'Sand') sand++; if (c.b === 'Grass') grass++; } }
-    return { centre: col(190, 64), sea: col(250, 64), deepSea: col(250, 8), edge: col(255, 64), land, sand, grass, ore: (() => { let n = 0; for (let x = 128; x < 256; x++) for (let z = 0; z < 128; z++) for (let y = 1; y < 18; y++) { const b = J.get(x, y, z); if (b === B.COAL_ORE || b === B.COPPER_ORE) n++; } return n; })() }; });
-  check('the island centre is flat grass at y 22', isl.centre && isl.centre.y === 22 && isl.centre.b === 'Grass', isl.centre);
+    return { centre: col(222, 100), sea: col(250, 64), deepSea: col(250, 8), edge: col(255, 64), land, sand, grass, ore: (() => { let n = 0; for (let x = 128; x < 256; x++) for (let z = 0; z < 128; z++) for (let y = 1; y < 18; y++) { const b = J.get(x, y, z); if (b === B.COAL_ORE || b === B.COPPER_ORE) n++; } return n; })() }; });
+  check('the middle of the island (south of Palm Street... open grass) is flat grass at y 22', isl.centre && isl.centre.y === 22 && isl.centre.b === 'Grass', isl.centre);
   check('the sea round the island is open water (the sea floor is below sea level)', isl.sea && isl.sea.y < 18 && isl.deepSea.y < 18, [isl.sea, isl.deepSea]);
   check('the island is big (over 6000 land columns), with a sandy shore and mostly grass', isl.land > 6000 && isl.sand > 200 && isl.grass > 5000, { land: isl.land, sand: isl.sand, grass: isl.grass });
   check('there is coal and copper in the rock under the island', isl.ore > 200, isl.ore);
@@ -73,7 +73,7 @@ const check = (name, ok, extra) => { if (ok) pass++; else fail++; console.log((o
   // saving: v8 round trip and an old (v7, western half only) save
   const sv = await ev(() => { const J = window.__jose, s = J.snapshot(); const before = window.__hash(128, 256), farmBefore = window.__hash(0, 80);
     const o = JSON.parse(JSON.stringify(s)); J.applySave(o); return { v: s.v, same: before === window.__hash(128, 256) && farmBefore === window.__hash(0, 80), len: s.world.length }; });
-  check('save v8 keeps the whole 256 wide world (east half and farm unchanged after a round trip)', sv.v === 8 && sv.same, sv);
+  check('save v9 keeps the whole 256 wide world (east half and farm unchanged after a round trip)', sv.v === 9 && sv.same, sv);
   const old = await ev(() => { const J = window.__jose, B = J.B;
     // an old save: only the western 128 x 128 columns, saved as format 7
     const w = []; for (let x = 0; x < 128; x++) for (let z = 0; z < 128; z++) for (let y = 0; y < 64; y++) w.push(J.get(x, y, z));
@@ -82,7 +82,7 @@ const check = (name, ok, extra) => { if (ok) pass++; else fail++; console.log((o
     const o = JSON.parse(JSON.stringify(J.snapshot())); o.v = 7; o.world = btoa(s);
     const farmBefore = window.__hash(0, 80); J.applySave(o); J.step(3);
     const e2 = J.bridgeEnds(); let gaps = 0; for (let x = e2.x0; x <= e2.x1; x++) for (let z = 62; z <= 66; z++) if (J.get(x, 22, z) !== B.PLANKS) gaps++;
-    return { e: e2, gaps, farmSame: farmBefore === window.__hash(0, 80), centre: J.get(190, 22, 64) === B.GRASS, intro: J.S.stage8Intro, torches: J.torches.size }; });
+    return { e: e2, gaps, farmSame: farmBefore === window.__hash(0, 80), centre: J.get(222, 22, 100) === B.GRASS, intro: J.S.stage8Intro, torches: J.torches.size }; });
   check('an old save (format 7, 128 wide) gets the east island and the bridge when it is loaded', old.e.x0 > 90 && old.e.x1 > 130 && old.gaps === 0 && old.centre, old);
   check('and the old farm island is left exactly as it was, with the one-off hint switched on', old.farmSame && old.intro === true, old);
   check('old save: the torch posts at the bridge ends are lit after loading', old.torches >= 4, old.torches);
@@ -91,6 +91,59 @@ const check = (name, ok, extra) => { if (ok) pass++; else fail++; console.log((o
   const keep = await ev(() => { const J = window.__jose, B = J.B, e0 = J.bridgeEnds().x0;
     const x = e0 - 5, z = 62; J.setBlock(x, 22, z, B.CHEST); J.setBlock(x, 23, z, B.WORKBENCH); const before = J.get(x, 23, z); J.addEast(J.S.seed); return { before, after: J.get(x, 23, z) === B.WORKBENCH && J.get(x, 22, z) === B.CHEST }; });
   check('the landing pad leaves a column alone when Jose has built something there', keep.after, keep);
+
+  // ---------------------------------------------------------------- step 2: the town
+  await ev(() => { const J = window.__jose, rnd = Math.random; Math.random = () => .4321; try { J.newWorld(); } finally { Math.random = rnd; } J.S.started = true; J.setMode('play'); J.S.time = 600; J.opts.third = false; J.step(5); });
+  const names = ['Oxford Food & Wines', 'Knead & Seed', 'Ground & Pound', 'Dusty Fingers Records', 'The Bank of Kingsley', 'Parish Council office', 'Primarny', "Big Tony's Casino", 'Shenanigans', 'The Pump Room gym', 'Gasso garage', 'The Iron Chin', 'The church'];
+  const town = await ev(n => { const J = window.__jose, T = J.TOWN; return { names: T.buildings.map(b => b.name), houses: T.buildings.filter(b => /Hideout Close/.test(b.name)).length, signs: J.SIGNS.length, alive: J.SIGNS.filter(J.signAlive).length, lamps: T.lamps, litLamps: [...J.torches].filter(i => J.world()[i] === J.B.LAMP).length }; });
+  check('all thirteen town places are there by name', names.every(n => town.names.includes(n)), town.names);
+  check('Hideout Close has seven houses', town.houses === 7, town.houses);
+  check('every sign is alive (it has a solid wall behind it) and there are over 16 of them', town.signs > 16 && town.alive === town.signs, { signs: town.signs, alive: town.alive });
+  check('the street lamps give light (they are in the torch list)', town.lamps > 20 && town.litLamps === town.lamps, { lamps: town.lamps, lit: town.litLamps });
+
+  const ground = await ev(() => { const J = window.__jose, B = J.B; let bad = 0, n = 0; for (const b of J.TOWN.buildings) for (let x = b.x0; x <= b.x1; x++) for (let z = b.z0; z <= b.z1; z++) { n++;
+      const under = J.get(x, 21, z); if (!J.BD[under].solid) bad++; } return { bad, n }; });
+  check('every building stands on solid ground (nothing floats over the sea or hangs over the shore)', ground.bad === 0, ground);
+
+  // signs go away when their wall is dug out and come back when it is rebuilt
+  const sg = await ev(() => { const J = window.__jose, s = J.SIGNS[0], k = s.walls[0]; const [x, y, z] = J.xyzOf(k), old = J.get(x, y, z); const a = J.signAlive(s); J.setBlock(x, y, z, J.B.AIR); const b = J.signAlive(s); J.setBlock(x, y, z, old); return { a, b, c: J.signAlive(s) }; });
+  check('a sign disappears when the wall behind it is dug away, and returns when it is put back', sg.a && !sg.b && sg.c, sg);
+
+  // what the shops say when Jose aims at them
+  const nt = await ev(() => { const J = window.__jose, b = J.TOWN.buildings.find(b => b.name === 'Knead & Seed'); return [J.townNotice({ x: b.x0, y: 23, z: b.z0 + 2, b: J.B.PEACH }), J.townNotice({ x: 100, y: 23, z: 64, b: 1 })]; });
+  check('aiming at Knead & Seed shows its name and notice, and aiming elsewhere shows nothing', /Knead & Seed/.test(nt[0]) && /Wipe your feet/.test(nt[0]) && nt[1] === '', nt);
+
+  // walking: along Main Street, and in through the doors
+  const e2 = await ev(() => window.__jose.bridgeEnds());
+  await ev(x => window.__put(x, 23, 64.5, Math.PI / 2), e2.x1 + 3.5);
+  const ms = await ev(() => window.__walk('KeyW', 760));
+  check('Jose can walk the whole length of Main Street from the bridge to the east end, past the lamps', ms.x > 228 && Math.abs(ms.z - 64.5) < 1.6, ms);
+  await shot('step2_main_street');
+  const doors = await ev(() => { const J = window.__jose, out = []; const dirs = [[0, 1.5708], [1, -1.5708]];
+    for (const nm of ['Oxford Food & Wines', 'Knead & Seed', 'Ground & Pound', 'Dusty Fingers Records', 'The Bank of Kingsley', 'Parish Council office', 'Primarny', "Big Tony's Casino", 'Shenanigans', 'The Pump Room gym', 'Gasso garage', 'The Iron Chin', 'The church', '7 Hideout Close', '2 Hideout Close']) {
+      const b = J.TOWN.buildings.find(b => b.name === nm); const [dx, dz] = [[1, 0], [-1, 0], [0, 1], [0, -1]][b.n];           // the way the door faces
+      const yaw = Math.atan2(-dx, -dz);                                                                                      // look back into the building
+      const fx = b.door[0] + .5 + dx * 1.6, fz = b.door[1] + .5 + dz * 1.6; window.__put(fx, 23, fz, yaw);
+      J.input.keys.add('KeyW'); for (let i = 0; i < 80; i++) J.step(1); J.input.keys.delete('KeyW'); J.step(10);
+      const inside = J.P.x > b.x0 + .3 && J.P.x < b.x1 + .7 && J.P.z > b.z0 + .3 && J.P.z < b.z1 + .7; out.push([nm, inside]); }
+    return out; });
+  for (const [nm, inside] of doors) check('Jose can walk in through the door of ' + nm, inside, nm);
+
+  // shops have what they should: a market stall in the shops, furnaces at the blacksmith, a roof on everything
+  const inn = await ev(() => { const J = window.__jose, B = J.B, cnt = (nm, id) => { const b = J.TOWN.buildings.find(b => b.name === nm); let n = 0; for (let x = b.x0; x <= b.x1; x++) for (let z = b.z0; z <= b.z1; z++) for (let y = 22; y < 30; y++) if (J.get(x, y, z) === id) n++; return n; };
+    return { oxford: cnt('Oxford Food & Wines', B.MARKET), knead: cnt('Knead & Seed', B.MARKET), furnaces: cnt('The Iron Chin', B.FURNACE), bench: cnt('The Iron Chin', B.WORKBENCH), vault: cnt('The Bank of Kingsley', B.CHEST), stained: cnt('The church', B.STAINED), glass: cnt('Oxford Food & Wines', B.GLASS) }; });
+  check('Oxford Food & Wines and Knead & Seed each have a market stall to sell at', inn.oxford >= 1 && inn.knead >= 1, inn);
+  check('the Iron Chin has furnaces and a workbench, the bank has chests for a vault, the church has stained glass', inn.furnaces >= 3 && inn.bench >= 1 && inn.vault >= 4 && inn.stained >= 6 && inn.glass >= 8, inn);
+
+  // saving and loading: the signs and buildings come back (they are not saved, they are the same every time)
+  const ld = await ev(() => { const J = window.__jose, B = J.B; const nb = J.TOWN.buildings.length, ns = J.SIGNS.length, h = window.__hash(145, 256);
+    const o = JSON.parse(JSON.stringify(J.snapshot())); J.TOWN.buildings.length = 0; J.SIGNS.length = 0; J.applySave(o); J.step(3);
+    // a world saved by the first step of stage 8 (version 8: island and bridge, no town) is given the town when it is loaded
+    const o8 = JSON.parse(JSON.stringify(J.snapshot())); o8.v = 8; J.applySave(o8); J.step(3);
+    return { nb, nb2: J.TOWN.buildings.length, ns, ns2: J.SIGNS.length, same: h === window.__hash(145, 256) }; });
+  check('after saving and loading, the buildings and signs are registered again and the town half is unchanged (also for a first-step version 8 save)', ld.nb2 === ld.nb && ld.ns2 === ld.ns && ld.same, ld);
+  const old2 = await ev(() => { const J = window.__jose; return { names: J.TOWN.buildings.length, signs: J.SIGNS.length }; });
+  check('an old save gets the town too (it was built when the save was upgraded)', old2.names > 18 && old2.signs > 16, old2);
 
   check('no page errors', errs.length === 0, errs.slice(0, 5));
   console.log(`\n${pass} passed, ${fail} failed`);
