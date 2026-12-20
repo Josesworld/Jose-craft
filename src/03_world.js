@@ -1,6 +1,7 @@
 
 // ------------------------------------------------------------------ world: 128 x 128 island, 64 high
-const WX = 128, WZ = 128, WY = 64, SEA = 18, CS = 16, NCX = WX / CS, NCZ = WZ / CS;
+// stage 8: the world is 256 wide. The farm island is still the western 128 x 128 (FX is its width); the east half holds the sea, the new island and the bridge (03b_town.js).
+const WX = 256, FX = 128, WZ = 128, WY = 64, SEA = 18, CS = 16, NCX = WX / CS, NCZ = WZ / CS;
 let world = new Uint8Array(WX * WY * WZ);
 const idx = (x, y, z) => (x * WZ + z) * WY + y;
 const inb = (x, y, z) => x >= 0 && z >= 0 && y >= 0 && x < WX && z < WZ && y < WY;
@@ -15,7 +16,7 @@ const opts = { third: true, autojump: true, sound: true, sens: 1, far: 'far', te
 function addDeepOres(r) {
   const g = (x, y, z) => inb(x, y, z) ? world[idx(x, y, z)] : B.AIR;
   const vein = (ore, tries, ymax, len) => { for (let i = 0; i < tries; i++) {
-    const x = r() * WX | 0, z = r() * WZ | 0, y = 1 + (r() * (ymax - 1) | 0); if (g(x, y, z) !== B.STONE) continue;
+    const x = r() * FX | 0, z = r() * WZ | 0, y = 1 + (r() * (ymax - 1) | 0); if (g(x, y, z) !== B.STONE) continue;
     let px = x, py = y, pz = z; const n = len + (r() * 3 | 0);
     for (let k = 0; k < n; k++) { if (g(px, py, pz) === B.STONE) world[idx(px, py, pz)] = ore; const dd = r() * 6 | 0; if (dd === 0) px++; else if (dd === 1) px--; else if (dd === 2) py++; else if (dd === 3) py--; else if (dd === 4) pz++; else pz--; } } };
   vein(B.SILVER_ORE, 420, 12, 3); vein(B.GOLD_ORE, 230, 9, 2);
@@ -26,7 +27,7 @@ function generate(seed) {
   const r = mulberry32(seed), H = new Int16Array(WX * WZ), cx = 64, cz = 64;
   const set = (x, y, z, b) => { if (inb(x, y, z)) world[idx(x, y, z)] = b; };
   const g = (x, y, z) => inb(x, y, z) ? world[idx(x, y, z)] : B.AIR;
-  for (let x = 0; x < WX; x++) for (let z = 0; z < WZ; z++) {
+  for (let x = 0; x < FX; x++) for (let z = 0; z < WZ; z++) {
     const d = Math.hypot(x - cx, z - cz) / 64;
     let h = 21 + (fbm(x / 48, z / 48, seed, 4) - .5) * 14 + (fbm(x / 13, z / 13, seed + 50, 3) - .5) * 3;
     const md = Math.hypot(x - 34, z - 36); h += Math.pow(Math.max(0, 1 - md / 26), 1.5) * 19 * (.75 + .5 * fbm(x / 9, z / 9, seed + 9, 2));
@@ -39,7 +40,7 @@ function generate(seed) {
   }
   // coal and copper veins in the stone
   for (let i = 0; i < 1300; i++) {
-    const x = r() * WX | 0, z = r() * WZ | 0, top = H[x * WZ + z]; if (top < 6) continue;
+    const x = r() * FX | 0, z = r() * WZ | 0, top = H[x * WZ + z]; if (top < 6) continue;
     const y = 1 + (r() * (top - 4) | 0); if (g(x, y, z) !== B.STONE) continue;
     const ore = (y < 17 && r() < .45) ? B.COPPER_ORE : B.COAL_ORE; let px = x, py = y, pz = z; const n = 3 + (r() * 4 | 0);
     for (let k = 0; k < n; k++) { if (g(px, py, pz) === B.STONE) set(px, py, pz, ore); const dd = r() * 6 | 0; if (dd === 0) px++; else if (dd === 1) px--; else if (dd === 2) py++; else if (dd === 3) py--; else if (dd === 4) pz++; else pz--; }
@@ -75,18 +76,19 @@ function generate(seed) {
   const nearLog = (x, z, y) => { for (let dx = -3; dx <= 3; dx++) for (let dz = -3; dz <= 3; dz++) for (let dy = -2; dy <= 6; dy++) if (g(x + dx, y + dy, z + dz) === B.LOG) return true; return false; };
   const tryTree = (x, z) => { const y = H[x * WZ + z]; if (g(x, y, z) !== B.GRASS || g(x, y + 1, z) !== B.AIR || y <= SEA + 1 || y >= 33 || nearLog(x, z, y)) return; treeAt(x, y + 1, z); };
   [[55, 60], [57, 47], [72, 48], [53, 72]].forEach(([x, z]) => tryTree(x, z));
-  for (let i = 0; i < 2600; i++) { const x = 2 + r() * (WX - 4) | 0, z = 2 + r() * (WZ - 4) | 0; if (Math.hypot(x - cx, z - cz) < 18) continue; if (r() < (fbm(x / 26, z / 26, seed + 77, 3) - .38) * 1.1) tryTree(x, z); }
+  for (let i = 0; i < 2600; i++) { const x = 2 + r() * (FX - 4) | 0, z = 2 + r() * (WZ - 4) | 0; if (Math.hypot(x - cx, z - cz) < 18) continue; if (r() < (fbm(x / 26, z / 26, seed + 77, 3) - .38) * 1.1) tryTree(x, z); }
   // boulders to collect stone from
   const boulder = (x, z, ore) => { const y = H[x * WZ + z] + 1; if (g(x, y - 1, z) !== B.GRASS || g(x, y, z) !== B.AIR) return; set(x, y, z, ore ? B.COAL_ORE : B.STONE); const n = r() * 4 | 0;
     for (let k = 0; k < n; k++) { const dx = (r() * 3 | 0) - 1, dz = (r() * 3 | 0) - 1, yy = H[(x + dx) * WZ + (z + dz)] + 1; if (Math.abs(yy - y) <= 1 && g(x + dx, yy, z + dz) === B.AIR) set(x + dx, yy, z + dz, r() < .15 ? B.COAL_ORE : B.STONE); } };
   [[50, 66, false], [78, 56, true], [58, 77, false]].forEach(([x, z, o]) => boulder(x, z, o));
-  for (let i = 0; i < 40; i++) { const x = 4 + r() * (WX - 8) | 0, z = 4 + r() * (WZ - 8) | 0; if (Math.hypot(x - cx, z - cz) > 20) boulder(x, z, r() < .25); }
+  for (let i = 0; i < 40; i++) { const x = 4 + r() * (FX - 8) | 0, z = 4 + r() * (WZ - 8) | 0; if (Math.hypot(x - cx, z - cz) > 20) boulder(x, z, r() < .25); }
   // long grass and buttercups
-  for (let x = 1; x < WX - 1; x++) for (let z = 1; z < WZ - 1; z++) {
+  for (let x = 1; x < FX - 1; x++) for (let z = 1; z < WZ - 1; z++) {
     const y = H[x * WZ + z]; if (g(x, y, z) !== B.GRASS || g(x, y + 1, z) !== B.AIR) continue;
     const fd = Math.hypot(x - cx, z - cz), pg = fd < 12 ? .02 : fd < 17 ? .05 : .12, v = r();
     if (v < .015) set(x, y + 1, z, B.FLOWER); else if (v < .015 + pg) set(x, y + 1, z, B.TALLGRASS);
   }
+  addEast(seed);                             // stage 8: the sea, the new island and the bridge in the eastern half
   return [64.5, 23, 62.5];
 }
 

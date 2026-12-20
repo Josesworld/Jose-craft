@@ -304,7 +304,7 @@ const check = (name, ok, extra) => { if (ok) pass++; else fail++; console.log((o
     J.applySave(bad); out.badBarns = J.barns.size; out.badCoop = J.barnAnimals(ci).length; out.badKinds = J.barnAnimals(ci).map(a => a.k).join('');
     J.S.stage7Intro = false; J.barns.clear(); J.inv.fill(null); return out;
   });
-  check('save v7 keeps the animals inside coops and barns (kind, fed, ready, baby)', sv.v === 7 && sv.rowsOk && sv.back === '2,1,true,3,true' && sv.noRodForV7 === 0 && !sv.intro7, sv);
+  check('save v7 keeps the animals inside coops and barns (kind, fed, ready, baby)', sv.v >= 7 && sv.rowsOk && sv.back === '2,1,true,3,true' && sv.noRodForV7 === 0 && !sv.intro7, sv);
   check('a stage 6 save loads with a fishing rod, a one-off intro hint and no barns; a damaged barn record is cleaned up', sv.oldRod === 1 && sv.oldIntro === true && sv.oldBarns === 0 && sv.badBarns === 1 && sv.badCoop === 6 && sv.badKinds === '000000', sv);
 
   // ---- 8. the aim label for the rod, and stage 7 intro text

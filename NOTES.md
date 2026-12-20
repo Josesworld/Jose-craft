@@ -2,7 +2,7 @@
 
 Read this first instead of the whole game. Edit the parts in `src/`, then run `./build.sh` to rebuild `index.html`.
 
-**Status: stages 1, 2, 3, 4, 5, 6 and 7 are done, plus a bug fix after stage 7 (Jose could not climb out of water, see "Bug fix after stage 7" below) a new look for the bed (a real low bed, see "The bed" below) and test options in the pause menu (see "Test options" below).** Left for later: see "Ideas for stage 8" at the end of this file.
+**Status: stages 1, 2, 3, 4, 5, 6 and 7 are done, and stage 8 (the east island, bridge, town and Palm Street) is being built in steps: see "Stage 8" below for which steps are finished, plus a bug fix after stage 7 (Jose could not climb out of water, see "Bug fix after stage 7" below) a new look for the bed (a real low bed, see "The bed" below) and test options in the pause menu (see "Test options" below).** Left for later: see "Ideas for stage 8" at the end of this file.
 
 ## How it's built
 
@@ -41,6 +41,9 @@ Read this first instead of the whole game. Edit the parts in `src/`, then run `.
 | 05g_stage7.js | Stage 7 rules: fishing (`waterAim`, `rodUse`, `fishTick`, `fishCatch`, `fishLine`), coop and barn (`barns` Map, `barnPut`, `barnFeed`, `barnCollect`, `barnTake`, `barnUse`, `barnsNewDay`, `spillBarn`), `upgradeStage7()` for old saves, `stage7Hints` |
 | 05h_testmode.js | Test options from the pause menu: unlimited items and cash (`opts.test`, `testTopUp`, `setTest`), `skipDays`, `skipDay`, `skipSeason`, `goHome` |
 | 07f_barn_ui.js | The coop and barn screen (`renderBarn`, mode `'barn'`) |
+| 02h_town.js | Stage 8 data and art: the new town blocks and their pictures, the sign sheet, the people |
+| 03b_town.js | Stage 8 world building: `addEast` (sea floor, east island, ore), `buildBridge`, then the town and Palm Street |
+| 05i_town.js | Stage 8 rules: `upgradeStage8()` for old saves, `goTown()`, hints |
 | 08_input.js | Keyboard, mouse, touch, gamepad, main loop, start-up |
 
 ## Rules worth knowing
@@ -164,6 +167,27 @@ Read this first instead of the whole game. Edit the parts in `src/`, then run `.
 - **Test hooks added:** `findBank`, `CLIMB_REACH` (and `P.climb`, `input.jumpEnd`, `input.jumpSeen`, which are already reachable through `P` and `input`).
 - **Tests:** `tests/climb.js` (33 checks) and four new finger checks in `tests/phone.js` (see "Testing"). Both fail on the build before the fix (every climbing check) and pass now; the phone tap check also fails if Fix 2 is left out.
 
+### Stage 8: the east island, the bridge, the town and Palm Street (built in steps)
+
+**The brief (from the user's last chat):** a second island joined to the farm island by a bridge, holding THE TOWN and PALM STREET from the 2D game "Jose's Hideout" (`joses-hideout-farm.html` in the user's Google Drive folder "Jose's hideout"; the file id is `1NPD65dZX-Yw4k4f9FLFA7z8GNcojX-st`, and it is also a published artifact, slug `8812afff-2d39-432e-a47b-40807976d82a`). The town's places: Oxford Food & Wines, Knead & Seed, Primarny, The Bank of Kingsley, The Iron Chin (blacksmith), Ground & Pound, Dusty Fingers Records, the Parish Council office, the Gasso garage, Shenanigans pub, Big Tony's Casino, The Pump Room gym, the church and Hideout Close. Palm Street is south of the town: ten pastel bungalows with porches, palm trees, chain-link fences, tarmac roads and a basketball half-court, two open-top lowriders and a round 1940s-style cruiser, and Lofty's crew (Lofty, Big Dez, Tash, Professor Keith, DJ Crumble, Nanna Pearl, Shorty Mo, Spanner, MC Biscuit). The user was asleep while this was built and said: be decisive, never ask, write each decision and reason here.
+
+**Steps (each one: tests, this file, rebuild, commit, push to main):**
+1. DONE: a 256 wide world, the new island, the bridge, old saves upgraded, "Go to town" in the test options.
+2. The town: new blocks and pictures, signs with the shop names, the buildings.
+3. Palm Street.
+4. People and cars.
+
+#### Step 1: the world, the island and the bridge
+
+- **World size:** `WX` is now 256 (`WZ` 128, `WY` 64). `FX = 128` is the width of the farm island's half. The array is indexed `(x * WZ + z) * WY + y`, which does not depend on `WX`, so the old world is exactly the first half of the new array. `generate()` uses `FX` wherever it used `WX` (the dice are used in the same order, so **a given seed makes the same farm island as before**: tests/stage8.js compares a hash of x 0-79 with the stage 7 build) and then calls `addEast(seed)` at the end. Chunks: 16 x 8 = 128.
+- **The east half (03b_town.js):** `eastH(x, z, seed)` gives the surface of every column: an island shaped like a rounded square (`ISL`: centre (190, 64), half size 56, shore wobbled by `fbm`), flat grass at y 22 (`GROUND`) inside, sand 19-21 at the shore, sloping down to a sand sea floor at y 3 like the farm island's. `addEast` also puts coal, copper, silver and gold veins under it with its own dice (`mulberry32(seed + 808)`), so the farm island's dice are not touched.
+- **The bridge:** `buildBridge(seed)`. It runs east along `BRIDGE_Z = 64`. On the farm island's east shore (`coastX(64)` is x 102 to 107 for the seeds tried) it levels a landing pad (x `xs - 7` to `xs + 1`, z 59-69) to ground 22 with grass on top, **but skips any column that has something in it that is not natural terrain** (so a chest or crops Jose built there are never flattened). Planks at y 22, 5 wide (z 62-66), from 4 blocks inland to 4 blocks into the island; rails are **two fences high** on the two outer rows (a jump is 1.4 blocks and a fence only 1.5, and a test showed a jump could get Jose over a single fence); log piles every 6 blocks down to the sea floor; a log post with a torch at each of the four rail ends. `bridgeEnds()` finds the planks by looking along the row, so it works on a loaded world.
+- **Old saves:** `rleDecode` accepts a world of half the size (a save from before stage 8). `applySave` calls `upgradeStage8()` when `o.v < 8`: `addEast(S.seed)` and a one-off hint (`S.stage8Intro`). The farm island is untouched except for the landing pad. Save format is now `v: 8` (the world is simply 256 wide).
+- **Go to town:** the pause menu's Test options has "Go to town" next to "Go home" (`goTown()` in 05i_town.js: stands Jose 4.5 blocks past the east end of the bridge, facing east).
+- **Test hooks added:** `WX, WZ, FX, ISL, GROUND, BRIDGE_Z, eastH, coastX, colTop, bridgeEnds, addEast, upgradeStage8, goTown`.
+- **Test:** `tests/stage8.js` (24 checks so far): world size and chunk count, farm island identical to stage 7, island shape and size, ore, bridge planks and rails with no gaps, torches, walking over the bridge both ways, walking and jumping into each rail, Go to town (real click), save round trip, an old format 7 save upgraded (and the farm island unchanged), torches lit after the upgrade, a built-on landing column left alone. `tests/stage7.js` now accepts `v >= 7` in its save check.
+- **Decisions (step 1):** east not north/south (the array layout makes it free and old coordinates stay put); 256 wide rather than a corner of the 128 world (a town of 60 x 50 plus Palm Street would not fit in any corner of sea); the farm island's shore is far from the world edge, so no old build is cut off; the bridge is 5 wide with a 3 wide walkway and 2 high rails so it feels safe on a phone; the east ores are a gift so the island is a place to dig too.
+
 ## Jose's colours (from the 2D game)
 
 Skin #e0ae84, hair and beard #5a3b26, hat #8a5a2b / #6b4420 / #b9824a, plaid #a23b32 / #7d2a25 / #c75a4e, braces #3a2a1e, jeans #3d4f73, boots #4a3020.
@@ -225,7 +249,7 @@ Some phone previews (for example the viewer that opens a downloaded `index.html`
 
 ## Testing
 
-Eight test files, all run with node and print PASS or FAIL: `tests/stage4.js`, `tests/stage5.js`, `tests/stage6.js`, `tests/stage7.js`, `tests/climb.js`, `tests/bed.js`, `tests/testmode.js`, `tests/phone.js`. Counts after the test options: stage4 33, stage5 32, stage6 39, stage7 33, climb 33, bed 12, testmode 18, phone 30, all passing. The phone test draws with the software renderer and can report two blank-picture failures (spring and winter) when it is run at the same time as other tests on a slow machine; run it on its own if that happens. Run all of them after every change (about two minutes in all). `tests/stage4.js` drives the game in headless Chrome (needs Playwright, set `PLAYWRIGHT=` if it isn't in `/opt/npm-tools`). Run `node tests/stage4.js`: it prints PASS or FAIL for 33 checks (selling and buying through real button clicks, pen and gate rules, feeding and produce, lifting an animal, wall torches, all 15 upgrade recipes, speeds, patch sizes, v3 and v4 saves; it switches to Fall to buy carrot seeds because seeds are seasonal now). Animals wander at random, so a test that aims at one has to park the other animals out of the way and reset `P.y`, velocity and pitch (compute pitch from `S.eye`).
+Nine test files, all run with node and print PASS or FAIL: `tests/stage4.js`, `tests/stage5.js`, `tests/stage6.js`, `tests/stage7.js`, `tests/stage8.js`, `tests/climb.js`, `tests/bed.js`, `tests/testmode.js`, `tests/phone.js`. Counts after the test options: stage4 33, stage5 32, stage6 39, stage7 33, climb 33, bed 12, testmode 18, phone 30, all passing. The phone test draws with the software renderer and can report two blank-picture failures (spring and winter) when it is run at the same time as other tests on a slow machine; run it on its own if that happens. Run all of them after every change (about two minutes in all). `tests/stage4.js` drives the game in headless Chrome (needs Playwright, set `PLAYWRIGHT=` if it isn't in `/opt/npm-tools`). Run `node tests/stage4.js`: it prints PASS or FAIL for 33 checks (selling and buying through real button clicks, pen and gate rules, feeding and produce, lifting an animal, wall torches, all 15 upgrade recipes, speeds, patch sizes, v3 and v4 saves; it switches to Fall to buy carrot seeds because seeds are seasonal now). Animals wander at random, so a test that aims at one has to park the other animals out of the way and reset `P.y`, velocity and pitch (compute pitch from `S.eye`).
 
 ## Ideas for stage 8
 
