@@ -2,7 +2,7 @@
 
 Read this first instead of the whole game. Edit the parts in `src/`, then run `./build.sh` to rebuild `index.html`.
 
-**Status: stages 1, 2, 3, 4, 5, 6 and 7 are done, plus a bug fix after stage 7 (Jose could not climb out of water, see "Bug fix after stage 7" below).** Left for later: see "Ideas for stage 8" at the end of this file.
+**Status: stages 1, 2, 3, 4, 5, 6 and 7 are done, plus a bug fix after stage 7 (Jose could not climb out of water, see "Bug fix after stage 7" below) and a new look for the bed (a real low bed, see "The bed" below).** Left for later: see "Ideas for stage 8" at the end of this file.
 
 ## How it's built
 
@@ -18,11 +18,11 @@ Read this first instead of the whole game. Edit the parts in `src/`, then run `.
 |---|---|
 | 01_head.html | Page, CSS, HUD, touch buttons, menus (bag, crafting, chest), help text |
 | 02_blocks.js | Helpers, noise, block list (`B`, `BD`), texture painting, Jose's textures, item icons (`icon(id, lvl)`) |
-| 02b_farm.js | Stage 2 data and art: `CROPS` table, bed, tilled soil, crop, hoe, can, seeds, harvested crops |
+| 02b_farm.js | Stage 2 data and art: `CROPS` table, bed (block data and its four pictures), tilled soil, crop, hoe, can, seeds, harvested crops |
 | 02c_craft.js | Stage 3 data and art: workbench, fence, torch, chest, stick, copper bar, axe, pickaxe, shovel, copper tool pictures, `RECIPES`, which tool digs which block |
 | 03_world.js | World array, `generate()`, inventory `addItem(id, n, ex)`, the `light` array and `torches` set |
-| 04_gl.js | WebGL setup, shader (sun/torch light), chunk meshing with ambient occlusion and torch light, thin shapes (`emitBox`, `emitShape` for fence and torch), Jose/item/sky/rain meshes |
-| 05_play.js | `setBlock`, growth rules, water flow, leaf decay, dropped items, particles, player physics (fence is 1.5 high), climbing out of water (`findBank`, `P.climb`), camera, raycast, dig and `placeBlock` (the "Use" button) |
+| 04_gl.js | WebGL setup, shader (sun/torch light), chunk meshing with ambient occlusion and torch light, thin shapes (`emitBox`, `emitShape` for fence, torch, gate and bed), Jose/item/sky/rain meshes |
+| 05_play.js | `setBlock`, growth rules, water flow, leaf decay, dropped items, particles, player physics (fence is 1.5 high, bed is 9/16 high: `hits`, `lowTop`), climbing out of water (`findBank`, `P.climb`), camera, raycast, dig and `placeBlock` (the "Use" button) |
 | 05b_farm.js | Stage 2 rules: hoe, watering can (3 x 3 when copper), planting, harvest, `newDay()`, sleeping, starter kit, aim label |
 | 05c_craft.js | Stage 3 rules: `toolMult`, crafting (`whyNot`, `craft`), chests, torch light (`lightFlood`, `relightAround`, `rebuildLighting`) |
 | 06_render.js | Drawing a frame (sky, world, Jose, water, rain), sounds |
@@ -60,7 +60,7 @@ Read this first instead of the whole game. Edit the parts in `src/`, then run `.
 - Growth pictures: ripe at `d >= days`; stages 0 to 2 are `floor(d / days * 3)`, stage 3 is ripe.
 - Digging a ripe crop gives 1 crop item (id `VEG0 + n`) and a 25% chance of 1 seed back (50% before stage 4). Plants with `regrow > 0` (several, see stage 5): the plant stays and goes back to `d = days - regrow`. Digging an unripe plant needs a ~1 s hold (`cropHard`) and gives the seed back. Digging the soil under a plant uproots it the same way.
 - Long grass drops hay 35% and a seed 5% of the time (`grassDrop()`, also when cleared with the hoe).
-- Sleeping: Use on a bed after 6 pm or before 5 am. Fade to black, then 7:00 am. Beds can be placed anywhere (a bed is a full block for now). `generate()` puts one in the cabin's north-west corner (62, 23, 52).
+- Sleeping: Use on a bed after 6 pm or before 5 am. Fade to black, then 7:00 am. Beds can be placed anywhere (a bed is a low block, 9/16 high, see "The bed"). `generate()` puts one in the cabin's north-west corner (62, 23, 52).
 - Starter kit (`giveStarterKit()`): hoe, watering can, 6 turnip seeds, 4 potato seeds. Old saves get it too, plus a bed (`upgradeOldSave()`).
 - Item ids: 101 coal, 102 stick, 103 copper bar, 110 hoe, 111 watering can, 112 axe, 113 pickaxe, 114 shovel, 120-127 seeds and 130-137 harvested crops for crops 0-7 (stage 5 added 140-146 and 150-156 for crops 8-14: always use `seedOf(ci)`, `vegOf(ci)`, `cropOfSeed(id)`, `cropOfVeg(id)`, never `SEED0 + ci`). Tools have `max: 1` in `ITEMS` so they never stack.
 - The aim label under the crosshair (`aimText()`) tells Jose what a crop needs (day x of y, needs water, ready).
@@ -136,6 +136,14 @@ Read this first instead of the whole game. Edit the parts in `src/`, then run `.
 - **Test hooks added:** `ROD`, `CLOTH`, `FLOUR`, `FISH0`, `FISH`, `FISH_WAIT`, `BITE_WINDOW`, `SHIP_BONUS`, `MILL_CROPS`, `BARNS`, `isBarnB`, `barns`, `barnAnimals`, `barnTotal`, `animalTotal`, `barnPut`, `barnFeed`, `barnCollect`, `barnTake`, `barnUse`, `barnAim`, `barnsNewDay`, `spillBarn`, `renderBarn`, `upgradeStage7`, `waterAim`, `rodUse`, `fishTick`, `fishCatch`, `pickFish`, `fishLine`, `shipPrice`.
 - **Test quirks:** in headless Chrome the page drops to the menu when the pointer lock is lost, so `tests/stage7.js` calls `setMode('play')` before each step if the mode is `'menu'`. Fishing tests pin the dice by replacing `Math.random` (roll 0 picks the first fish of a water, .99 the rarest) and set `S.fish.wait` to a tiny number to get the bite at once. The test field has a little pond (water to y 22) and a sea shaft (water at y 17 and 18).
 
+### The bed (a real low bed instead of a red cube)
+
+- **Why:** the bed was a whole block painted red on top and white on the sides, which looked like a cake. It is now drawn as a bed: four wooden legs, a wooden frame with a white mattress, a white pillow at the north end and a red blanket over the rest. It is 9/16 of a block high.
+- **Block data (02b_farm.js):** `def(B.BED, ...)` now has `opaque: false` (so the floor under the legs and the walls beside it are drawn), `shape: 'bed'`, `low: 9 / 16` and `icon: 'bedIcon'`. Still `solid`, so animals and the tests treat it as a block; digging, carrying and sleeping are unchanged (aiming and the dig box still use the whole block, but the white outline is squashed to the bed's height in 06_render.js).
+- **Drawing (04_gl.js):** `emitShape` has a `B.BED` branch made of boxes. `emitBox` now also takes a list of three pictures `[top, bottom, sides]` instead of one (a single picture is `[column, row]`, so the code tells them apart by `Array.isArray(tile[0])`). Every box cuts its part out of the same picture, so `bedTop` is the whole bed seen from above (pillow rows 0-5 at the top = north, blanket below) and `bedSide` is the bed seen from the side by height (rows 7-8 blanket, 9-10 mattress, 11-12 frame). The head is always at the north end, which is the wall in the cabin corner. Two new pictures: `bedPillow` (atlas 6,7) and `bedIcon` (7,7, the flat hotbar picture).
+- **Walking on it (05_play.js):** `hits()` counts a block with `low` as solid only while Jose's feet are below its top (`y < b + low`); landing on one puts his feet exactly on the top (`lowTop()`, tried before `onFencePost`). So from the floor a bed is a step: autojump or Jump takes him onto it (y 23.5625), and a bed at head height still bumps his head. A hop is longer than one block, so autojump often carries him right over a lone bed; that is normal. Only the player uses `low`: animals and the climb-out code still see a full block.
+- **Test:** `tests/bed.js` (12 checks): block data and unique pictures, blocked without autojump, hop over with autojump, Jump while walking, dropping onto it, exact heights, head bump, dig and carry, sleeping (too early at 11:40 am, wakes about 7 am after 8 pm) and the cabin bed. Old saves need nothing: the bed is the same block id, only drawn and collided differently.
+
 ### Bug fix after stage 7: Jose could not climb out of water
 
 - **The bug (user report):** in water Jose could not get out. At the pond edge and at the sea shore he stayed stuck whatever was pressed (touch Jump button, keyboard, gamepad, held or tapped) and the player had to start again.
@@ -208,7 +216,7 @@ Some phone previews (for example the viewer that opens a downloaded `index.html`
 
 ## Testing
 
-Six test files, all run with node and print PASS or FAIL: `tests/stage4.js`, `tests/stage5.js`, `tests/stage6.js`, `tests/stage7.js`, `tests/climb.js`, `tests/phone.js`. Counts after the climb-out fix: stage4 33, stage5 32, stage6 39, stage7 33, climb 33, phone 30, all passing. Run all of them after every change (about two minutes in all). `tests/stage4.js` drives the game in headless Chrome (needs Playwright, set `PLAYWRIGHT=` if it isn't in `/opt/npm-tools`). Run `node tests/stage4.js`: it prints PASS or FAIL for 33 checks (selling and buying through real button clicks, pen and gate rules, feeding and produce, lifting an animal, wall torches, all 15 upgrade recipes, speeds, patch sizes, v3 and v4 saves; it switches to Fall to buy carrot seeds because seeds are seasonal now). Animals wander at random, so a test that aims at one has to park the other animals out of the way and reset `P.y`, velocity and pitch (compute pitch from `S.eye`).
+Seven test files, all run with node and print PASS or FAIL: `tests/stage4.js`, `tests/stage5.js`, `tests/stage6.js`, `tests/stage7.js`, `tests/climb.js`, `tests/bed.js`, `tests/phone.js`. Counts after the new bed: stage4 33, stage5 32, stage6 39, stage7 33, climb 33, bed 12, phone 30, all passing. Run all of them after every change (about two minutes in all). `tests/stage4.js` drives the game in headless Chrome (needs Playwright, set `PLAYWRIGHT=` if it isn't in `/opt/npm-tools`). Run `node tests/stage4.js`: it prints PASS or FAIL for 33 checks (selling and buying through real button clicks, pen and gate rules, feeding and produce, lifting an animal, wall torches, all 15 upgrade recipes, speeds, patch sizes, v3 and v4 saves; it switches to Fall to buy carrot seeds because seeds are seasonal now). Animals wander at random, so a test that aims at one has to park the other animals out of the way and reset `P.y`, velocity and pitch (compute pitch from `S.eye`).
 
 ## Ideas for stage 8
 

@@ -52,7 +52,7 @@ function render(tt) {
   if (S.mode === 'title' || (opts.third && S.camDist > .8)) drawJose(tt);
   // what Jose is pointing at
   const tg = S.mode === 'play' ? S.target : null;
-  if (tg) { gl.enable(gl.BLEND); const m = M4(); mT(m, tg.x, tg.y, tg.z); gl.uniform1f(L.uAlpha, .6); drawM(lineVB, m, gl.LINES);
+  if (tg) { gl.enable(gl.BLEND); const m = M4(); mT(m, tg.x, tg.y, tg.z); if (BD[tg.b].low) mS(m, 1, BD[tg.b].low, 1); gl.uniform1f(L.uAlpha, .6); drawM(lineVB, m, gl.LINES);
     if (dig.on && dig.p > 0) { gl.uniform1f(L.uAlpha, 1); gl.uniform1f(L.uCut, .05); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -1); gl.depthMask(false); drawM(crackVB[Math.min(4, Math.floor(dig.p * 5))], m); gl.depthMask(true); gl.disable(gl.POLYGON_OFFSET_FILL); }
     gl.uniform1f(L.uAlpha, 1); gl.disable(gl.BLEND); }
   // water last, see-through

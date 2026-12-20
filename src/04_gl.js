@@ -85,10 +85,11 @@ function emitCross(a, x, y, z, tile, lit) {
     for (const i of [0, 1, 2, 0, 2, 3]) a.push(...v[i], .95, lv); for (const i of [0, 2, 1, 0, 3, 2]) a.push(...v[i], .8, lv);
   }
 }
-// a smaller box inside a block (for the fence and the torch). Box corners are inside the block, 0 to 1. The picture is cut out of the tile where the box sits.
+// a smaller box inside a block (for the fence, the torch and the bed). Box corners are inside the block, 0 to 1. The picture is cut out of the tile where the box sits.
+// tile can also be a list [top, bottom, sides] when the faces need different pictures.
 function emitBox(a, x, y, z, b0, b1, tile, lv, dk) {
-  const [u0, u1, v0, v1] = uvOf(tile), du = u1 - u0, dv = v1 - v0;
   for (let f = 0; f < 6; f++) { const F = FACES[f], c0 = F.c[0], c1 = F.c[1], c2 = F.c[2];
+    const [u0, u1, v0, v1] = uvOf(Array.isArray(tile[0]) ? tile[F.n[1] > 0 ? 0 : F.n[1] < 0 ? 1 : 2] : tile), du = u1 - u0, dv = v1 - v0;
     const ua = c0[0] !== c1[0] ? 0 : c0[1] !== c1[1] ? 1 : 2, va = c1[0] !== c2[0] ? 0 : c1[1] !== c2[1] ? 1 : 2;
     for (const i of [0, 1, 2, 0, 2, 3]) { const c = F.c[i], p = [b0[0] + (b1[0] - b0[0]) * c[0], b0[1] + (b1[1] - b0[1]) * c[1], b0[2] + (b1[2] - b0[2]) * c[2]];
       a.push(x + p[0], y + p[1], z + p[2], u0 + (c0[ua] ? 1 - p[ua] : p[ua]) * du, v1 - (c1[va] ? 1 - p[va] : p[va]) * dv, F.s * dk, lv); } }
@@ -97,6 +98,12 @@ const fenceJoins = b => b === B.FENCE || b === B.GATE || b === B.GATE_OPEN || (B
 function gateAxis(x, y, z) { const j = (dx, dz) => fenceJoins(get(x + dx, y, z + dz)); return j(1, 0) || j(-1, 0) ? 0 : j(0, 1) || j(0, -1) ? 1 : 0; }    // 0: the gate spans along x, 1: along z
 function emitShape(a, x, y, z, b, dk, lit) {
   const lv = lit ? lightCurve(lightAt(x, y, z)) : 0;
+  if (b === B.BED) {                                                  // four legs, a frame with a white mattress, a pillow at the north end and a blanket over the rest (9/16 of a block high)
+    for (const lx of [0, .875]) for (const lz of [0, .875]) emitBox(a, x, y, z, [lx, 0, lz], [lx + .125, .1875, lz + .125], T.planks, lv, dk);
+    emitBox(a, x, y, z, [0, .1875, 0], [1, .4375, 1], [T.bedTop, T.planks, T.bedSide], lv, dk);
+    emitBox(a, x, y, z, [.0625, .4375, .0625], [.9375, .5625, .375], [T.bedTop, T.bedPillow, T.bedPillow], lv, dk);
+    emitBox(a, x, y, z, [0, .4375, .375], [1, .5625, 1], [T.bedTop, T.bedSide, T.bedSide], lv, dk);
+    return; }
   if (b === B.TORCH) { emitBox(a, x, y, z, [.4375, 0, .4375], [.5625, .6, .5625], T.torch, 1, 1); emitBox(a, x, y, z, [.4375, .6, .4375], [.5625, .75, .5625], T.flame, 1, 1); return; }
   if (isWT(b)) {                                                      // a torch on a wall: a stick set against the wall, with a little bracket
     const n = WTN[b], cx = .5 - n[0] * .3, cz = .5 - n[1] * .3, wx = n[0] ? (n[0] > 0 ? 0 : 1) : cx, wz = n[1] ? (n[1] > 0 ? 0 : 1) : cz;

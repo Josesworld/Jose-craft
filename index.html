@@ -448,7 +448,7 @@ const CROPS = [
   mkCrop('spinach',   'Spinach',      'autumn', 200,  6,  0, 80,  '#2f7a36')];
 const cropTileName = (ci, s) => 'crop_' + CROPS[ci].key + '_' + s;
 
-def(B.BED, 'Bed', ['bedTop', 'planks', 'bedSide'], { hard: .6, sound: 'wood' });
+def(B.BED, 'Bed', ['bedTop', 'planks', 'bedSide'], { hard: .6, sound: 'wood', opaque: false, shape: 'bed', low: 9 / 16, icon: 'bedIcon' });   // low: a bed is only 9/16 of a block high, so Jose can walk up onto it
 def(B.FARM_DRY, 'Tilled soil', ['farmDry', 'dirt', 'dirt'], { hard: .5, drop: B.DIRT });
 def(B.FARM_WET, 'Watered soil', ['farmWet', 'dirt', 'dirt'], { hard: .5, drop: B.DIRT });
 def(B.CROP, 'Crop', ['crop_turnip_3', 'crop_turnip_3', 'crop_turnip_3'], { solid: false, opaque: false, cross: true, hard: .05, drop: 0, sound: 'leaves' });
@@ -461,7 +461,7 @@ CROPS.forEach((cr, ci) => {
   for (let s = 0; s < 4; s++) { const n = k * 4 + s; T[cropTileName(ci, s)] = [n % 16, (a ? 4 : 12) + (n >> 4)]; }   // four growth pictures per crop: atlas rows 4-5 (first 8 crops), rows 12-13 (stage 5 crops)
   T['seed_' + cr.key] = [k, a ? 6 : 14]; T['veg_' + cr.key] = [8 + k, a ? 6 : 14];                                  // seed packets, then harvested crops: row 6, or row 14 for the stage 5 crops
 });
-['hoe', 'can', 'farmDry', 'farmWet', 'bedTop', 'bedSide'].forEach((n, i) => T[n] = [i, 7]);               // row 7: tools, soil, bed
+['hoe', 'can', 'farmDry', 'farmWet', 'bedTop', 'bedSide', 'bedPillow', 'bedIcon'].forEach((n, i) => T[n] = [i, 7]);               // row 7: tools, soil, bed
 
 // ---- drawing helpers
 const LG = ['#4f9d36', '#5db045', '#3f8a2c', '#6cc258'];
@@ -637,15 +637,33 @@ paint('can', px => {
 // ---- soil and bed blocks
 paint('farmDry', (px, r) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const g = y % 4; px(x, y, g < 2 ? pick(r, ['#8e5f3a', '#9a6a44', '#865734']) : pick(r, ['#5e3a22', '#68422a', '#573520'])); } });
 paint('farmWet', (px, r) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const g = y % 4; px(x, y, g < 2 ? pick(r, ['#5a3a26', '#623f2a', '#533423']) : pick(r, ['#33201a', '#3a251c', '#2c1b14'])); } });
+// The bed is drawn from boxes (see emitShape): four legs, a wooden frame with a white mattress, a pillow at the head (north end) and a red blanket over the rest.
+// bedTop is the whole bed seen from above; every box cuts its own part out of it, so the pillow sits at the top of the picture (north) and the blanket below it.
 paint('bedTop', (px, r) => {
-  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) px(x, y, (x === 0 || x === 15 || y === 15) ? '#7a2a24' : y < 6 ? pick(r, ['#f2eee4', '#e8e3d6']) : (y === 6 ? '#f2eee4' : pick(r, ['#b0392f', '#a63229', '#b8443a'])));
-  for (let x = 2; x < 14; x++) { px(x, 1, '#d6d0c0'); } for (let y = 9; y < 15; y += 3) for (let x = 1; x < 15; x++) px(x, y, '#c75a4e');
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    let c;
+    if (y < 6) c = (x >= 1 && x <= 14 && y >= 1) ? ((x === 1 || x === 14 || y === 5) ? '#d9d4c4' : pick(r, ['#f6f3ea', '#f0ece0', '#f6f3ea'])) : pick(r, ['#e8e3d6', '#e2ddce']);   // pillow on its mattress edge
+    else if (y < 8) c = y === 7 ? '#d6d0c0' : pick(r, ['#f2eee4', '#e8e3d6']);                                                                                                         // sheet folded back over the blanket
+    else c = (x === 0 || x === 15 || y === 15) ? '#8e2f27' : (y === 11 || y === 13) ? '#c75a4e' : pick(r, ['#b0392f', '#a63229', '#b8443a']);                                         // red blanket
+    px(x, y, c); }
 });
+// bedSide is the bed seen from the side, by height: rows 7-8 the blanket, rows 9-10 the mattress, rows 11-12 the wooden frame
 paint('bedSide', (px, r) => {
   for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { let c;
-    if (y < 5) c = pick(r, ['#b0392f', '#a63229', '#b8443a']); else if (y === 5) c = '#7a2a24'; else if (y < 8) c = pick(r, ['#f2eee4', '#e8e3d6']);
-    else { const seam = ((y >> 2) % 2) ? 6 : 13; c = pick(r, ['#b08850', '#a8804a', '#b88f58']); if (y % 4 === 3) c = '#7a5a30'; else if (x === seam) c = '#86643a'; }
+    if (y < 7) c = pick(r, ['#b0392f', '#a63229', '#b8443a']); else if (y === 7) c = '#c75a4e'; else if (y === 8) c = '#8e2f27';
+    else if (y < 11) c = y === 10 ? '#d6d0c0' : pick(r, ['#f2eee4', '#e8e3d6']);
+    else { c = pick(r, ['#b08850', '#a8804a', '#b88f58']); if (y === 12) c = '#7a5a30'; else if (x === 4 || x === 11) c = '#86643a'; }
     px(x, y, c); }
+});
+paint('bedPillow', (px, r) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) px(x, y, y === 15 ? '#d9d4c4' : pick(r, ['#f6f3ea', '#f0ece0', '#f6f3ea'])); });
+paint('bedIcon', (px, r) => {                                                     // the bed in the hotbar: seen from the side, head board on the left
+  const box = (x0, y0, x1, y1, f) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) px(x, y, f(x, y)); }, wood = () => pick(r, ['#b08850', '#a8804a', '#b88f58']);
+  box(1, 12, 2, 14, () => '#8a5a2b'); box(13, 12, 14, 14, () => '#8a5a2b');                 // legs
+  box(1, 10, 14, 11, (x, y) => y === 11 ? '#7a5a30' : wood());                                // frame
+  box(2, 8, 14, 9, (x, y) => y === 9 ? '#d6d0c0' : '#f2eee4');                                // mattress
+  box(7, 6, 14, 7, (x, y) => y === 6 ? '#c75a4e' : '#a63229');                                // blanket
+  box(3, 6, 6, 7, (x, y) => y === 6 ? '#ffffff' : '#ece8dc');                                 // pillow
+  box(1, 4, 2, 11, (x, y) => x === 1 ? '#c8a46c' : '#8a5a2b');                                // head board
 });
 
 // ------------------------------------------------------------------ stage 3: tools, crafting, chests and torches (data and pictures)
@@ -1383,10 +1401,11 @@ function emitCross(a, x, y, z, tile, lit) {
     for (const i of [0, 1, 2, 0, 2, 3]) a.push(...v[i], .95, lv); for (const i of [0, 2, 1, 0, 3, 2]) a.push(...v[i], .8, lv);
   }
 }
-// a smaller box inside a block (for the fence and the torch). Box corners are inside the block, 0 to 1. The picture is cut out of the tile where the box sits.
+// a smaller box inside a block (for the fence, the torch and the bed). Box corners are inside the block, 0 to 1. The picture is cut out of the tile where the box sits.
+// tile can also be a list [top, bottom, sides] when the faces need different pictures.
 function emitBox(a, x, y, z, b0, b1, tile, lv, dk) {
-  const [u0, u1, v0, v1] = uvOf(tile), du = u1 - u0, dv = v1 - v0;
   for (let f = 0; f < 6; f++) { const F = FACES[f], c0 = F.c[0], c1 = F.c[1], c2 = F.c[2];
+    const [u0, u1, v0, v1] = uvOf(Array.isArray(tile[0]) ? tile[F.n[1] > 0 ? 0 : F.n[1] < 0 ? 1 : 2] : tile), du = u1 - u0, dv = v1 - v0;
     const ua = c0[0] !== c1[0] ? 0 : c0[1] !== c1[1] ? 1 : 2, va = c1[0] !== c2[0] ? 0 : c1[1] !== c2[1] ? 1 : 2;
     for (const i of [0, 1, 2, 0, 2, 3]) { const c = F.c[i], p = [b0[0] + (b1[0] - b0[0]) * c[0], b0[1] + (b1[1] - b0[1]) * c[1], b0[2] + (b1[2] - b0[2]) * c[2]];
       a.push(x + p[0], y + p[1], z + p[2], u0 + (c0[ua] ? 1 - p[ua] : p[ua]) * du, v1 - (c1[va] ? 1 - p[va] : p[va]) * dv, F.s * dk, lv); } }
@@ -1395,6 +1414,12 @@ const fenceJoins = b => b === B.FENCE || b === B.GATE || b === B.GATE_OPEN || (B
 function gateAxis(x, y, z) { const j = (dx, dz) => fenceJoins(get(x + dx, y, z + dz)); return j(1, 0) || j(-1, 0) ? 0 : j(0, 1) || j(0, -1) ? 1 : 0; }    // 0: the gate spans along x, 1: along z
 function emitShape(a, x, y, z, b, dk, lit) {
   const lv = lit ? lightCurve(lightAt(x, y, z)) : 0;
+  if (b === B.BED) {                                                  // four legs, a frame with a white mattress, a pillow at the north end and a blanket over the rest (9/16 of a block high)
+    for (const lx of [0, .875]) for (const lz of [0, .875]) emitBox(a, x, y, z, [lx, 0, lz], [lx + .125, .1875, lz + .125], T.planks, lv, dk);
+    emitBox(a, x, y, z, [0, .1875, 0], [1, .4375, 1], [T.bedTop, T.planks, T.bedSide], lv, dk);
+    emitBox(a, x, y, z, [.0625, .4375, .0625], [.9375, .5625, .375], [T.bedTop, T.bedPillow, T.bedPillow], lv, dk);
+    emitBox(a, x, y, z, [0, .4375, .375], [1, .5625, 1], [T.bedTop, T.bedSide, T.bedSide], lv, dk);
+    return; }
   if (b === B.TORCH) { emitBox(a, x, y, z, [.4375, 0, .4375], [.5625, .6, .5625], T.torch, 1, 1); emitBox(a, x, y, z, [.4375, .6, .4375], [.5625, .75, .5625], T.flame, 1, 1); return; }
   if (isWT(b)) {                                                      // a torch on a wall: a stick set against the wall, with a little bracket
     const n = WTN[b], cx = .5 - n[0] * .3, cz = .5 - n[1] * .3, wx = n[0] ? (n[0] > 0 ? 0 : 1) : cx, wz = n[1] ? (n[1] > 0 ? 0 : 1) : cz;
@@ -1599,14 +1624,19 @@ const PW = .3, PH = 1.8, PXS = 1.8 / 32;
 const P = { x: 64.5, y: 23, z: 62.5, vx: 0, vy: 0, vz: 0, yaw: Math.PI, pitch: -.15, onGround: false, inWater: false, climb: null, bodyYaw: Math.PI, walkPhase: 0, walkAmt: 0, punch: 0 };
 function hits(x, y, z) { const x0 = Math.floor(x - PW), x1 = Math.floor(x + PW - 1e-4), y0 = Math.floor(y), y1 = Math.floor(y + PH - 1e-4), z0 = Math.floor(z - PW), z1 = Math.floor(z + PW - 1e-4);
   for (let a = x0; a <= x1; a++) for (let b = y0; b <= y1; b++) for (let c = z0; c <= z1; c++) {
-    if (BD[get(a, b, c)].solid) return true;
+    const d = BD[get(a, b, c)]; if (d.solid && (!d.low || y < b + d.low)) return true;       // a bed is only 9/16 of a block high: from above it is just a step
     if (y < b + .5 && isFenceB(get(a, b - 1, c))) return true; }         // a fence (or a shut gate) is a block and a half high: too tall to hop over
   return false; }
 function moveAxis(ax, d) {
   if (!d) return; const p = [P.x, P.y, P.z]; p[ax] += d; if (!hits(p[0], p[1], p[2])) { P.x = p[0]; P.y = p[1]; P.z = p[2]; return; }
   if (ax === 0) { P.x = d > 0 ? Math.floor(P.x + PW + d) - PW - 1e-3 : Math.floor(P.x - PW + d) + 1 + PW + 1e-3; P.vx = 0; }
   else if (ax === 2) { P.z = d > 0 ? Math.floor(P.z + PW + d) - PW - 1e-3 : Math.floor(P.z - PW + d) + 1 + PW + 1e-3; P.vz = 0; }
-  else { if (d > 0) P.y = Math.floor(P.y + PH + d) - PH - 1e-3; else { P.y = Math.floor(P.y + d) + (onFencePost(P.y + d) ? .5 : 1); for (let g = 0; g < 3 && hits(P.x, P.y, P.z); g++) P.y += .5; P.onGround = true; } P.vy = 0; }
+  else { if (d > 0) P.y = Math.floor(P.y + PH + d) - PH - 1e-3; else { P.y = Math.floor(P.y + d) + (lowTop(P.y + d) || (onFencePost(P.y + d) ? .5 : 1)); for (let g = 0; g < 3 && hits(P.x, P.y, P.z); g++) P.y += .5; P.onGround = true; } P.vy = 0; }
+}
+function lowTop(ny) {                                     // landing on a bed: how far above the block's floor its top is (0 when what he lands on is a whole block)
+  const fy = Math.floor(ny); let top = 0;
+  for (let a = Math.floor(P.x - PW); a <= Math.floor(P.x + PW - 1e-4); a++) for (let c = Math.floor(P.z - PW); c <= Math.floor(P.z + PW - 1e-4); c++) { const d = BD[get(a, fy, c)]; if (!d.solid) continue; if (!d.low) return 0; if (ny < fy + d.low) top = Math.max(top, d.low); }
+  return top;
 }
 function onFencePost(ny) {                                // landing on a fence: its top is half a block above the block it stands in
   const fy = Math.floor(ny); if (ny >= fy + .5) return false; let fence = false;
@@ -2484,7 +2514,7 @@ function render(tt) {
   if (S.mode === 'title' || (opts.third && S.camDist > .8)) drawJose(tt);
   // what Jose is pointing at
   const tg = S.mode === 'play' ? S.target : null;
-  if (tg) { gl.enable(gl.BLEND); const m = M4(); mT(m, tg.x, tg.y, tg.z); gl.uniform1f(L.uAlpha, .6); drawM(lineVB, m, gl.LINES);
+  if (tg) { gl.enable(gl.BLEND); const m = M4(); mT(m, tg.x, tg.y, tg.z); if (BD[tg.b].low) mS(m, 1, BD[tg.b].low, 1); gl.uniform1f(L.uAlpha, .6); drawM(lineVB, m, gl.LINES);
     if (dig.on && dig.p > 0) { gl.uniform1f(L.uAlpha, 1); gl.uniform1f(L.uCut, .05); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -1); gl.depthMask(false); drawM(crackVB[Math.min(4, Math.floor(dig.p * 5))], m); gl.depthMask(true); gl.disable(gl.POLYGON_OFFSET_FILL); }
     gl.uniform1f(L.uAlpha, 1); gl.disable(gl.BLEND); }
   // water last, see-through

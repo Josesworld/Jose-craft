@@ -37,7 +37,7 @@ const CROPS = [
   mkCrop('spinach',   'Spinach',      'autumn', 200,  6,  0, 80,  '#2f7a36')];
 const cropTileName = (ci, s) => 'crop_' + CROPS[ci].key + '_' + s;
 
-def(B.BED, 'Bed', ['bedTop', 'planks', 'bedSide'], { hard: .6, sound: 'wood' });
+def(B.BED, 'Bed', ['bedTop', 'planks', 'bedSide'], { hard: .6, sound: 'wood', opaque: false, shape: 'bed', low: 9 / 16, icon: 'bedIcon' });   // low: a bed is only 9/16 of a block high, so Jose can walk up onto it
 def(B.FARM_DRY, 'Tilled soil', ['farmDry', 'dirt', 'dirt'], { hard: .5, drop: B.DIRT });
 def(B.FARM_WET, 'Watered soil', ['farmWet', 'dirt', 'dirt'], { hard: .5, drop: B.DIRT });
 def(B.CROP, 'Crop', ['crop_turnip_3', 'crop_turnip_3', 'crop_turnip_3'], { solid: false, opaque: false, cross: true, hard: .05, drop: 0, sound: 'leaves' });
@@ -50,7 +50,7 @@ CROPS.forEach((cr, ci) => {
   for (let s = 0; s < 4; s++) { const n = k * 4 + s; T[cropTileName(ci, s)] = [n % 16, (a ? 4 : 12) + (n >> 4)]; }   // four growth pictures per crop: atlas rows 4-5 (first 8 crops), rows 12-13 (stage 5 crops)
   T['seed_' + cr.key] = [k, a ? 6 : 14]; T['veg_' + cr.key] = [8 + k, a ? 6 : 14];                                  // seed packets, then harvested crops: row 6, or row 14 for the stage 5 crops
 });
-['hoe', 'can', 'farmDry', 'farmWet', 'bedTop', 'bedSide'].forEach((n, i) => T[n] = [i, 7]);               // row 7: tools, soil, bed
+['hoe', 'can', 'farmDry', 'farmWet', 'bedTop', 'bedSide', 'bedPillow', 'bedIcon'].forEach((n, i) => T[n] = [i, 7]);               // row 7: tools, soil, bed
 
 // ---- drawing helpers
 const LG = ['#4f9d36', '#5db045', '#3f8a2c', '#6cc258'];
@@ -226,13 +226,31 @@ paint('can', px => {
 // ---- soil and bed blocks
 paint('farmDry', (px, r) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const g = y % 4; px(x, y, g < 2 ? pick(r, ['#8e5f3a', '#9a6a44', '#865734']) : pick(r, ['#5e3a22', '#68422a', '#573520'])); } });
 paint('farmWet', (px, r) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const g = y % 4; px(x, y, g < 2 ? pick(r, ['#5a3a26', '#623f2a', '#533423']) : pick(r, ['#33201a', '#3a251c', '#2c1b14'])); } });
+// The bed is drawn from boxes (see emitShape): four legs, a wooden frame with a white mattress, a pillow at the head (north end) and a red blanket over the rest.
+// bedTop is the whole bed seen from above; every box cuts its own part out of it, so the pillow sits at the top of the picture (north) and the blanket below it.
 paint('bedTop', (px, r) => {
-  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) px(x, y, (x === 0 || x === 15 || y === 15) ? '#7a2a24' : y < 6 ? pick(r, ['#f2eee4', '#e8e3d6']) : (y === 6 ? '#f2eee4' : pick(r, ['#b0392f', '#a63229', '#b8443a'])));
-  for (let x = 2; x < 14; x++) { px(x, 1, '#d6d0c0'); } for (let y = 9; y < 15; y += 3) for (let x = 1; x < 15; x++) px(x, y, '#c75a4e');
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    let c;
+    if (y < 6) c = (x >= 1 && x <= 14 && y >= 1) ? ((x === 1 || x === 14 || y === 5) ? '#d9d4c4' : pick(r, ['#f6f3ea', '#f0ece0', '#f6f3ea'])) : pick(r, ['#e8e3d6', '#e2ddce']);   // pillow on its mattress edge
+    else if (y < 8) c = y === 7 ? '#d6d0c0' : pick(r, ['#f2eee4', '#e8e3d6']);                                                                                                         // sheet folded back over the blanket
+    else c = (x === 0 || x === 15 || y === 15) ? '#8e2f27' : (y === 11 || y === 13) ? '#c75a4e' : pick(r, ['#b0392f', '#a63229', '#b8443a']);                                         // red blanket
+    px(x, y, c); }
 });
+// bedSide is the bed seen from the side, by height: rows 7-8 the blanket, rows 9-10 the mattress, rows 11-12 the wooden frame
 paint('bedSide', (px, r) => {
   for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { let c;
-    if (y < 5) c = pick(r, ['#b0392f', '#a63229', '#b8443a']); else if (y === 5) c = '#7a2a24'; else if (y < 8) c = pick(r, ['#f2eee4', '#e8e3d6']);
-    else { const seam = ((y >> 2) % 2) ? 6 : 13; c = pick(r, ['#b08850', '#a8804a', '#b88f58']); if (y % 4 === 3) c = '#7a5a30'; else if (x === seam) c = '#86643a'; }
+    if (y < 7) c = pick(r, ['#b0392f', '#a63229', '#b8443a']); else if (y === 7) c = '#c75a4e'; else if (y === 8) c = '#8e2f27';
+    else if (y < 11) c = y === 10 ? '#d6d0c0' : pick(r, ['#f2eee4', '#e8e3d6']);
+    else { c = pick(r, ['#b08850', '#a8804a', '#b88f58']); if (y === 12) c = '#7a5a30'; else if (x === 4 || x === 11) c = '#86643a'; }
     px(x, y, c); }
+});
+paint('bedPillow', (px, r) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) px(x, y, y === 15 ? '#d9d4c4' : pick(r, ['#f6f3ea', '#f0ece0', '#f6f3ea'])); });
+paint('bedIcon', (px, r) => {                                                     // the bed in the hotbar: seen from the side, head board on the left
+  const box = (x0, y0, x1, y1, f) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) px(x, y, f(x, y)); }, wood = () => pick(r, ['#b08850', '#a8804a', '#b88f58']);
+  box(1, 12, 2, 14, () => '#8a5a2b'); box(13, 12, 14, 14, () => '#8a5a2b');                 // legs
+  box(1, 10, 14, 11, (x, y) => y === 11 ? '#7a5a30' : wood());                                // frame
+  box(2, 8, 14, 9, (x, y) => y === 9 ? '#d6d0c0' : '#f2eee4');                                // mattress
+  box(7, 6, 14, 7, (x, y) => y === 6 ? '#c75a4e' : '#a63229');                                // blanket
+  box(3, 6, 6, 7, (x, y) => y === 6 ? '#ffffff' : '#ece8dc');                                 // pillow
+  box(1, 4, 2, 11, (x, y) => x === 1 ? '#c8a46c' : '#8a5a2b');                                // head board
 });

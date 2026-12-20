@@ -96,14 +96,19 @@ const PW = .3, PH = 1.8, PXS = 1.8 / 32;
 const P = { x: 64.5, y: 23, z: 62.5, vx: 0, vy: 0, vz: 0, yaw: Math.PI, pitch: -.15, onGround: false, inWater: false, climb: null, bodyYaw: Math.PI, walkPhase: 0, walkAmt: 0, punch: 0 };
 function hits(x, y, z) { const x0 = Math.floor(x - PW), x1 = Math.floor(x + PW - 1e-4), y0 = Math.floor(y), y1 = Math.floor(y + PH - 1e-4), z0 = Math.floor(z - PW), z1 = Math.floor(z + PW - 1e-4);
   for (let a = x0; a <= x1; a++) for (let b = y0; b <= y1; b++) for (let c = z0; c <= z1; c++) {
-    if (BD[get(a, b, c)].solid) return true;
+    const d = BD[get(a, b, c)]; if (d.solid && (!d.low || y < b + d.low)) return true;       // a bed is only 9/16 of a block high: from above it is just a step
     if (y < b + .5 && isFenceB(get(a, b - 1, c))) return true; }         // a fence (or a shut gate) is a block and a half high: too tall to hop over
   return false; }
 function moveAxis(ax, d) {
   if (!d) return; const p = [P.x, P.y, P.z]; p[ax] += d; if (!hits(p[0], p[1], p[2])) { P.x = p[0]; P.y = p[1]; P.z = p[2]; return; }
   if (ax === 0) { P.x = d > 0 ? Math.floor(P.x + PW + d) - PW - 1e-3 : Math.floor(P.x - PW + d) + 1 + PW + 1e-3; P.vx = 0; }
   else if (ax === 2) { P.z = d > 0 ? Math.floor(P.z + PW + d) - PW - 1e-3 : Math.floor(P.z - PW + d) + 1 + PW + 1e-3; P.vz = 0; }
-  else { if (d > 0) P.y = Math.floor(P.y + PH + d) - PH - 1e-3; else { P.y = Math.floor(P.y + d) + (onFencePost(P.y + d) ? .5 : 1); for (let g = 0; g < 3 && hits(P.x, P.y, P.z); g++) P.y += .5; P.onGround = true; } P.vy = 0; }
+  else { if (d > 0) P.y = Math.floor(P.y + PH + d) - PH - 1e-3; else { P.y = Math.floor(P.y + d) + (lowTop(P.y + d) || (onFencePost(P.y + d) ? .5 : 1)); for (let g = 0; g < 3 && hits(P.x, P.y, P.z); g++) P.y += .5; P.onGround = true; } P.vy = 0; }
+}
+function lowTop(ny) {                                     // landing on a bed: how far above the block's floor its top is (0 when what he lands on is a whole block)
+  const fy = Math.floor(ny); let top = 0;
+  for (let a = Math.floor(P.x - PW); a <= Math.floor(P.x + PW - 1e-4); a++) for (let c = Math.floor(P.z - PW); c <= Math.floor(P.z + PW - 1e-4); c++) { const d = BD[get(a, fy, c)]; if (!d.solid) continue; if (!d.low) return 0; if (ny < fy + d.low) top = Math.max(top, d.low); }
+  return top;
 }
 function onFencePost(ny) {                                // landing on a fence: its top is half a block above the block it stands in
   const fy = Math.floor(ny); if (ny >= fy + .5) return false; let fence = false;
