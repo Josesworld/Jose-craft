@@ -112,7 +112,7 @@ function step(dt) {
     growAcc += dt; if (growAcc >= .5) { growTick(growAcc); growAcc = 0; }
     saveAcc += dt; if (saveAcc > 40) { saveAcc = 0; save(); }
   } else computeCam(tt);
-  partTick(dt); rebuildDirty(S.mode === 'play' ? 4 : 64);
+  testTopUp(); partTick(dt); rebuildDirty(S.mode === 'play' ? 4 : 64);
   hudAcc += dt; if (hudAcc > .25) { hudAcc = 0; $('clockT').textContent = clockText(); $('clockS').textContent = clockSub(); $('wet').style.display = S.camWet && S.mode === 'play' ? 'block' : 'none'; updateCoinHud(); }
 }
 function frame(now) { requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000); last = now; step(dt); render(tt); }
@@ -121,7 +121,7 @@ window.__jose = { S, P, B, get, setBlock, get inv() { return inv; }, step: n => 
   crops, CROPS, HOE, CAN, SEED0, VEG0, idx, rainHere, newDay, checkNewDay, snapshot, applySave, atlas, giveStarterKit,
   ITEMS, BD, RECIPES, STICK, BAR, AXE, PICK, SHOVEL, COAL, craft, whyNot, countItem, openCraft, openChest, chests, torches, light, lightAt, lightTick, rebuildLighting, toolMult, canMax, chunks, buildChunk, ents, dig, world: () => world,
   animals, ANI, SELL, HAY, EGG, MILK, SBAR, GBAR, ANIMAL0, LEVEL_NAMES, LEVEL_R, toolAt, sellItem, sellEverything, buySeed, buyHay, buyAnimal, placeAnimal, liftAnimal, openMarket, animalUse, animalTick, animalHits, pickAnimal, animalsNewDay,
-  toggleGate, wtFor, takeItem, upgradeStage4, addDeepOres,
+  toggleGate, wtFor, takeItem, upgradeStage4, addDeepOres, setTest, testTopUp, skipDays, skipDay, skipSeason, goHome, TEST_CASH,
   SEASONS, SEASON_LEN, GROW_DAYS, calOf, calNow, seasonDate, seasonSync, setIce, changeSeason, seedOf, vegOf, cropOfSeed, cropOfVeg, plantWhy, rainWaters, MACH, machines, loadMachine, collectMachine, openMachine, renderMachine, machReady, machMakes, machTakes, isMachine, WINE0, JAM0, CHEESE, upgradeStage5, SEA, rainVB,
   T, cropTileName, breakBlock, waterInSight, machineAim, aimText, clockText, clockSub, grassDrop, xyzOf, spillMachine, machinesNewDay, seasonLook, hits, itemName,
   FERT, WOOL, TRUFFLE, FERT_PRICE, BAG_STEPS, BIRTH_CHANCE, GROW_NIGHTS, MAX_ANIMALS, ship, shipCount, shipValue, shipPut, shipPutAll, shipTake, shipPay, openShip, renderShip, fertUse, buyFert, bagStep, buyBag, upgradeCoins, upgradeRecipes, buyToolUpgrade,

@@ -147,6 +147,11 @@ body.touch[data-mode=play] #touch{display:block}
   <label class="slider">Look speed <input type="range" id="mSens" min="0.4" max="2.2" step="0.1"></label>
   <div class="row"><button class="btn" id="mSave" type="button">Save now</button><button class="btn" id="mHow" type="button">How to play</button></div>
   <div class="row"><button class="btn" id="mExport" type="button">Export save</button><button class="btn" id="mImport" type="button">Import save</button></div>
+  <h3>Test options</h3>
+  <button class="btn" id="mTest" type="button"></button>
+  <div class="row"><button class="btn" id="mDay" type="button">Next day</button><button class="btn" id="mSeason" type="button">Next season</button></div>
+  <button class="btn" id="mHome" type="button">Go home</button>
+  <p class="small">Unlimited items and cash: coins stay at 999999, your bag never runs low, crafting and upgrades are free, and machines, the shipping box and the barn use nothing up. Turn it off and your coins go back to what you had. Next day and Next season do a real night's work (crops grow, animals make things, the weather changes). Go home puts Jose back at the start.</p>
   <button class="btn danger" id="mNew" type="button">New world</button>
   <p class="small">Your world saves itself in this browser every 40 seconds and whenever you pause. Export a save to keep a copy as a file.</p>
 </div></div>
@@ -1224,7 +1229,7 @@ const LMAX = 12, light = new Uint8Array(WX * WY * WZ), torches = new Set();
 const lightAt = (x, y, z) => inb(x, y, z) ? light[(x * WZ + z) * WY + y] : 0;
 function get(x, y, z) { if (y < 0) return B.BEDROCK; if (y >= WY) return B.AIR; if (x < 0 || z < 0 || x >= WX || z >= WZ) return y <= SEA ? B.OUT : B.AIR; return world[(x * WZ + z) * WY + y]; }
 const S = { mode: 'title', time: 420, seed: 1, spawn: [64.5, 23, 62.5], started: false, eye: [0, 0, 0], dir: [0, 0, 1], cam: [0, 0, 0], look: [0, 0, 1], camDist: 4, camWet: false, target: null, dpr: 1, back: 'title', rain: false, lastDay: 0, cal0: 0, sleepT: 0, sleepDone: false, money: 200 };
-const opts = { third: true, autojump: true, sound: true, sens: 1, far: 'far' };
+const opts = { third: true, autojump: true, sound: true, sens: 1, far: 'far', test: false };       // test: unlimited items and cash (05h_testmode.js)
 
 // silver (down to y 11) and gold (down to y 8) hide in short veins in the deep stone. Worlds saved before stage 4 get them added when they load.
 function addDeepOres(r) {
@@ -1976,7 +1981,7 @@ function toolMult(b) {
 
 // ---- crafting
 const countItem = id => { let n = 0; for (const s of inv) if (s && s.id === id) n += s.n; return n; };
-function takeItem(id, n) { for (let i = 0; i < inv.length && n > 0; i++) { const s = inv[i]; if (s && s.id === id) { const k = Math.min(s.n, n); s.n -= k; n -= k; if (s.n <= 0) inv[i] = null; } } }
+function takeItem(id, n) { if (opts.test) return; for (let i = 0; i < inv.length && n > 0; i++) { const s = inv[i]; if (s && s.id === id) { const k = Math.min(s.n, n); s.n -= k; n -= k; if (s.n <= 0) inv[i] = null; } } }
 const toolAt = (id, lvl) => inv.find(s => s && s.id === id && (s.lvl | 0) === lvl);          // the tool of that kind and level, if Jose carries it
 const plainTool = id => toolAt(id, 0);
 const upTo = r => r.to || 1;                                                    // the level an upgrade recipe makes (1 copper, 2 silver, 3 gold)
@@ -1986,7 +1991,7 @@ function whyNot(r) {                                                            
   if (r.bench && !S.bench) return 'You need a workbench for that';
   if (r.furn && !S.furn) return 'You need a furnace for that';
   if (r.up && !toolAt(r.up, upTo(r) - 1)) return 'You need a ' + LEVEL_NAMES[upTo(r) - 1].toLowerCase() + ' ' + itemName(r.up).toLowerCase() + ' to upgrade';
-  for (const [id, n] of r.cost) if (countItem(id) < n) return 'Not enough ' + itemName(id).toLowerCase();
+  if (!opts.test) for (const [id, n] of r.cost) if (countItem(id) < n) return 'Not enough ' + itemName(id).toLowerCase();       // test mode: crafting and upgrades are free
   return '';
 }
 function craft(r) {
@@ -2460,6 +2465,43 @@ function stage7Hints(delay) {
   setTimeout(() => S.mode === 'play' && toast('New at the workbench: a loom (wool into cloth), a mill (potatoes, corn and sweet potatoes into flour), and a coop and a barn that hold animals with no fence.', 9), d + 9500);
   setTimeout(() => S.mode === 'play' && toast('The shipping box now pays ' + Math.round(SHIP_BONUS * 100) + '% more than the market does.', 6), d + 19000);
 }
+// ---- test options (pause menu): unlimited items and cash, next day, next season, go home
+// Unlimited items and cash (`opts.test`, saved with the world's options) does five things:
+//   1. coins are kept at TEST_CASH (999999) in every screen (market, shipping box and so on),
+//   2. while Jose is playing, every stack in the bag is topped up to a full stack (the watering can is topped up with water too),
+//   3. if he uses up the last of what is in his hand (the last block, seed packet or hay), the stack comes straight back,
+//   4. crafting and upgrades are free (`whyNot` in 05c_craft.js does not look at the cost),
+//   5. `takeItem` takes nothing, so machines, the shipping box, the barn and the market never use anything up.
+// Turning it off puts the coins back to what they were when it was turned on (`opts.testCash`). The bag keeps whatever it holds.
+const TEST_CASH = 999999;
+const stackMax = id => id >= 100 && ITEMS[id].max || 99;                          // the same rule as addItem
+let testHeld = null;                                                                // the stack Jose held at the end of the last frame (to put it back if he uses the last one)
+function testTopUp() {                                                              // called at the end of every frame
+  if (!opts.test) { testHeld = null; return; }
+  if (S.money < TEST_CASH) { S.money = TEST_CASH; updateCoinHud(); }
+  if (S.mode !== 'play') { testHeld = null; return; }                               // in the bag and chest screens stacks are moved about: leave them alone
+  let changed = false;
+  if (testHeld && testHeld.sel === sel && !inv[sel]) { inv[sel] = Object.assign({}, testHeld.s); changed = true; }
+  for (const s of inv) { if (!s) continue; const mx = stackMax(s.id);
+    if (s.n < mx) { s.n = mx; changed = true; }
+    if (s.id === CAN && s.w != null && s.w < canMax(s)) { s.w = canMax(s); changed = true; } }
+  if (changed) renderHotbar();
+  testHeld = inv[sel] ? { sel, s: Object.assign({}, inv[sel]) } : null;
+}
+function setTest(on) {
+  on = !!on; if (on === !!opts.test) return;
+  opts.test = on;
+  if (on) { opts.testCash = S.money; testTopUp(); toast('Unlimited items and cash are on. Your bag stays full, crafting is free and the coins never run out.', 4.5); }
+  else { if (opts.testCash != null) S.money = opts.testCash; delete opts.testCash; testHeld = null; updateCoinHud(); toast('Unlimited items and cash are off. Your coins are back to ' + S.money + '.', 4.5); }
+  syncMenu(); save();
+}
+function skipDays(n) {                                                              // n real nights in a row: the same newDay() work as sleeping, waking at 7 am each time
+  let msg = ''; for (let i = 0; i < n; i++) { S.time = (Math.floor(S.time / 1440) + 1) * 1440 + 420; msg = checkNewDay(true); }
+  S.fish = null; save(); return msg;
+}
+function skipDay() { const msg = skipDays(1); setMode('play'); toast('Next morning. ' + seasonDate(S.lastDay) + '. ' + msg, 7); }
+function skipSeason() { const msg = skipDays(calNow().left + 1); setMode('play'); toast('A new season. ' + seasonDate(S.lastDay) + '. ' + msg, 7); }       // to day 1 of the next season
+function goHome() { [P.x, P.y, P.z] = S.spawn; P.vx = P.vy = P.vz = 0; P.climb = null; P.onGround = false; setMode('play'); toast('Back home.', 2); }
 
 // ------------------------------------------------------------------ drawing a frame
 const proj = new Float32Array(16), view = new Float32Array(16);
@@ -2662,7 +2704,7 @@ function setMode(m) {
 function toggleView() { opts.third = !opts.third; toast(opts.third ? 'Camera: behind Jose' : "Camera: Jose's eyes", 1.6); syncMenu(); }
 function syncMenu() {
   $('mView').textContent = 'Camera: ' + (opts.third ? 'behind' : 'eyes'); $('mJump').textContent = 'Auto-jump: ' + (opts.autojump ? 'on' : 'off');
-  $('mSound').textContent = 'Sound: ' + (opts.sound ? 'on' : 'off'); $('mFar').textContent = 'View: ' + (opts.far === 'near' ? 'near (faster)' : 'far'); $('mSens').value = opts.sens;
+  $('mTest').textContent = 'Unlimited items + cash: ' + (opts.test ? 'on' : 'off'); $('mSound').textContent = 'Sound: ' + (opts.sound ? 'on' : 'off'); $('mFar').textContent = 'View: ' + (opts.far === 'near' ? 'near (faster)' : 'far'); $('mSens').value = opts.sens;
 }
 const confirmBtn = (el, label, ask, fn) => { let armed = 0; el.textContent = label; el.addEventListener('click', () => { if (armed) { clearTimeout(armed); armed = 0; el.textContent = label; fn(); } else { el.textContent = ask; armed = setTimeout(() => { armed = 0; el.textContent = label; }, 3500); } }); };
 $('bPlay').addEventListener('click', () => { audio(); setMode('play'); if (!S.started) { S.started = true; save(); firstHints(); }
@@ -2675,6 +2717,10 @@ $('mJump').addEventListener('click', () => { opts.autojump = !opts.autojump; syn
 $('mSound').addEventListener('click', () => { opts.sound = !opts.sound; syncMenu(); });
 $('mFar').addEventListener('click', () => { opts.far = opts.far === 'near' ? 'far' : 'near'; syncMenu(); });
 $('mSens').addEventListener('input', e => { opts.sens = +e.target.value; });
+$('mTest').addEventListener('click', () => setTest(!opts.test));
+$('mDay').addEventListener('click', skipDay);
+$('mSeason').addEventListener('click', skipSeason);
+$('mHome').addEventListener('click', goHome);
 $('mSave').addEventListener('click', () => { if (save()) toast('Saved.', 1.5); });
 $('mHow').addEventListener('click', () => setMode('help'));
 $('hBack').addEventListener('click', () => setMode(S.back || 'title'));
@@ -2736,7 +2782,7 @@ function resetWorldState() { waterQ.length = 0; decay.length = 0; parts.length =
 function newWorld() {
   S.seed = (Math.random() * 1e9) | 0; S.spawn = generate(S.seed); S.time = 420; inv = new Array(27).fill(null); sel = 0; active.clear(); ents.length = 0; S.toldMud = false; chests.clear(); S.craftIntro = false;
   crops.clear(); S.rain = false; S.lastDay = 0; S.sleepT = 0; S.toldWater = false; $('fade').classList.remove('on'); giveStarterKit();
-  animals.length = 0; S.money = 200; S.shopIntro = false; S.cal0 = 0; S.seasonIntro = false; S.stage6Intro = false; S.stage7Intro = false; machines.clear(); ship.clear(); barns.clear(); S.fish = null; seasonSync(); updateCoinHud();
+  animals.length = 0; S.money = 200; if (opts.test) opts.testCash = 200; S.shopIntro = false; S.cal0 = 0; S.seasonIntro = false; S.stage6Intro = false; S.stage7Intro = false; machines.clear(); ship.clear(); barns.clear(); S.fish = null; seasonSync(); updateCoinHud();
   [P.x, P.y, P.z] = S.spawn; P.yaw = P.bodyYaw = Math.PI; P.pitch = -.15; S.started = true; resetWorldState(); save();
 }
 addEventListener('pagehide', () => save());
@@ -2758,7 +2804,7 @@ function renderCraft() {
   const L = $('recList'), panel = L.parentNode, scroll = panel.scrollTop; L.innerHTML = '';
   RECIPES.filter(r => !S.furnOnly || r.furn).forEach(r => {
     const why = whyNot(r), b = document.createElement('button'); b.type = 'button'; b.className = 'rec' + (why ? ' no' : '');
-    const need = r.cost.map(([id, n]) => { const have = countItem(id); return '<span class="' + (have >= n ? 'ok' : 'miss') + '">' + n + ' ' + itemName(id).toLowerCase() + ' (have ' + have + ')</span>'; }).join(', ');
+    const need = r.cost.map(([id, n]) => { const have = countItem(id); return '<span class="' + (have >= n || opts.test ? 'ok' : 'miss') + '">' + n + ' ' + itemName(id).toLowerCase() + ' (have ' + have + ')</span>'; }).join(', ');
     const note = r.furn && !S.furn ? ' <em>Needs a furnace.</em>' : r.bench && !S.bench ? ' <em>Needs a workbench.</em>' : r.up && !toolAt(r.up, upTo(r) - 1) ? ' <em>Needs a ' + LEVEL_NAMES[upTo(r) - 1].toLowerCase() + ' ' + itemName(r.up).toLowerCase() + ' in your bag.</em>' : '';
     b.innerHTML = '<img alt=""><span><b></b><small></small></span>';
     b.firstChild.src = icon(recipeOut(r), r.up ? upTo(r) : 0); b.querySelector('b').textContent = recipeTitle(r); b.querySelector('small').innerHTML = need + note;
@@ -3045,7 +3091,7 @@ function step(dt) {
     growAcc += dt; if (growAcc >= .5) { growTick(growAcc); growAcc = 0; }
     saveAcc += dt; if (saveAcc > 40) { saveAcc = 0; save(); }
   } else computeCam(tt);
-  partTick(dt); rebuildDirty(S.mode === 'play' ? 4 : 64);
+  testTopUp(); partTick(dt); rebuildDirty(S.mode === 'play' ? 4 : 64);
   hudAcc += dt; if (hudAcc > .25) { hudAcc = 0; $('clockT').textContent = clockText(); $('clockS').textContent = clockSub(); $('wet').style.display = S.camWet && S.mode === 'play' ? 'block' : 'none'; updateCoinHud(); }
 }
 function frame(now) { requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000); last = now; step(dt); render(tt); }
@@ -3054,7 +3100,7 @@ window.__jose = { S, P, B, get, setBlock, get inv() { return inv; }, step: n => 
   crops, CROPS, HOE, CAN, SEED0, VEG0, idx, rainHere, newDay, checkNewDay, snapshot, applySave, atlas, giveStarterKit,
   ITEMS, BD, RECIPES, STICK, BAR, AXE, PICK, SHOVEL, COAL, craft, whyNot, countItem, openCraft, openChest, chests, torches, light, lightAt, lightTick, rebuildLighting, toolMult, canMax, chunks, buildChunk, ents, dig, world: () => world,
   animals, ANI, SELL, HAY, EGG, MILK, SBAR, GBAR, ANIMAL0, LEVEL_NAMES, LEVEL_R, toolAt, sellItem, sellEverything, buySeed, buyHay, buyAnimal, placeAnimal, liftAnimal, openMarket, animalUse, animalTick, animalHits, pickAnimal, animalsNewDay,
-  toggleGate, wtFor, takeItem, upgradeStage4, addDeepOres,
+  toggleGate, wtFor, takeItem, upgradeStage4, addDeepOres, setTest, testTopUp, skipDays, skipDay, skipSeason, goHome, TEST_CASH,
   SEASONS, SEASON_LEN, GROW_DAYS, calOf, calNow, seasonDate, seasonSync, setIce, changeSeason, seedOf, vegOf, cropOfSeed, cropOfVeg, plantWhy, rainWaters, MACH, machines, loadMachine, collectMachine, openMachine, renderMachine, machReady, machMakes, machTakes, isMachine, WINE0, JAM0, CHEESE, upgradeStage5, SEA, rainVB,
   T, cropTileName, breakBlock, waterInSight, machineAim, aimText, clockText, clockSub, grassDrop, xyzOf, spillMachine, machinesNewDay, seasonLook, hits, itemName,
   FERT, WOOL, TRUFFLE, FERT_PRICE, BAG_STEPS, BIRTH_CHANCE, GROW_NIGHTS, MAX_ANIMALS, ship, shipCount, shipValue, shipPut, shipPutAll, shipTake, shipPay, openShip, renderShip, fertUse, buyFert, bagStep, buyBag, upgradeCoins, upgradeRecipes, buyToolUpgrade,

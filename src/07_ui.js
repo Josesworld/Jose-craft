@@ -83,7 +83,7 @@ function setMode(m) {
 function toggleView() { opts.third = !opts.third; toast(opts.third ? 'Camera: behind Jose' : "Camera: Jose's eyes", 1.6); syncMenu(); }
 function syncMenu() {
   $('mView').textContent = 'Camera: ' + (opts.third ? 'behind' : 'eyes'); $('mJump').textContent = 'Auto-jump: ' + (opts.autojump ? 'on' : 'off');
-  $('mSound').textContent = 'Sound: ' + (opts.sound ? 'on' : 'off'); $('mFar').textContent = 'View: ' + (opts.far === 'near' ? 'near (faster)' : 'far'); $('mSens').value = opts.sens;
+  $('mTest').textContent = 'Unlimited items + cash: ' + (opts.test ? 'on' : 'off'); $('mSound').textContent = 'Sound: ' + (opts.sound ? 'on' : 'off'); $('mFar').textContent = 'View: ' + (opts.far === 'near' ? 'near (faster)' : 'far'); $('mSens').value = opts.sens;
 }
 const confirmBtn = (el, label, ask, fn) => { let armed = 0; el.textContent = label; el.addEventListener('click', () => { if (armed) { clearTimeout(armed); armed = 0; el.textContent = label; fn(); } else { el.textContent = ask; armed = setTimeout(() => { armed = 0; el.textContent = label; }, 3500); } }); };
 $('bPlay').addEventListener('click', () => { audio(); setMode('play'); if (!S.started) { S.started = true; save(); firstHints(); }
@@ -96,6 +96,10 @@ $('mJump').addEventListener('click', () => { opts.autojump = !opts.autojump; syn
 $('mSound').addEventListener('click', () => { opts.sound = !opts.sound; syncMenu(); });
 $('mFar').addEventListener('click', () => { opts.far = opts.far === 'near' ? 'far' : 'near'; syncMenu(); });
 $('mSens').addEventListener('input', e => { opts.sens = +e.target.value; });
+$('mTest').addEventListener('click', () => setTest(!opts.test));
+$('mDay').addEventListener('click', skipDay);
+$('mSeason').addEventListener('click', skipSeason);
+$('mHome').addEventListener('click', goHome);
 $('mSave').addEventListener('click', () => { if (save()) toast('Saved.', 1.5); });
 $('mHow').addEventListener('click', () => setMode('help'));
 $('hBack').addEventListener('click', () => setMode(S.back || 'title'));
@@ -157,7 +161,7 @@ function resetWorldState() { waterQ.length = 0; decay.length = 0; parts.length =
 function newWorld() {
   S.seed = (Math.random() * 1e9) | 0; S.spawn = generate(S.seed); S.time = 420; inv = new Array(27).fill(null); sel = 0; active.clear(); ents.length = 0; S.toldMud = false; chests.clear(); S.craftIntro = false;
   crops.clear(); S.rain = false; S.lastDay = 0; S.sleepT = 0; S.toldWater = false; $('fade').classList.remove('on'); giveStarterKit();
-  animals.length = 0; S.money = 200; S.shopIntro = false; S.cal0 = 0; S.seasonIntro = false; S.stage6Intro = false; S.stage7Intro = false; machines.clear(); ship.clear(); barns.clear(); S.fish = null; seasonSync(); updateCoinHud();
+  animals.length = 0; S.money = 200; if (opts.test) opts.testCash = 200; S.shopIntro = false; S.cal0 = 0; S.seasonIntro = false; S.stage6Intro = false; S.stage7Intro = false; machines.clear(); ship.clear(); barns.clear(); S.fish = null; seasonSync(); updateCoinHud();
   [P.x, P.y, P.z] = S.spawn; P.yaw = P.bodyYaw = Math.PI; P.pitch = -.15; S.started = true; resetWorldState(); save();
 }
 addEventListener('pagehide', () => save());

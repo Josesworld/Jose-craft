@@ -2,7 +2,7 @@
 
 Read this first instead of the whole game. Edit the parts in `src/`, then run `./build.sh` to rebuild `index.html`.
 
-**Status: stages 1, 2, 3, 4, 5, 6 and 7 are done, plus a bug fix after stage 7 (Jose could not climb out of water, see "Bug fix after stage 7" below) and a new look for the bed (a real low bed, see "The bed" below).** Left for later: see "Ideas for stage 8" at the end of this file.
+**Status: stages 1, 2, 3, 4, 5, 6 and 7 are done, plus a bug fix after stage 7 (Jose could not climb out of water, see "Bug fix after stage 7" below) a new look for the bed (a real low bed, see "The bed" below) and test options in the pause menu (see "Test options" below).** Left for later: see "Ideas for stage 8" at the end of this file.
 
 ## How it's built
 
@@ -39,6 +39,7 @@ Read this first instead of the whole game. Edit the parts in `src/`, then run `.
 | 07e_ship_ui.js | The shipping box screen (`openShip`, `renderShip`) |
 | 02g_stage7.js | Stage 7 data and art: blocks 41-44 (loom, mill, coop, barn), items rod, cloth, flour and 8 fish, the `FISH` table, `MACH` entries for the loom and mill, `BARNS` (coop and barn settings), recipes, atlas rows 19-20 |
 | 05g_stage7.js | Stage 7 rules: fishing (`waterAim`, `rodUse`, `fishTick`, `fishCatch`, `fishLine`), coop and barn (`barns` Map, `barnPut`, `barnFeed`, `barnCollect`, `barnTake`, `barnUse`, `barnsNewDay`, `spillBarn`), `upgradeStage7()` for old saves, `stage7Hints` |
+| 05h_testmode.js | Test options from the pause menu: unlimited items and cash (`opts.test`, `testTopUp`, `setTest`), `skipDays`, `skipDay`, `skipSeason`, `goHome` |
 | 07f_barn_ui.js | The coop and barn screen (`renderBarn`, mode `'barn'`) |
 | 08_input.js | Keyboard, mouse, touch, gamepad, main loop, start-up |
 
@@ -136,6 +137,14 @@ Read this first instead of the whole game. Edit the parts in `src/`, then run `.
 - **Test hooks added:** `ROD`, `CLOTH`, `FLOUR`, `FISH0`, `FISH`, `FISH_WAIT`, `BITE_WINDOW`, `SHIP_BONUS`, `MILL_CROPS`, `BARNS`, `isBarnB`, `barns`, `barnAnimals`, `barnTotal`, `animalTotal`, `barnPut`, `barnFeed`, `barnCollect`, `barnTake`, `barnUse`, `barnAim`, `barnsNewDay`, `spillBarn`, `renderBarn`, `upgradeStage7`, `waterAim`, `rodUse`, `fishTick`, `fishCatch`, `pickFish`, `fishLine`, `shipPrice`.
 - **Test quirks:** in headless Chrome the page drops to the menu when the pointer lock is lost, so `tests/stage7.js` calls `setMode('play')` before each step if the mode is `'menu'`. Fishing tests pin the dice by replacing `Math.random` (roll 0 picks the first fish of a water, .99 the rarest) and set `S.fish.wait` to a tiny number to get the bite at once. The test field has a little pond (water to y 22) and a sea shaft (water at y 17 and 18).
 
+### Test options (pause menu)
+
+- **What:** the pause menu has a "Test options" group: **Unlimited items + cash** (on/off), **Next day**, **Next season** and **Go home**. The code is `src/05h_testmode.js` (after `05g` in `build.sh`); the buttons are `mTest`, `mDay`, `mSeason`, `mHome` in `01_head.html`, wired in `07_ui.js` (`syncMenu` writes the on/off label).
+- **Unlimited items + cash (`opts.test`, saved with the other options):** (1) coins are kept at `TEST_CASH` = 999999 in every screen, (2) while Jose plays every stack in the bag is topped up to a full stack (99, or the item's `max`) and the watering can to full water, (3) if he uses the last of the stack in his hand (block, seed packet, hay, bed...) it comes straight back (`testHeld` remembers the stack from the end of the last frame; it only restores the held slot, and only in play mode, so moving stacks about in the bag or a chest never duplicates anything), (4) crafting and upgrades are free (`whyNot` skips the cost; the crafting screen shows the costs as available), (5) `takeItem` does nothing, so machines, the shipping box, the barn and the market never use items up (selling still pays). Not covered on purpose: it does not conjure things Jose has none of, so a machine still needs one real crop to start with.
+- **Turning it off** puts the coins back to what they were when it was turned on (`opts.testCash`, which `newWorld()` sets to 200 if test mode is on) and leaves the bag as it is.
+- **Next day** (`skipDay`) moves the clock to 7 am tomorrow and runs `checkNewDay(true)`, the same `newDay()` work as a night's sleep. **Next season** (`skipSeason`) does that `calNow().left + 1` times, so it lands on day 1 of the next season (with the news from `changeSeason`: the old season's crops die, the pond freezes or thaws). Both close the menu and show the news. **Go home** puts Jose at `S.spawn`.
+- **Test hooks added:** `setTest, testTopUp, skipDays, skipDay, skipSeason, goHome, TEST_CASH`. **Test:** `tests/testmode.js` (18 checks, including real clicks on the menu and real finger taps on a phone-sized screen).
+
 ### The bed (a real low bed instead of a red cube)
 
 - **Why:** the bed was a whole block painted red on top and white on the sides, which looked like a cake. It is now drawn as a bed: four wooden legs, a wooden frame with a white mattress, a white pillow at the north end and a red blanket over the rest. It is 9/16 of a block high.
@@ -216,7 +225,7 @@ Some phone previews (for example the viewer that opens a downloaded `index.html`
 
 ## Testing
 
-Seven test files, all run with node and print PASS or FAIL: `tests/stage4.js`, `tests/stage5.js`, `tests/stage6.js`, `tests/stage7.js`, `tests/climb.js`, `tests/bed.js`, `tests/phone.js`. Counts after the new bed: stage4 33, stage5 32, stage6 39, stage7 33, climb 33, bed 12, phone 30, all passing. Run all of them after every change (about two minutes in all). `tests/stage4.js` drives the game in headless Chrome (needs Playwright, set `PLAYWRIGHT=` if it isn't in `/opt/npm-tools`). Run `node tests/stage4.js`: it prints PASS or FAIL for 33 checks (selling and buying through real button clicks, pen and gate rules, feeding and produce, lifting an animal, wall torches, all 15 upgrade recipes, speeds, patch sizes, v3 and v4 saves; it switches to Fall to buy carrot seeds because seeds are seasonal now). Animals wander at random, so a test that aims at one has to park the other animals out of the way and reset `P.y`, velocity and pitch (compute pitch from `S.eye`).
+Eight test files, all run with node and print PASS or FAIL: `tests/stage4.js`, `tests/stage5.js`, `tests/stage6.js`, `tests/stage7.js`, `tests/climb.js`, `tests/bed.js`, `tests/testmode.js`, `tests/phone.js`. Counts after the test options: stage4 33, stage5 32, stage6 39, stage7 33, climb 33, bed 12, testmode 18, phone 30, all passing. The phone test draws with the software renderer and can report two blank-picture failures (spring and winter) when it is run at the same time as other tests on a slow machine; run it on its own if that happens. Run all of them after every change (about two minutes in all). `tests/stage4.js` drives the game in headless Chrome (needs Playwright, set `PLAYWRIGHT=` if it isn't in `/opt/npm-tools`). Run `node tests/stage4.js`: it prints PASS or FAIL for 33 checks (selling and buying through real button clicks, pen and gate rules, feeding and produce, lifting an animal, wall torches, all 15 upgrade recipes, speeds, patch sizes, v3 and v4 saves; it switches to Fall to buy carrot seeds because seeds are seasonal now). Animals wander at random, so a test that aims at one has to park the other animals out of the way and reset `P.y`, velocity and pitch (compute pitch from `S.eye`).
 
 ## Ideas for stage 8
 

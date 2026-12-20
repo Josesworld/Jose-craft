@@ -10,7 +10,7 @@ function toolMult(b) {
 
 // ---- crafting
 const countItem = id => { let n = 0; for (const s of inv) if (s && s.id === id) n += s.n; return n; };
-function takeItem(id, n) { for (let i = 0; i < inv.length && n > 0; i++) { const s = inv[i]; if (s && s.id === id) { const k = Math.min(s.n, n); s.n -= k; n -= k; if (s.n <= 0) inv[i] = null; } } }
+function takeItem(id, n) { if (opts.test) return; for (let i = 0; i < inv.length && n > 0; i++) { const s = inv[i]; if (s && s.id === id) { const k = Math.min(s.n, n); s.n -= k; n -= k; if (s.n <= 0) inv[i] = null; } } }
 const toolAt = (id, lvl) => inv.find(s => s && s.id === id && (s.lvl | 0) === lvl);          // the tool of that kind and level, if Jose carries it
 const plainTool = id => toolAt(id, 0);
 const upTo = r => r.to || 1;                                                    // the level an upgrade recipe makes (1 copper, 2 silver, 3 gold)
@@ -20,7 +20,7 @@ function whyNot(r) {                                                            
   if (r.bench && !S.bench) return 'You need a workbench for that';
   if (r.furn && !S.furn) return 'You need a furnace for that';
   if (r.up && !toolAt(r.up, upTo(r) - 1)) return 'You need a ' + LEVEL_NAMES[upTo(r) - 1].toLowerCase() + ' ' + itemName(r.up).toLowerCase() + ' to upgrade';
-  for (const [id, n] of r.cost) if (countItem(id) < n) return 'Not enough ' + itemName(id).toLowerCase();
+  if (!opts.test) for (const [id, n] of r.cost) if (countItem(id) < n) return 'Not enough ' + itemName(id).toLowerCase();       // test mode: crafting and upgrades are free
   return '';
 }
 function craft(r) {
