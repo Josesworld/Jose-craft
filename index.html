@@ -1562,7 +1562,14 @@ function building(o) {
   // signs
   const [fx, fz] = m(1, -1);
   if (o.sign) addSign(fx, GY + h - 1, fz, fn, W - 2, 2, signPic(W - 2, 2, o.sign));
-  if (o.plate) { const [px, pz] = m(doorU - 1, -1); addSign(px, GY + 3, pz, fn, 3, 1, signPic(3, 1, o.plate)); }
+  if (o.porch) {                                                             // a small porch: two posts and a roof slab over the door, a plank deck, and a front garden with a chain-link fence and a gate
+    for (let u = doorU - 1; u <= doorU + 1; u++) { put(u, -1, GY, B.PLANKS); put(u, -1, GY + 3, o.porch); }
+    for (const u of [doorU - 1, doorU + 1]) { put(u, -1, GY + 1, B.FENCE); put(u, -1, GY + 2, B.FENCE); }
+    put(doorU, -2, GY, B.PAVING);
+    for (let u = -1; u <= W; u++) if (u !== doorU) put(u, -2, GY + 1, B.CHAIN);
+    for (const u of [-1, W]) put(u, -1, GY + 1, B.CHAIN);
+  }
+  if (o.plate) { const [px, pz] = m(doorU - 1, -1); addSign(px, GY + (o.plateY || 3), pz, fn, 3, 1, signPic(3, 1, o.plate)); }
   const xs = [m(0, 0)[0], m(W - 1, D - 1)[0]], zs = [m(0, 0)[1], m(W - 1, D - 1)[1]];
   TOWN.buildings.push({ name: o.name || (o.sign && o.sign.text) || '', notice: o.notice || '', x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs), n: fn, door: m(doorU, -1) });
   return API;
@@ -1590,6 +1597,7 @@ function layoutTown(seed, write) {
   townShops(rnd);
   townChurch(rnd);
   townClose(rnd);
+  townPalm(rnd);
   townPark(rnd);
 }
 function townStreets(xe, rnd) {
@@ -1696,6 +1704,62 @@ function townPark(rnd) {
   for (let x = 150; x <= 188; x += 8) { tset(x, GY + 1, 33 + (x % 3), B.FLOWER); }
   flat(164, 22, 176, 22, B.PAVING); flat(170, 22, 170, 27, B.PAVING);                                          // a little path and a bench
   tset(172, GY + 1, 24, B.PLANKS); tset(173, GY + 1, 24, B.PLANKS);
+}
+
+// ---- Palm Street (south of the town, off Palm Avenue): West Coast style. Two roads (z 87-89 and z 103-105), pavements, ten pastel bungalows with porches in two rows
+// (Row A z 77-83 faces road 1, Row B z 93-99 faces road 2), palm trees, chain-link gardens, a basketball half-court and a name arch over Palm Avenue.
+const PALM_FOLK = [
+  ['Shanice', 'Shanice lives here. She says hello to everyone and means it.'],
+  ['Big Dez and Tash', 'Big Dez and Tash live here. The speakers are bigger than the sofa.'],
+  ['Professor Keith', 'Professor Keith lives here. Every wall is a bookshelf.'],
+  ['Nanna Pearl and Shorty Mo', 'Nanna Pearl and Shorty Mo live here. Wipe your feet. Nanna Pearl is watching.'],
+  ['MC Biscuit', 'MC Biscuit lives here. Rhymes at all hours.'],
+  ['Yvonne', 'Yvonne lives here. The garden is the best on the street.'],
+  ['Spanner', 'Spanner lives here. There is always an engine in the front room.'],
+  ['Lofty', "Lofty lives here. It is the tidiest house on Palm Street, he'll tell you."],
+  ['DJ Crumble and Candice', 'DJ Crumble and Candice live here. Records in every corner.'],
+  ['Mrs Adeyemi', 'Mrs Adeyemi lives here. She knows everything that happens on the street.'],
+];
+function townPalm(rnd) {
+  const E1 = 214;
+  // roads and pavements (road 1 stops at the basketball court; road 2 runs to the east shore). The avenue is laid again over the crossings so that it stays one road.
+  for (const [zt, xe] of [[87, E1], [103, 233]]) { flat(143, zt, xe, zt + 2, B.TARMAC); flat(143, zt + 1, xe, zt + 1, B.ROAD_X); flat(143, zt - 1, xe, zt - 1, B.PAVING); flat(143, zt + 3, xe, zt + 3, B.PAVING); sky(143, zt - 1, xe, zt + 3, 10);
+    flat(187, zt - 1, 189, zt - 1, B.TARMAC); flat(188, zt - 1, 188, zt - 1, B.ROAD_Z); if (zt === 87) { flat(187, zt + 3, 189, zt + 3, B.TARMAC); flat(188, zt + 3, 188, zt + 3, B.ROAD_Z); } }
+  // lamps along both roads
+  for (let x = 152; x <= 210; x += 12) if (x < 184 || x > 192) { lamp(x, 86); lamp(x + 6, 90); }
+  for (let x = 152; x <= 230; x += 12) if (x < 184 || x > 192) { lamp(x, 102); lamp(x + 6, 106); }
+  // ten bungalows
+  const walls = [B.PINK, B.MINT, B.YELLOW, B.SKY, B.LILAC, B.PEACH, B.CREAM, B.CORAL, B.MINT, B.PINK], awns = [B.AWN_GREEN, B.AWN_RED, B.AWN_BLUE, B.AWN_RED, B.AWN_GREEN, B.AWN_BLUE, B.AWN_RED, B.AWN_GREEN, B.AWN_BLUE, B.AWN_RED];
+  const extra = [a => { a.put(2, 4, 1, B.COUNTER); },                                                    // 1 Shanice: a little counter of flowers and tea
+    a => { a.box(2, 4, 2, 4, 1, 2, B.CHROME); a.box(4, 4, 4, 4, 1, 2, B.CHROME); },                      // 2 the big speakers
+    a => { a.box(2, 4, 2, 4, 1, 2, B.SHELF); a.box(4, 4, 4, 4, 1, 2, B.SHELF); },                        // 3 books
+    a => { a.box(2, 3, 4, 4, 0, 0, B.CARPET); },                                                          // 4 a rug
+    a => { a.put(2, 4, 1, B.CHROME); a.put(4, 4, 1, B.COUNTER); },                                         // 5 a microphone stand and a desk
+    a => { a.put(2, 4, 1, B.FLOWER); a.put(4, 4, 1, B.FLOWER); },                                          // 6 flowers
+    a => { a.put(2, 4, 1, B.TYRE); a.put(4, 4, 1, B.WORKBENCH); },                                         // 7 an engine on the bench
+    a => { a.put(2, 4, 1, B.COUNTER); a.put(4, 4, 1, B.MARKET); },                                         // 8 Lofty's counter (he will buy anything he can sell on)
+    a => { a.put(2, 4, 1, B.CHROME); a.put(4, 4, 1, B.CHROME); a.put(2, 4, 2, B.CHROME); a.put(4, 4, 2, B.CHROME); },   // 9 the decks
+    a => { a.put(2, 4, 1, B.COUNTER); a.box(2, 3, 4, 3, 0, 0, B.CARPET); }];                              // 10 a tidy front room
+  const xs = [148, 159, 170, 194, 205];
+  for (let r = 0; r < 2; r++) for (let i = 0; i < 5; i++) { const k = r * 5 + i, no = k + 1, [who, line] = PALM_FOLK[k];
+    building({ x: xs[i], z: r ? 93 : 77, W: 7, D: 7, h: 4, face: 'S', wall: walls[k], roof: 'flat', roofB: k % 2 ? B.P_WHITE : B.P_GREY, windows: 'house', porch: awns[k], door: 3, plateY: 4,
+      name: 'No. ' + no + ' Palm Street', notice: 'No. ' + no + ' Palm Street. ' + line, plate: { text: 'No. ' + no, bg: '#fff7e6', fg: '#1e5a8a', edge: '#e9a43a' },
+      inside: a => { a.put(1, a.D - 2, 1, B.BED); a.put(a.W - 2, a.D - 2, 1, B.CHEST); a.torch(1, 1, 1); a.torch(a.W - 2, 1, 1); a.torch(3, a.D - 2, 1); extra[k](a); } }); }
+  // palm trees: between the front gardens, along the strip behind Row B, by the avenue
+  for (let r = 0; r < 2; r++) for (const x of xs) palm(x + 8, (r ? 93 : 77) + 7, 6 + (rnd() * 2 | 0));
+  for (let x = 152; x <= 210; x += 8) if (x < 183 || x > 193) palm(x, 91, 6 + (rnd() * 2 | 0));
+  for (const z of [80, 96]) { palm(184, z, 7); palm(192, z, 7); }
+  // the basketball half-court (x 217-229, z 80-93) with a chain-link fence two high, a gate on the west side, one hoop at the north end
+  flat(215, 86, 216, 88, B.PAVING); flat(216, 79, 230, 94, B.GRASS); flat(217, 80, 229, 93, B.COURT); sky(216, 79, 230, 94, 8);
+  for (let x = 216; x <= 230; x++) for (const z of [79, 94]) { tset(x, GY + 1, z, B.CHAIN); tset(x, GY + 2, z, B.CHAIN); }
+  for (let z = 79; z <= 94; z++) for (const x of [216, 230]) { if (x === 216 && (z === 86 || z === 87)) continue; tset(x, GY + 1, z, B.CHAIN); tset(x, GY + 2, z, B.CHAIN); }
+  tset(223, GY + 1, 81, B.POLE); tset(223, GY + 2, 81, B.POLE); tset(223, GY + 3, 81, B.HOOP);
+  lamp(216, 79); lamp(230, 79); lamp(216, 94); lamp(230, 94);
+  // the name arch over Palm Avenue at z 79: two posts, a two-high board, a picture on each side
+  for (const x of [186, 190]) for (let y = 1; y <= 4; y++) tset(x, GY + y, 79, B.POLE);
+  tfill(186, GY + 5, 79, 190, GY + 6, 79, B.PLANKS);
+  const arch = { text: 'PALM STREET', bg: '#1d6fa5', fg: '#fff7e6', edge: '#ffd23f', shadow: '#0a2a45' };
+  addSign(190, GY + 5, 78, 3, 5, 2, signPic(5, 2, arch)); addSign(186, GY + 5, 80, 2, 5, 2, signPic(5, 2, arch));
 }
 
 // ------------------------------------------------------------------ WebGL setup
@@ -2909,7 +2973,7 @@ function goTown() {                                          // Test options: st
 }
 function stage8Hints(delay) {
   const d = delay || 0;
-  setTimeout(() => S.mode === 'play' && toast('New: a bridge on the east shore of the farm island leads to a new island with the town and Palm Street. Menu, Test options, Go to town takes you there quickly.', 10), d);
+  setTimeout(() => S.mode === 'play' && toast('New: a bridge on the east shore of the farm island leads to a new island with the town, and Palm Street is south of it, down Palm Avenue. Menu, Test options, Go to town takes you there quickly.', 10), d);
 }
 
 // ---- signs: pictures hung flat on a wall (not blocks). They live on the sign sheet (02h_town.js) and are drawn in one extra mesh after the chunks.

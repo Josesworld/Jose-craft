@@ -145,6 +145,44 @@ const check = (name, ok, extra) => { if (ok) pass++; else fail++; console.log((o
   const old2 = await ev(() => { const J = window.__jose; return { names: J.TOWN.buildings.length, signs: J.SIGNS.length }; });
   check('an old save gets the town too (it was built when the save was upgraded)', old2.names > 18 && old2.signs > 16, old2);
 
+  // ---------------------------------------------------------------- step 3: Palm Street
+  await ev(() => { const J = window.__jose, rnd = Math.random; Math.random = () => .4321; try { J.newWorld(); } finally { Math.random = rnd; } J.S.started = true; J.setMode('play'); J.S.time = 600; J.opts.third = false; J.step(5); });
+  const ps = await ev(() => { const J = window.__jose, B = J.B, T = J.TOWN, homes = T.buildings.filter(b => /^No\. \d+ Palm Street$/.test(b.name));
+    const count = id => { let n = 0; for (let x = 140; x < 240; x++) for (let z = 70; z < 110; z++) for (let y = 22; y < 40; y++) if (J.get(x, y, z) === id) n++; return n; };
+    const room = homes.map(b => { let bed = 0, chest = 0; for (let x = b.x0; x <= b.x1; x++) for (let z = b.z0; z <= b.z1; z++) { if (J.get(x, 23, z) === B.BED) bed++; if (J.get(x, 23, z) === B.CHEST) chest++; } return bed && chest; });
+    return { homes: homes.length, nos: homes.map(b => b.name).sort().join('|'), lofty: (homes.find(b => b.name === 'No. 8 Palm Street') || {}).notice, rooms: room.every(Boolean), trunks: count(B.PALM_LOG), fronds: count(B.PALM_LEAF), court: count(B.COURT), hoop: count(B.HOOP), chain: count(B.CHAIN), tarmac: count(B.TARMAC), arch: J.SIGNS.filter(s => s.w === 5 && s.h === 2 && J.signAlive(s)).length }; });
+  check('Palm Street has ten bungalows numbered 1 to 10, each with a bed and a chest', ps.homes === 10 && ps.nos.split('|').length === 10 && ps.rooms, ps);
+  check('Lofty lives at No. 8 (the notice says so)', /Lofty/.test(ps.lofty || ''), ps.lofty);
+  check('there are palm trees (trunks and fronds), chain-link fences, tarmac, a court and a hoop', ps.trunks > 60 && ps.fronds > 400 && ps.chain > 150 && ps.tarmac > 400 && ps.court > 150 && ps.hoop === 1, ps);
+  check('the PALM STREET arch over Palm Avenue has a picture on each side', ps.arch >= 2, ps.arch);
+  const owners = ['Shanice', 'Big Dez and Tash', 'Professor Keith', 'Nanna Pearl and Shorty Mo', 'MC Biscuit', 'Yvonne', 'Spanner', 'Lofty', 'DJ Crumble and Candice', 'Mrs Adeyemi'];
+  const nn = await ev(o => { const J = window.__jose; return o.map((n, i) => (J.TOWN.buildings.find(b => b.name === 'No. ' + (i + 1) + ' Palm Street') || { notice: '' }).notice.includes(n)); }, owners);
+  check('each house notice names the right people (as in the 2D game)', nn.every(Boolean), nn);
+  // walking: down Palm Avenue under the arch, along both roads, in at the doors, in through the court gate and not through its fence
+  await ev(() => window.__put(188.5, 23, 69.5, 0));
+  const av = await ev(() => window.__walk('KeyW', 330));
+  check('Jose can walk from Main Street down Palm Avenue, under the arch, to the south end', av.z > 100 && Math.abs(av.x - 188.5) < 2.2, av);
+  await shot('step3_avenue');
+  await ev(() => window.__put(146.5, 23, 88.5, Math.PI / 2));
+  const r1 = await ev(() => window.__walk('KeyW', 480));
+  check('Jose can walk along Palm Street (road 1) from the west end to its east end by the court', r1.x > 210 && Math.abs(r1.z - 88.5) < 1.6, r1);
+  await ev(() => window.__put(146.5, 23, 104.5, Math.PI / 2));
+  const r2 = await ev(() => window.__walk('KeyW', 560));
+  check('and along road 2 to the east shore', r2.x > 222 && Math.abs(r2.z - 104.5) < 1.6, r2);
+  const ds = await ev(() => { const J = window.__jose, out = [];
+    for (const nm of ['No. 1 Palm Street', 'No. 4 Palm Street', 'No. 8 Palm Street', 'No. 10 Palm Street']) {
+      const b = J.TOWN.buildings.find(b => b.name === nm); const [dx, dz] = [[1, 0], [-1, 0], [0, 1], [0, -1]][b.n]; const yaw = Math.atan2(-dx, -dz);
+      window.__put(b.door[0] + .5 + dx * 2.6, 23, b.door[1] + .5 + dz * 2.6, yaw); J.input.keys.add('KeyW'); for (let i = 0; i < 90; i++) J.step(1); J.input.keys.delete('KeyW'); J.step(10);
+      out.push([nm, J.P.x > b.x0 + .3 && J.P.x < b.x1 + .7 && J.P.z > b.z0 + .3 && J.P.z < b.z1 + .7]); }
+    return out; });
+  for (const [nm, inside] of ds) check('Jose can walk through the garden gate and the door of ' + nm, inside, nm);
+  const gate = await ev(() => { window.__put(212.5, 23, 86.9, Math.PI / 2); return window.__walk('KeyW', 80); });
+  check('the basketball court gate is open: Jose walks in on the court', gate.x > 219 && gate.x < 230, gate);
+  const fence = await ev(() => { window.__put(212.5, 23, 83.5, Math.PI / 2); const J = window.__jose; J.input.keys.add('KeyW'); J.input.keys.add('Space'); for (let i = 0; i < 90; i++) J.step(1); J.input.keys.clear(); J.step(20); return { x: +J.P.x.toFixed(2), y: +J.P.y.toFixed(2) }; });
+  check('the court fence stops Jose, even when he jumps at it', fence.x < 216.4 && fence.y < 24.5, fence);
+  await ev(() => window.__put(222.5, 23, 86.5, Math.PI));
+  await shot('step3_court');
+
   check('no page errors', errs.length === 0, errs.slice(0, 5));
   console.log(`\n${pass} passed, ${fail} failed`);
   await b.close(); process.exit(fail ? 1 : 0);

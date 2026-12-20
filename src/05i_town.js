@@ -15,7 +15,7 @@ function goTown() {                                          // Test options: st
 }
 function stage8Hints(delay) {
   const d = delay || 0;
-  setTimeout(() => S.mode === 'play' && toast('New: a bridge on the east shore of the farm island leads to a new island with the town and Palm Street. Menu, Test options, Go to town takes you there quickly.', 10), d);
+  setTimeout(() => S.mode === 'play' && toast('New: a bridge on the east shore of the farm island leads to a new island with the town, and Palm Street is south of it, down Palm Avenue. Menu, Test options, Go to town takes you there quickly.', 10), d);
 }
 
 // ---- signs: pictures hung flat on a wall (not blocks). They live on the sign sheet (02h_town.js) and are drawn in one extra mesh after the chunks.

@@ -43,7 +43,7 @@ Read this first instead of the whole game. Edit the parts in `src/`, then run `.
 | 07f_barn_ui.js | The coop and barn screen (`renderBarn`, mode `'barn'`) |
 | 02h_town.js | Stage 8 data and art: the new town blocks and their pictures, the sign sheet, the people |
 | 03b_town.js | Stage 8 world building: `addEast` (sea floor, east island, ore), `buildBridge`, then calls `layoutTown` |
-| 03c_town.js | Stage 8 layout: `building()` (one builder for every shop and house), streets, the 13 places, church, Hideout Close, the park (Palm Street and the people are added here in steps 3 and 4) |
+| 03c_town.js | Stage 8 layout: `building()` (one builder for every shop and house), streets, the 13 places, church, Hideout Close, the park (Palm Street is `townPalm`; the people are added here in step 4) |
 | 05i_town.js | Stage 8 rules: `upgradeStage8()` for old saves, `goTown()`, hints, the signs (`SIGNS`, `addSign`, `drawSigns`), `townNotice` (what a shop says when aimed at) |
 | 08_input.js | Keyboard, mouse, touch, gamepad, main loop, start-up |
 
@@ -175,7 +175,7 @@ Read this first instead of the whole game. Edit the parts in `src/`, then run `.
 **Steps (each one: tests, this file, rebuild, commit, push to main):**
 1. DONE: a 256 wide world, the new island, the bridge, old saves upgraded, "Go to town" in the test options.
 2. DONE: the town: new blocks and pictures, signs with the shop names, the buildings, Church Lane, Hideout Close, the church and graveyard, the park.
-3. Palm Street.
+3. DONE: Palm Street (two roads, ten bungalows, palms, chain-link gardens, basketball half-court, name arch).
 4. People and cars.
 
 #### Step 1: the world, the island and the bridge
@@ -202,6 +202,16 @@ Read this first instead of the whole game. Edit the parts in `src/`, then run `.
 - **Test hooks added:** `TOWN, SIGNS, signAlive, townNotice, layoutTown, SIGN_WALL`.
 - **Tests (tests/stage8.js, now 51 checks):** all 13 places by name, 7 Hideout Close houses, every sign alive, lamps lit, every building on solid ground, a sign hides when its wall is dug and returns, shop notice, walking the full length of Main Street, walking in through the door of each of the 13 places and two houses, market stalls / furnaces / vault / stained glass present, save and load registers everything again, a version 8 save is given the town.
 - **Decisions (step 2):** signs as decals, not blocks, so the writing is crisp on a phone; shop notices come from the 2D game as aim labels because that was the simplest way to bring them over and needs no new screen; one `building()` helper rather than hand-placed blocks, so Palm Street's ten bungalows are the same code; the church door is on the long side (the roof code makes a ridge along the front wall) which suits the lane; no cars or people yet (step 4).
+
+#### Step 3: Palm Street
+
+- **Where:** south of the town, down Palm Avenue. Road 1 (tarmac z 87-89, pavements z 86 and 90) runs from x 143 to x 214, where it ends at the basketball court. Road 2 (tarmac z 103-105, pavements z 102 and 106) runs from x 143 to the east shore (x 233). Palm Avenue (x 187-189) crosses both: it is laid again over the crossings so it stays one road.
+- **Ten bungalows** (`townPalm`, 7 x 7, walls 4 high, flat pastel roofs with a parapet, a porch with a striped awning roof and two fence posts, a front garden with a chain-link fence and a gate gap in line with the door, a "No. N" plate above the door). Row A (z 77-83, door z 83) faces road 1 and Row B (z 93-99, door z 99) faces road 2; x 148, 159 and 170 west of the avenue, 194 and 205 east of it. Numbering: Row A west to east is 1 to 5, Row B is 6 to 10. Owners are from the 2D game (`PALM_FOLK`): 1 Shanice, 2 Big Dez and Tash, 3 Professor Keith, 4 Nanna Pearl and Shorty Mo, 5 MC Biscuit, 6 Yvonne, 7 Spanner, 8 Lofty, 9 DJ Crumble and Candice, 10 Mrs Adeyemi. Aiming at a house shows its number and who lives there. Inside each: a bed, a chest, torches, and one thing that suits the owner (speakers for Big Dez, books for the Professor, an engine on the bench for Spanner, decks for DJ Crumble, a counter with a market stall at Lofty's).
+- **Palm trees** (`palm()`: a trunk of `PALM_LOG` 6 to 7 high with a crown of `PALM_LEAF` fronds hanging down at the tips) between the front gardens, along the strip behind Row B, and by the avenue; **chain-link** round every front garden and round the **basketball half-court** (x 217-229, z 80-93, fence two high so it cannot be jumped, a gate gap on the west side at z 86-87, one hoop at the north end: the hoop block has its backboard on the north and its rim on the south, so it only works at the north end; four lamps at the corners).
+- **Name arch:** `PALM STREET` on a board over Palm Avenue at z 79 (posts at x 186 and x 190), a picture on both sides so it reads from either way.
+- **Block changes:** `building()` got `porch` (block for the roof slab), `plateY` (height of the number plate). The Close's and Palm Street's houses use the same builder.
+- **Tests (stage8, now 65 checks):** ten numbered bungalows with a bed and a chest each, Lofty at No. 8, owners named correctly in all ten notices, palms / chain-link / tarmac / court / hoop counted, the arch has both pictures, walking down Palm Avenue under the arch, along road 1 and road 2, in through the garden gate and door of four houses, through the court gate, and stopped by the court fence even when jumping.
+- **Decisions (step 3):** the lowriders and the cruiser are in step 4 with the people (as in the brief); bungalows have flat roofs so they stay low and West Coast and so that all ten can be the same code; the avenue is Palm Street's only link to the town (as in the 2D game); a single hoop because the hoop block faces one way.
 
 ## Jose's colours (from the 2D game)
 
