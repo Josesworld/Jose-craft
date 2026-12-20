@@ -107,7 +107,7 @@ function step(dt) {
     updatePlayer(dt); computeCam(tt);
     S.target = raycast(S.eye[0], S.eye[1], S.eye[2], S.dir[0], S.dir[1], S.dir[2], 5);
     useCool -= dt; if ((input.useHeld || input.padUse) && useCool <= 0 && inv[sel] && (inv[sel].id === HOE || inv[sel].id === CAN)) { placeBlock(); useCool = .2; }   // hold to keep tilling or watering
-    updateDig(dt); waterTick(dt); decayTick(dt); lightTick(); entTick(dt); animalTick(dt); fishTick(dt); animJose(dt);
+    updateDig(dt); waterTick(dt); decayTick(dt); lightTick(); entTick(dt); animalTick(dt); npcTick(dt); fishTick(dt); animJose(dt);
     const aim = aimText(); if (aim !== aimShown) { aimShown = aim; $('aim').textContent = aim; }
     growAcc += dt; if (growAcc >= .5) { growTick(growAcc); growAcc = 0; }
     saveAcc += dt; if (saveAcc > 40) { saveAcc = 0; save(); }
@@ -128,7 +128,7 @@ window.__jose = { S, P, B, get, setBlock, get inv() { return inv; }, step: n => 
   upgradeStage6, animalOfItem, nearFurnace, nearBench, renderMarket, renderCraft, get births() { return births; }, upTo, recipeTitle, newAnimal,
   ROD, CLOTH, FLOUR, FISH0, FISH, FISH_WAIT, BITE_WINDOW, SHIP_BONUS, MILL_CROPS, BARNS, isBarnB, barns, barnAnimals, barnTotal, animalTotal, barnPut, barnFeed, barnCollect, barnTake, barnUse, barnAim, barnsNewDay, spillBarn, renderBarn, upgradeStage7,
   waterAim, rodUse, fishTick, fishCatch, pickFish, fishLine, shipPrice, findBank, CLIMB_REACH,
-  WX, WZ, FX, ISL, GROUND, BRIDGE_Z, eastH, coastX, colTop, bridgeEnds, addEast, upgradeStage8, goTown, TOWN, SIGNS, signAlive, townNotice, layoutTown, SIGN_WALL,
+  WX, WZ, FX, ISL, GROUND, BRIDGE_Z, eastH, coastX, colTop, bridgeEnds, addEast, upgradeStage8, goTown, TOWN, NPCS, PEOPLE, spawnNpcs, standY, pickNpc, npcUse, npcTick, SIGNS, signAlive, townNotice, layoutTown, SIGN_WALL,
   setSeason: (si, day) => { S.cal0 = S.lastDay - (si * SEASON_LEN + (day || 1) - 1); seasonSync(); }, get money() { return S.money; }, set money(v) { S.money = v; updateCoinHud(); } };
 
 // ------------------------------------------------------------------ start

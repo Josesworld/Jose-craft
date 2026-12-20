@@ -156,6 +156,7 @@ function upgradeOldSave() {
 function aimText() {
   const tg = S.target, an = pickAnimal(tg ? tg.t + .3 : 5);
   if (S.fish) return S.fish.phase ? 'A BITE! Use the rod now!' : 'Waiting for a bite...';
+  const np = pickNpc(tg ? tg.t + .3 : 5); if (np) return np.p.name + ': use to talk';
   if (an) { const A = ANI[an.k]; if (an.baby > 0) return 'Baby ' + A.kid + ': grows up in ' + an.baby + (an.baby === 1 ? ' day' : ' days'); return an.ready ? A.name + ': has ' + itemName(A.prod).toLowerCase() + ' (use to collect)' : an.fed ? A.name + ': fed, back tomorrow' : A.name + ': hungry (use hay)'; }
   if (!tg) return '';
   if (tg.b === B.CROP) { const c = crops.get(idx(tg.x, tg.y, tg.z)); if (!c) return ''; const cr = CROPS[c.t];

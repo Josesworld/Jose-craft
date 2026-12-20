@@ -223,6 +223,8 @@ function breakBlock(x, y, z) {
 function placeBlock() {
   if (S.sleepT > 0) return;
   const tg = S.target, it = inv[sel];
+  const np = pickNpc(tg ? tg.t + .3 : 5);                                                 // a person in front of whatever is behind them
+  if (np) { npcUse(np); return; }
   const an = pickAnimal(tg ? tg.t + .3 : 5);                                              // an animal in front of whatever is behind it
   if (an) { animalUse(an, it); return; }
   if (it && it.id === ROD && (S.fish || waterAim(FISH_REACH))) { rodUse(it, tg); return; }          // a rod aimed at water casts, whatever lies behind the water

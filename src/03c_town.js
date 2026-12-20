@@ -87,7 +87,9 @@ function layoutTown(seed, write) {
   townChurch(rnd);
   townClose(rnd);
   townPalm(rnd);
+  townCars();
   townPark(rnd);
+  spawnNpcs();
 }
 function townStreets(xe, rnd) {
   const x0 = Math.max(xe + 1, 143), x1 = 233;
@@ -236,7 +238,7 @@ function townPalm(rnd) {
       inside: a => { a.put(1, a.D - 2, 1, B.BED); a.put(a.W - 2, a.D - 2, 1, B.CHEST); a.torch(1, 1, 1); a.torch(a.W - 2, 1, 1); a.torch(3, a.D - 2, 1); extra[k](a); } }); }
   // palm trees: between the front gardens, along the strip behind Row B, by the avenue
   for (let r = 0; r < 2; r++) for (const x of xs) palm(x + 8, (r ? 93 : 77) + 7, 6 + (rnd() * 2 | 0));
-  for (let x = 152; x <= 210; x += 8) if (x < 183 || x > 193) palm(x, 91, 6 + (rnd() * 2 | 0));
+  for (let x = 152; x <= 210; x += 8) if ((x < 183 || x > 193) && x !== 200) palm(x, 91, 6 + (rnd() * 2 | 0));
   for (const z of [80, 96]) { palm(184, z, 7); palm(192, z, 7); }
   // the basketball half-court (x 217-229, z 80-93) with a chain-link fence two high, a gate on the west side, one hoop at the north end
   flat(215, 86, 216, 88, B.PAVING); flat(216, 79, 230, 94, B.GRASS); flat(217, 80, 229, 93, B.COURT); sky(216, 79, 230, 94, 8);
@@ -249,4 +251,22 @@ function townPalm(rnd) {
   tfill(186, GY + 5, 79, 190, GY + 6, 79, B.PLANKS);
   const arch = { text: 'PALM STREET', bg: '#1d6fa5', fg: '#fff7e6', edge: '#ffd23f', shadow: '#0a2a45' };
   addSign(190, GY + 5, 78, 3, 5, 2, signPic(5, 2, arch)); addSign(186, GY + 5, 80, 2, 5, 2, signPic(5, 2, arch));
+}
+
+// ---- cars (blocks, so they can be walked round and, if Jose really wants, dug up): two open-top lowriders and a round cream cruiser, parked on the south side of Palm Street (road 1)
+function townCars() {
+  const note = (name, notice, x0, z0, x1, z1) => TOWN.buildings.push({ name, notice, x0, x1, z0, z1, n: 2, door: [x0, z0 - 1] });
+  const lowrider = (x, z, body, name) => {                       // 6 long (along x), 2 wide, 2 high, with an open top: bonnet, windscreen, two seats, boot
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) {
+      tset(x + i, GY + 1, z + j, (i === 1 || i === 4) ? B.TYRE : (i === 0 || i === 5) ? B.CHROME : body);
+      tset(x + i, GY + 2, z + j, [body, body, B.GLASS, B.SEAT, B.SEAT, body][i]); }
+    note(name, 'Low, shiny and absolutely not for sale.', x, z, x + 5, z + 1); };
+  lowrider(162, 90, B.CAR_PINK, 'Pink lowrider'); lowrider(178, 90, B.CAR_LILAC, 'Lilac lowrider');
+  const x = 194, z = 90;                                          // the cruiser: 7 long, 3 wide, 3 high, rounded at the corners, a glass cab
+  for (let i = 0; i < 7; i++) for (let j = 0; j < 3; j++) {
+    const corner = (i === 0 || i === 6) && (j === 0 || j === 2);
+    if (!corner) tset(x + i, GY + 1, z + j, ((i === 1 || i === 5) && j !== 1) ? B.TYRE : (i === 0 || i === 6) ? B.CHROME : B.CAR_CREAM);
+    if (i >= 1 && i <= 5) tset(x + i, GY + 2, z + j, (i >= 2 && i <= 4) ? (j === 1 ? (i === 3 ? B.SEAT : B.AIR) : B.GLASS) : B.CAR_CREAM);
+    if (i >= 2 && i <= 4 && !(i !== 3 && j !== 1)) tset(x + i, GY + 3, z + j, B.CAR_CREAM); }
+  note('Cream cruiser', 'A round, nineteen-forties kind of car. Lofty says it has never once been driven.', x, z, x + 6, z + 2);
 }

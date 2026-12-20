@@ -183,6 +183,43 @@ const check = (name, ok, extra) => { if (ok) pass++; else fail++; console.log((o
   await ev(() => window.__put(222.5, 23, 86.5, Math.PI));
   await shot('step3_court');
 
+  // ---------------------------------------------------------------- step 4: the people and the cars
+  await ev(() => { const J = window.__jose, rnd = Math.random; Math.random = () => .4321; try { J.newWorld(); } finally { Math.random = rnd; } J.S.started = true; J.setMode('play'); J.S.time = 600; J.opts.third = false; J.step(5); });
+  const pp = await ev(() => { const J = window.__jose, B = J.B, P = J.PEOPLE, N = J.NPCS; const tiles = new Set(); let missing = 0;
+    for (const p of P) for (const k of ['skin', 'hair', 'face', 'side', 'shirt', 'front', 'legs']) { const t = J.T['p_' + p.id + '_' + k]; if (!t) missing++; else tiles.add(t[0] + ',' + t[1]); }
+    const grounded = N.every(n => J.BD[J.get(Math.floor(n.x), Math.floor(n.y) - 1, Math.floor(n.z))].solid && !J.BD[J.get(Math.floor(n.x), Math.floor(n.y), Math.floor(n.z))].solid && !J.BD[J.get(Math.floor(n.x), Math.floor(n.y) + 1, Math.floor(n.z))].solid);
+    const inShop = P.filter(p => p.at.shop).every(p => { const n = N.find(n => n.p === p), b = J.TOWN.buildings.find(b => b.name === p.at.shop); return n && b && n.x > b.x0 && n.x < b.x1 + 1 && n.z > b.z0 && n.z < b.z1 + 1; });
+    const lofty = N.find(n => n.p.id === 'lofty'); const names = P.map(p => p.name);
+    return { people: P.length, spawned: N.length, uniqueNames: new Set(names).size, missing, tiles: tiles.size, grounded, inShop, lofty: lofty && [lofty.x, lofty.z], shops: P.filter(p => p.at.shop).length }; });
+  check('there are over 20 people, each with a different name, and every one of them is standing in the world', pp.people >= 22 && pp.spawned === pp.people && pp.uniqueNames === pp.people, pp);
+  check('every person has seven pictures of their own in the atlas, none shared', pp.missing === 0 && pp.tiles === pp.people * 7, pp);
+  check('everybody stands on solid ground with room for their head; the shopkeepers are inside their shops', pp.grounded && pp.inShop && pp.shops >= 9, pp);
+  check('Lofty is on the basketball court', pp.lofty && pp.lofty[0] > 216 && pp.lofty[0] < 230 && pp.lofty[1] > 79 && pp.lofty[1] < 94, pp.lofty);
+  // they wander about but stay near home, on the ground, never in a wall; the shopkeepers stay in
+  const wd = await ev(() => { const J = window.__jose, N = J.NPCS, start = N.map(n => [n.x, n.z]); J.P.x = 100; J.P.z = 64; J.P.y = 40; J.P.flying = true; J.step(1);
+    const mid = N.map(n => [n.x, n.z]); J.P.x = 190; J.P.z = 70; J.step(900);
+    let far = 0, bad = 0, moved = 0; N.forEach((n, i) => { if (Math.hypot(n.x - n.hx, n.z - n.hz) > n.p.roam + 1.2) far++; if (J.BD[J.get(Math.floor(n.x), Math.floor(n.y), Math.floor(n.z))].solid || !J.BD[J.get(Math.floor(n.x), Math.floor(n.y) - 1, Math.floor(n.z))].solid) bad++; if (Math.hypot(n.x - start[i][0], n.z - start[i][1]) > .4) moved++; });
+    return { far, bad, moved, n: N.length }; });
+  check('after half a minute the people have wandered a bit (' + wd.moved + ' of ' + wd.n + '), none far from home, none in a wall or in the air', wd.moved >= 8 && wd.far === 0 && wd.bad === 0, wd);
+  // aiming at, talking to, and walking through a person
+  const tk = await ev(() => { const J = window.__jose, n = J.NPCS.find(n => n.p.id === 'lofty'); n.wait = 1e9; n.talk = 0; n.tx = n.x; n.tz = n.z; window.__put(n.x - 2.6, n.y, n.z, Math.PI / 2); J.P.flying = false; J.P.pitch = -.15; J.step(2);
+    const seen = J.pickNpc(5) === n, label = J.aimText(); J.placeBlock(); const t1 = document.getElementById('toast').textContent; J.placeBlock(); const t2 = document.getElementById('toast').textContent;
+    n.wait = 1e9; n.talk = 0; window.__put(n.x - 2.6, n.y, n.z, Math.PI / 2); J.P.pitch = 0; J.input.keys.add('KeyW'); for (let i = 0; i < 60; i++) { J.step(1); n.wait = 1e9; n.talk = 0; } J.input.keys.delete('KeyW'); J.step(5);
+    return { seen, label, t1, t2, through: J.P.x > n.x + .8 }; });
+  check('aiming at Lofty says who he is, and Use makes him say something, a new thing each time', tk.seen && /Lofty/.test(tk.label) && /^Lofty: /.test(tk.t1) && /^Lofty: /.test(tk.t2) && tk.t1 !== tk.t2, tk);
+  check('people are not solid: Jose can walk straight through one (nobody can block a door)', tk.through, tk);
+  await ev(() => { const J = window.__jose, n = J.NPCS.find(n => n.p.id === 'dez'); J.P.flying = false; window.__put(n.x - 3.2, n.y, n.z + .2, Math.PI / 2); J.P.pitch = -.05; J.step(30); });
+  await shot('step4_big_dez');
+  // the cars
+  const cr = await ev(() => { const J = window.__jose, B = J.B, cnt = (id, x0, x1, z0, z1) => { let n = 0; for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) for (let y = 22; y < 30; y++) if (J.get(x, y, z) === id) n++; return n; };
+    return { pink: cnt(B.CAR_PINK, 160, 170, 89, 92), lilac: cnt(B.CAR_LILAC, 176, 186, 89, 92), cream: cnt(B.CAR_CREAM, 192, 202, 89, 93), wheels: cnt(B.TYRE, 160, 202, 89, 93), seats: cnt(B.SEAT, 160, 202, 89, 93), note: J.townNotice({ x: 164, y: 23, z: 90, b: B.CAR_PINK }), note2: J.townNotice({ x: 197, y: 23, z: 91, b: B.CAR_CREAM }) }; });
+  check('two open-top lowriders (pink, lilac) and a round cream cruiser are parked on Palm Street, with wheels and seats', cr.pink >= 6 && cr.lilac >= 6 && cr.cream >= 15 && cr.wheels >= 12 && cr.seats >= 5, cr);
+  check('aiming at a car shows what it is', /Pink lowrider/.test(cr.note) && /never once been driven/.test(cr.note2), [cr.note, cr.note2]);
+  // saving and loading: the people are put back (they are not saved)
+  const sl = await ev(() => { const J = window.__jose, n0 = J.NPCS.length; const o = JSON.parse(JSON.stringify(J.snapshot())); J.NPCS.length = 0; J.applySave(o); J.step(3); const a = J.NPCS.length;
+    const old = JSON.parse(JSON.stringify(J.snapshot())); old.v = 8; J.NPCS.length = 0; J.applySave(old); J.step(3); return { n0, a, b: J.NPCS.length }; });
+  check('after loading a saved world (or a version 8 one) all the people are back', sl.a === sl.n0 && sl.b === sl.n0 && sl.n0 >= 22, sl);
+
   check('no page errors', errs.length === 0, errs.slice(0, 5));
   console.log(`\n${pass} passed, ${fail} failed`);
   await b.close(); process.exit(fail ? 1 : 0);
